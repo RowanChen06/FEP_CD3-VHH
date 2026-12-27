@@ -1,0 +1,6 @@
+# 个人服务器配置和 Python 缓存
+/server.local.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/

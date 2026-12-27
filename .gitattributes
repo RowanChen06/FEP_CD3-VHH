@@ -1,0 +1,7 @@
+# 原始坐标按字节核验，不让 Git 改写换行。
+*.cif -text
+*.py text eol=lf
+*.in text eol=lf
+*.sh text eol=lf
+*.env text eol=lf
+*.json text eol=lf
