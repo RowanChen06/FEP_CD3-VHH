@@ -1,0 +1,24 @@
+{
+  "identity": {
+    "design_id": "p602_f035_rep6",
+    "endpoint_subdir": "p602/offspring/f035_rep6",
+    "generated_sha256": "e9d576f201022a6d44be001a2d05c7adca4715b21cfd52095e65062f480dd2d4",
+    "h_sequence_sha256": "1151984bcffd83a4699d7f727c04f4757ea71e3ba20c04228920230d776705b8",
+    "mutations": "T28N T106L",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "VHH"
+  },
+  "inputs": {
+    "0_initial_CIF/CD3/CD3_ecto_D22-105_E23-126.cif": "10478f395a9668ea0dd80fa0c7f7db7b8a48b15bb610b7c87b1a5592b587d583",
+    "0_initial_CIF/p602/offspring/f035_rep6/generated.cif": "e9d576f201022a6d44be001a2d05c7adca4715b21cfd52095e65062f480dd2d4",
+    "1_ecto_CIF/prepare_ecto.py": "d77c26c85d03ef64ec071b9672fb30d7559414f7c3a813bf1b49fe5d7134d08b",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344",
+    "rfd4.py": "b2ed56bffbf9f532f609a0ac421eef9069b3b658f01d45deab4d66dd2cf308c8"
+  },
+  "label": "ecto",
+  "outputs": {
+    "source.json": "035189b16e196885bde811b288c534d9cfbbc8ff1cfecdc9a78ee5d6faf8707b",
+    "structure.cif": "210b4e08332929b5a1059f631b95505e9efe5d71d4d3d02b9a2860a705415a33"
+  },
+  "stage": 1
+}

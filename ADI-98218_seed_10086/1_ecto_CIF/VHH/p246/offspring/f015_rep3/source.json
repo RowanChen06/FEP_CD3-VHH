@@ -1,0 +1,27 @@
+{
+  "design_id": "p246_f015_rep3",
+  "system": "VHH",
+  "generated_sha256": "5fe3696f5ad5aebbe84433e7756d22ca4da855650c006c6c2aaae8df668310c5",
+  "h_sequence_sha256": "80dd74a3d18af07f052ace0311060ee79bb755e2545b58dc72949b2d1e5fb955",
+  "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+  "mutations": "S27N S28N",
+  "endpoint_subdir": "p246/offspring/f015_rep3",
+  "source": {
+    "design_id": "p246_f015_rep3",
+    "local_path": "p246/offspring/f015_rep3/generated.cif",
+    "source_commit": "9b10d7aba4052eac8589577569c7fe4e6f0abd83",
+    "source_path": "6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/refine_output/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046/f015/inference_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep3/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep3_generated.cif",
+    "sha256": "5fe3696f5ad5aebbe84433e7756d22ca4da855650c006c6c2aaae8df668310c5"
+  },
+  "source_qc": {
+    "nonfinite_b_iso": 207,
+    "zero_occupancy": [],
+    "warnings": [
+      "SG-SG D37-D73 = 1.670 A",
+      "SG-SG D93-D96 = 1.680 A"
+    ]
+  },
+  "chains": [
+    "H"
+  ]
+}

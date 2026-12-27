@@ -1,0 +1,30 @@
+{
+  "design_id": "p246",
+  "system": "CD3-VHH",
+  "generated_sha256": "2dfc2e4d67c5ccadc867c3a28cac330ca9b26de3e7e98db29a6aaf51f42c6df5",
+  "h_sequence_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+  "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+  "mutations": "",
+  "endpoint_subdir": "p246/parent",
+  "source": {
+    "design_id": "p246",
+    "local_path": "p246/parent/generated.cif",
+    "source_commit": "9b10d7aba4052eac8589577569c7fe4e6f0abd83",
+    "source_path": "4_expend_generate_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/seed_54/inference_samples/CD3__ADI-98218_seed_10086__P12_rep46/CD3__ADI-98218_seed_10086__P12_rep46_generated.cif",
+    "sha256": "2dfc2e4d67c5ccadc867c3a28cac330ca9b26de3e7e98db29a6aaf51f42c6df5"
+  },
+  "source_qc": {
+    "nonfinite_b_iso": 203,
+    "zero_occupancy": [],
+    "warnings": [
+      "SG-SG D37-D73 = 1.718 A",
+      "SG-SG D93-D96 = 1.752 A",
+      "SG-SG E119-E122 = 1.777 A"
+    ]
+  },
+  "chains": [
+    "D",
+    "E",
+    "H"
+  ]
+}

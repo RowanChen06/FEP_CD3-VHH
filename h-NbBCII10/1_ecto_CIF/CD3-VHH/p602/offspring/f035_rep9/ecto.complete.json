@@ -1,0 +1,24 @@
+{
+  "identity": {
+    "design_id": "p602_f035_rep9",
+    "endpoint_subdir": "p602/offspring/f035_rep9",
+    "generated_sha256": "4dadf8b621946c56464494160b4f007d45119f75095c1bf07608d56a8b248d56",
+    "h_sequence_sha256": "7a7d9b1865ee8caa71673710781be811410fc7c1a65ebe009f74b9c2f5d7ab43",
+    "mutations": "S30T F101Y P104W",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "CD3-VHH"
+  },
+  "inputs": {
+    "0_initial_CIF/CD3/CD3_ecto_D22-105_E23-126.cif": "10478f395a9668ea0dd80fa0c7f7db7b8a48b15bb610b7c87b1a5592b587d583",
+    "0_initial_CIF/p602/offspring/f035_rep9/generated.cif": "4dadf8b621946c56464494160b4f007d45119f75095c1bf07608d56a8b248d56",
+    "1_ecto_CIF/prepare_ecto.py": "d77c26c85d03ef64ec071b9672fb30d7559414f7c3a813bf1b49fe5d7134d08b",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344",
+    "rfd4.py": "b2ed56bffbf9f532f609a0ac421eef9069b3b658f01d45deab4d66dd2cf308c8"
+  },
+  "label": "ecto",
+  "outputs": {
+    "source.json": "22ca1e88a7022af65907f5dda00820198e2153f80136b1bf0f36664356e3795e",
+    "structure.cif": "7129d6a590fd7fc34032d41f83cd1e8b3b620d99828abca79b6ad807655bd2f2"
+  },
+  "stage": 1
+}

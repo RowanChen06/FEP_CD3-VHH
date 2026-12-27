@@ -1,0 +1,24 @@
+{
+  "identity": {
+    "design_id": "p602_f025_rep9",
+    "endpoint_subdir": "p602/offspring/f025_rep9",
+    "generated_sha256": "0b9f29b8b81e97325548e2cf5ac7c5d77311bf4e17ce1048f91c9ce64e38ca99",
+    "h_sequence_sha256": "6eef6e4e8510c79c3a1de103088a6efd2c174d087881c957fb490690f2479d8d",
+    "mutations": "S30N S35A",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "CD3-VHH"
+  },
+  "inputs": {
+    "0_initial_CIF/CD3/CD3_ecto_D22-105_E23-126.cif": "10478f395a9668ea0dd80fa0c7f7db7b8a48b15bb610b7c87b1a5592b587d583",
+    "0_initial_CIF/p602/offspring/f025_rep9/generated.cif": "0b9f29b8b81e97325548e2cf5ac7c5d77311bf4e17ce1048f91c9ce64e38ca99",
+    "1_ecto_CIF/prepare_ecto.py": "d77c26c85d03ef64ec071b9672fb30d7559414f7c3a813bf1b49fe5d7134d08b",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344",
+    "rfd4.py": "b2ed56bffbf9f532f609a0ac421eef9069b3b658f01d45deab4d66dd2cf308c8"
+  },
+  "label": "ecto",
+  "outputs": {
+    "source.json": "610a782e8eac387e6ba210b5fc16a06c2a65a294b3ea574c77cb796215b9c05c",
+    "structure.cif": "b4da9ac22031ff906720bff09f02d14864747c3dccd34a6da53717d54b1f1748"
+  },
+  "stage": 1
+}

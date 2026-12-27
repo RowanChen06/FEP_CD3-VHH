@@ -1,0 +1,30 @@
+{
+  "design_id": "p246_f035_rep9",
+  "system": "CD3-VHH",
+  "generated_sha256": "8b489eddd45158336120a357e2b4fbf8aa997a3cb2ce2d7c48cf3cd6eb503fc3",
+  "h_sequence_sha256": "30939eef9cb1517e14522ef54b997d5ce081ba69c3c4147e2e54d72804b5eaae",
+  "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+  "mutations": "S27D D31S",
+  "endpoint_subdir": "p246/offspring/f035_rep9",
+  "source": {
+    "design_id": "p246_f035_rep9",
+    "local_path": "p246/offspring/f035_rep9/generated.cif",
+    "source_commit": "9b10d7aba4052eac8589577569c7fe4e6f0abd83",
+    "source_path": "6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/refine_output/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046/f035/inference_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f035_rep9/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f035_rep9_generated.cif",
+    "sha256": "8b489eddd45158336120a357e2b4fbf8aa997a3cb2ce2d7c48cf3cd6eb503fc3"
+  },
+  "source_qc": {
+    "nonfinite_b_iso": 203,
+    "zero_occupancy": [],
+    "warnings": [
+      "SG-SG D37-D73 = 1.736 A",
+      "SG-SG D93-D96 = 1.736 A",
+      "SG-SG E119-E122 = 1.794 A"
+    ]
+  },
+  "chains": [
+    "D",
+    "E",
+    "H"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "design_id": "p602_f035_rep11",
+  "system": "VHH",
+  "generated_sha256": "ca9cd27a057125abeacc6d91f15c2f4ae2a02e6ced6c6c01f5c27f26a05c553d",
+  "h_sequence_sha256": "7f58538f0186b3de67ecbb2247b653a4b0e47e2389e2bddfa2dfe9647fd54ce4",
+  "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+  "mutations": "E105H",
+  "endpoint_subdir": "p602/offspring/f035_rep11",
+  "source": {
+    "design_id": "p602_f035_rep11",
+    "local_path": "p602/offspring/f035_rep11/generated.cif",
+    "source_commit": "9b10d7aba4052eac8589577569c7fe4e6f0abd83",
+    "source_path": "6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/refine_output/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002/f035/inference_samples/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep11/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep11_generated.cif",
+    "sha256": "ca9cd27a057125abeacc6d91f15c2f4ae2a02e6ced6c6c01f5c27f26a05c553d"
+  },
+  "source_qc": {
+    "nonfinite_b_iso": 273,
+    "zero_occupancy": [
+      "H1.NE2",
+      "H65.CD",
+      "H65.CE",
+      "H65.NZ",
+      "H87.CG",
+      "H87.CD",
+      "H87.NE",
+      "H87.CZ",
+      "H87.NH1",
+      "H87.NH2",
+      "H112.CG",
+      "H112.CD",
+      "H112.OE1",
+      "H112.NE2"
+    ],
+    "warnings": [
+      "SG-SG D37-D73 = 1.723 A",
+      "SG-SG D93-D96 = 1.622 A"
+    ]
+  },
+  "chains": [
+    "H"
+  ]
+}

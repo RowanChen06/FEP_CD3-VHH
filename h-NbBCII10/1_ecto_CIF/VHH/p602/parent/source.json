@@ -1,0 +1,42 @@
+{
+  "design_id": "p602",
+  "system": "VHH",
+  "generated_sha256": "8aae227ce9a0d7d61e934e3c35ba6b8467166e7c35dd1d6cc4100a26be2e347d",
+  "h_sequence_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+  "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+  "mutations": "",
+  "endpoint_subdir": "p602/parent",
+  "source": {
+    "design_id": "p602",
+    "local_path": "p602/parent/generated.cif",
+    "source_commit": "9b10d7aba4052eac8589577569c7fe4e6f0abd83",
+    "source_path": "4_expend_generate_p6000/P123/h-NbBCII10/seed_45_rep4/seed_51/inference_samples/CD3__h-NbBCII10__P123_rep2/CD3__h-NbBCII10__P123_rep2_generated.cif",
+    "sha256": "8aae227ce9a0d7d61e934e3c35ba6b8467166e7c35dd1d6cc4100a26be2e347d"
+  },
+  "source_qc": {
+    "nonfinite_b_iso": 272,
+    "zero_occupancy": [
+      "H1.NE2",
+      "H65.CD",
+      "H65.CE",
+      "H65.NZ",
+      "H87.CG",
+      "H87.CD",
+      "H87.NE",
+      "H87.CZ",
+      "H87.NH1",
+      "H87.NH2",
+      "H112.CG",
+      "H112.CD",
+      "H112.OE1",
+      "H112.NE2"
+    ],
+    "warnings": [
+      "SG-SG D37-D73 = 1.568 A",
+      "SG-SG D93-D96 = 1.689 A"
+    ]
+  },
+  "chains": [
+    "H"
+  ]
+}
