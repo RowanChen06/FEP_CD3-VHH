@@ -1,0 +1,23 @@
+{
+  "identity": {
+    "design_id": "p246",
+    "endpoint_subdir": "p246/parent",
+    "generated_sha256": "2dfc2e4d67c5ccadc867c3a28cac330ca9b26de3e7e98db29a6aaf51f42c6df5",
+    "h_sequence_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "mutations": "",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "VHH"
+  },
+  "inputs": {
+    "1_ecto_CIF/VHH/p246/parent/ecto.complete.json": "cf5c8925ad677ccccb4489b31491726af297c2a442e99e01feb315d0ad281def",
+    "1_ecto_CIF/VHH/p246/parent/structure.cif": "2a855595e7484a562bdf56263120c5b1533b2350311a8c277bbfcf7620bcc756",
+    "2_pdb/cif_to_pdb.py": "fb9bf3c6655a7fc2ecfdec3586d16fceaa43cbf33dbb40bca31833b936c1591b",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "pdb",
+  "outputs": {
+    "residue_map.csv": "2f91e566542f149570610883ac5c9598573e6d0130a357bc1ff71808f8214b8c",
+    "system.pdb": "245b396e361be0d84ae7a67cdc5afb5f7f87955185d3ff8623a3ade7f64f3689"
+  },
+  "stage": 2
+}

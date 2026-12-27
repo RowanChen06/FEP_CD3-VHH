@@ -1,0 +1,23 @@
+{
+  "identity": {
+    "design_id": "p246_f035_rep10",
+    "endpoint_subdir": "p246/offspring/f035_rep10",
+    "generated_sha256": "22b25879bdf7fd434a74001f8e47c309ec3345ea36764265cd2fc4611491124f",
+    "h_sequence_sha256": "14bb63d42b00346b897fba70396d4769973a1d197692d08d13b3b0510934c21c",
+    "mutations": "S27N T52D G54A S56W Y99L T102N",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "VHH"
+  },
+  "inputs": {
+    "1_ecto_CIF/VHH/p246/offspring/f035_rep10/ecto.complete.json": "8dc705ad0a5da91b31544c2f837bd45051b220d8de7112c49f8a1df74dda3cdc",
+    "1_ecto_CIF/VHH/p246/offspring/f035_rep10/structure.cif": "86582e7f5d26c6953f9cbbd8e22eea4a2c5166ae6e2a9858bb0d23ec27d90e7b",
+    "2_pdb/cif_to_pdb.py": "fb9bf3c6655a7fc2ecfdec3586d16fceaa43cbf33dbb40bca31833b936c1591b",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "pdb",
+  "outputs": {
+    "residue_map.csv": "462357a05a89d4e576030b9a88e6c4318d79a73d227c7899d5b1451272cdf218",
+    "system.pdb": "ba72920d8ae157ea1cbbc890d9d7d9cdebbf53786665e1419d90afc54b26da65"
+  },
+  "stage": 2
+}

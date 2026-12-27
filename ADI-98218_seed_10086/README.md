@@ -51,7 +51,7 @@
 
 第 3 步将每个设计的两份 PDB 分开评估。用 `--suggest` 生成 `3_leap_pdb/his_review.csv`，重点核对 `p246_f025_rep11` 的 `S105H` 两行。确认后用 `--run` 写入 LEaP PDB。
 
-已放入第 0 步全部原件和第 1 步两支 CIF。第 2–9 步只含脚本和模板，尚未运行本项目的建模、MD 或 FEP。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。可在本目录用下列命令预览父代的两支输入。
+已放入第 0 步全部原件和第 1 步两支 CIF。[第 2 步](2_pdb/) 的 28 份 PDB 及编号表已生成并校验，见[逐文件检查表](2_pdb/stage2_handoff.csv)。第 3–9 步尚未执行，未运行 MD 或 FEP。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。可在本目录用下列命令预览父代的两支输入。
 
 ```bash
 python 0_initial_CIF/prepare_sources.py --design p246 --dry-run

@@ -1,6 +1,6 @@
 # 第 0–9 步操作说明
 
-本项目的第 3 步及下游校验依赖同级的 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。这里没有自动串联 0–9 的命令。第 0 步原件和第 1 步两支 CIF 均已就位，第 2–9 步仅有脚本和模板。
+本项目的第 3 步及下游校验依赖同级的 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。这里没有自动串联 0–9 的命令。第 0 步原件和第 1 步两支 CIF 均已就位，[第 2 步](2_pdb/) 已完成 28 份 PDB 的转换和校验，第 3–9 步仅有脚本和模板。
 
 ## 选择样本
 

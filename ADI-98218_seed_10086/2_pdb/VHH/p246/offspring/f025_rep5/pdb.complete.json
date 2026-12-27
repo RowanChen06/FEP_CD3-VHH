@@ -1,0 +1,23 @@
+{
+  "identity": {
+    "design_id": "p246_f025_rep5",
+    "endpoint_subdir": "p246/offspring/f025_rep5",
+    "generated_sha256": "3adcafce8e339432b537c2b55d7c9b69b7fe30af2c042bd59b0ca768537a8e9c",
+    "h_sequence_sha256": "d36d523374d192b7285da9a798ac54e8e09d0ba98b4246ab91680013ea405891",
+    "mutations": "S30D D31S",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "VHH"
+  },
+  "inputs": {
+    "1_ecto_CIF/VHH/p246/offspring/f025_rep5/ecto.complete.json": "fc8dfb8ca1b5b3dd32220472a0daf0699e4f2a3605d9d9174bbed9a8b5aa1490",
+    "1_ecto_CIF/VHH/p246/offspring/f025_rep5/structure.cif": "7226baf67426b9c281bab1cef739b9ae7971f48ccae4734a4d04969474061829",
+    "2_pdb/cif_to_pdb.py": "fb9bf3c6655a7fc2ecfdec3586d16fceaa43cbf33dbb40bca31833b936c1591b",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "pdb",
+  "outputs": {
+    "residue_map.csv": "13edc6f766dabdd5fca4c76ce6b8006c1647bcf9f2f471cd117e4607c7e8b4aa",
+    "system.pdb": "bc9ab0398e833e1ee666135516f82723d38c732f620eb1536623549f91c68e9d"
+  },
+  "stage": 2
+}
