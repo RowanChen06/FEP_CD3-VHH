@@ -1,0 +1,417 @@
+"""管理一个 Framework 的样本选择、阶段目录和断点续跑。
+启动前一次读取设计和来源清单，仅把尚未完成的端点交给本机调度。
+写入时锁定端点目录，检查产物后最后发布校验记录，避免读到半成品。"""
+
+import argparse
+import csv
+import fcntl
+import json
+import os
+import re
+import sys
+import tempfile
+from contextlib import contextmanager
+from copy import copy
+from dataclasses import dataclass
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import Path
+
+from local_runtime import GPU_STAGES, dispatch, engine, ids, workers
+
+STRICT_VERIFY = False
+ROOT = Path(__file__).resolve().parent
+STAGES = (
+    "0_initial_CIF",
+    "1_ecto_CIF",
+    "2_pdb",
+    "3_leap_pdb",
+    "4_build",
+    "5_constrained_minimization",
+    "6_min_check",
+    "7_heating",
+    "8_npt_equilibration",
+    "9_endpoint_check",
+)
+SYSTEMS = ("CD3-VHH", "VHH")
+REFERENCE = ROOT / STAGES[0] / "CD3" / "CD3_ecto_D22-105_E23-126.cif"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def stamp(path):
+    st = path.stat()
+    return (st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_dev, st.st_ino)
+
+
+def digest(path):
+    return _digest(path, stamp(path))
+
+
+@lru_cache(maxsize=4096)
+def _digest(path, metadata):
+    """按路径、inode、时间和大小缓存本次调用的校验，文件变化后自动失效。"""
+    value = sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            value.update(block)
+    require(metadata == stamp(path), f"File changed during verification: {path}")
+    return value.hexdigest()
+
+
+def read_csv(path):
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def write_csv(path, rows, fields=None):
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields or list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def relative(value):
+    path = Path(value)
+    require(
+        value and not path.is_absolute() and ".." not in path.parts and path.parts,
+        f"Unsafe relative path: {value!r}",
+    )
+    return path
+
+
+@dataclass(frozen=True)
+class Case:
+    row: dict
+    source: dict
+    parent_hash: str
+    system: str
+
+    @property
+    def name(self):
+        return self.row["design_id"]
+
+    @property
+    def bound(self):
+        return self.system == SYSTEMS[0]
+
+    @property
+    def length(self):
+        return int(self.row["h_length"])
+
+    @property
+    def local(self):
+        return ROOT / STAGES[0] / relative(self.source["local_path"])
+
+    def directory(self, stage):
+        return ROOT / STAGES[stage] / self.system / relative(self.row["endpoint_subdir"])
+
+    @property
+    def identity(self):
+        return dict(
+            design_id=self.name,
+            system=self.system,
+            generated_sha256=self.source["sha256"],
+            h_sequence_sha256=self.row["h_sequence_sha256"],
+            parent_sha256=self.parent_hash,
+            mutations=self.row["mutations"],
+            endpoint_subdir=self.row["endpoint_subdir"],
+        )
+
+
+def cases(args, stage):
+    rows = read_csv(ROOT / "design_manifest.csv")
+    designs = {row["design_id"]: row for row in rows}
+    require(len(designs) == len(rows), "Duplicate design_id")
+    sources = {}
+    for item in read_csv(ROOT / STAGES[0] / "structure_sources.csv"):
+        if Path(item["local_path"]).name != "generated.cif":
+            continue
+        name = item["design_id"]
+        require(name in designs and name not in sources, f"Unknown or duplicate generated.cif: {name}")
+        require(
+            relative(item["source_path"]).name.endswith("_generated.cif")
+            and re.fullmatch(r"[0-9a-f]{64}", item["sha256"])
+            and re.fullmatch(r"[0-9a-f]{40}", item["source_commit"]),
+            f"Invalid source: {name}",
+        )
+        require(
+            Path(STAGES[0]) / relative(item["local_path"])
+            == relative(designs[name]["source_dir"]) / "generated.cif",
+            f"Source mismatch: {name}",
+        )
+        sources[name] = item
+    canonical = {}
+    destinations = set()
+    for name, row in designs.items():
+        if row["role"] not in {"parent", "representative"}:
+            continue
+        require(
+            row["canonical_id"] == name and (row["role"] == "parent" or row["keep"] == "1"),
+            f"Invalid canonical role: {name}",
+        )
+        subdir = relative(row["endpoint_subdir"])
+        require(
+            subdir not in destinations and Path(STAGES[0]) / subdir == relative(row["source_dir"]),
+            f"Duplicate or mismatched endpoint_subdir: {name}",
+        )
+        canonical[name] = subdir
+        destinations.add(subdir)
+
+    names = args.design or list(canonical)
+    if stage == 0 and args.kept:
+        names = [key for key, r in designs.items() if r["role"] == "parent" or r["keep"] == "1"]
+    systems = ("source",) if stage == 0 else (SYSTEMS if args.system == "both" else (args.system,))
+    selected = []
+    for name in dict.fromkeys(names):
+        require(name in designs and name in sources, f"Unknown design or missing RFD4 source: {name}")
+        row = designs[name]
+        parent = designs.get(row["parent_id"])
+        require(parent and parent["role"] == "parent", f"Missing parent for {name}")
+        require(
+            stage == 0 or name in canonical,
+            f"{name} ({row['role']}) has no independent endpoint, canonical_id={row['canonical_id']!r}",
+        )
+        for system in systems:
+            selected.append(Case(row, sources[name], parent["h_sequence_sha256"], system))
+    require(selected, "No matching designs")
+    return selected
+
+
+LABELS = {
+    1: ("ecto",),
+    2: ("pdb",),
+    3: ("leap_pdb",),
+    4: ("build",),
+    5: ("min",),
+    6: ("check",),
+    7: ("heat",),
+    8: ("npt1", "npt2", "npt3"),
+}
+GPU_INPUTS = {
+    5: ((4, "build"),),
+    7: ((4, "build"), (5, "min"), (6, "check")),
+    8: ((4, "build"), (5, "min"), (6, "check"), (7, "heat")),
+}
+ERRORS = (OSError, ValueError, RuntimeError, KeyError, ImportError, IndexError)
+
+
+def already_done(case, stage):
+    labels = LABELS[stage]
+    for label in labels:
+        if not receipt(case, stage, label).exists():
+            return False
+        verify(case, stage, label)
+    return True
+
+
+def main(stage, action, description, summarize=None):
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--design", action="append", metavar="ID", help="按清单编号指定，可多次使用")
+    group.add_argument("--all", action="store_true", help="所有父代及保留子代中的序列代表")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--dry-run", action="store_true", help="只预览，按体系和长度各显示一次模板")
+    mode.add_argument("--run", action="store_true", help="执行这一步，跳过已核验的端点")
+    if stage == 0:
+        group.add_argument("--kept", action="store_true", help="包含所有父代及保留子代，含同序列样本")
+        mode.add_argument("--check-only", action="store_true", help="只读校验原始结构及序列")
+        origin = parser.add_mutually_exclusive_group()
+        origin.add_argument("--rfd4-root", type=Path, help="可选的本地 rfd4-CD3-VHH 根目录")
+        origin.add_argument(
+            "--fetch", action="store_true", help="仅从上游固定版本恢复缺失的 generated.cif"
+        )
+    else:
+        parser.add_argument("--system", choices=(*SYSTEMS, "both"), default="both")
+        parser.add_argument("--verify-all", action="store_true", help="复核记录时对大文件也重算 SHA-256")
+        if stage in LABELS:
+            mode.add_argument(
+                "--status", action="store_true", help="只读核查本阶段的完成记录，不调用计算程序"
+            )
+    if stage in GPU_STAGES:
+        parser.add_argument("--gpus", help="在可用卡中指定子集，例如 0,2,4")
+    parser.add_argument("--jobs", type=int, help="本次最大并发，GPU 每卡最多一个端点")
+    args = parser.parse_args()
+    if args.jobs is not None and args.jobs < 1:
+        parser.error("--jobs 必须为正整数")
+    global STRICT_VERIFY
+    STRICT_VERIFY = getattr(args, "verify_all", False)
+    try:
+        if stage in GPU_STAGES and args.gpus:
+            ids(args.gpus)
+        selected = cases(args, stage)
+    except ERRORS as exc:
+        parser.error(str(exc))
+
+    def execute(case, device):
+        local = copy(args)
+        local.device = device
+        try:
+            result = action(case, local)
+            return {} if result is None else result
+        except ERRORS as error:
+            print(f"FAILED {case.name} {case.system}: {error}", file=sys.stderr)
+            return {"status": "FAIL"}
+
+    failures, skipped, pending = 0, 0, []
+    previews = set()
+    for case in selected:
+        path = case.local if stage == 0 else case.directory(stage)
+        label = f"[{stage}] {case.name} {case.system} -> {path.relative_to(ROOT)}"
+        if stage in LABELS and not args.dry_run:
+            try:
+                if already_done(case, stage):
+                    print(f"{label}  SKIP verified {LABELS[stage][-1]}")
+                    skipped += 1
+                    continue
+                if args.status:
+                    print(f"{label}  PENDING")
+                    continue
+                for previous, name in GPU_INPUTS.get(stage, ()):
+                    required = receipt(case, previous, name)
+                    require(required.is_file(), f"缺少第 {previous} 步的完成记录 {required}")
+            except ERRORS as error:
+                print(f"{label}  FAILED {error}", file=sys.stderr)
+                failures += 1
+                continue
+        print(label, flush=True)
+        key = (case.system, case.length)
+        if args.dry_run and stage in (5, 6, 7, 8) and key in previews:
+            continue
+        previews.add(key)
+        pending.append(case)
+    results = []
+    if pending:
+        try:
+            args.executable = engine(stage, preview=args.dry_run)
+            if args.dry_run:
+                results = dispatch(pending, [None], execute)
+            else:
+                with workers(stage, args, len(pending)) as slots:
+                    results = dispatch(pending, slots, execute)
+        except ERRORS as exc:
+            print(f"FAILED {exc}", file=sys.stderr)
+            return 1
+    failures += sum(row.get("status") in {"FAIL", "REVIEW"} for row in results)
+    if summarize and args.run and args.all and all("design_id" in r for r in results):
+        summarize(results, args.system)
+    print(f"{len(selected)} selected, {failures} unsuccessful, {skipped} verified and skipped")
+    return 1 if failures else 0
+
+
+@lru_cache(maxsize=16)
+def stage_code(stage):
+    """每个阶段只查一次脚本目录，记录能改变结构、拓扑或模拟参数的脚本。"""
+    local = tuple(sorted((ROOT / STAGES[stage]).glob("*.py")))
+    shared = [ROOT / "residues.py"]
+    if stage == 1:
+        shared.append(ROOT / "rfd4.py")
+    if stage >= 4:
+        shared.append(ROOT / "amber_io.py")
+    if stage >= 5:
+        shared.append(ROOT / "md_protocol.py")
+    return (*local, *shared)
+
+
+def input_template(path):
+    """只剥离模板头的中文阅读说明，保证实际交给 Amber 的内容是纯 ASCII。"""
+    text = path.read_text(encoding="utf-8")
+    if text.startswith("# 说明 "):
+        text = text.partition("\n")[2]
+    require(text.isascii(), f"请使用 ASCII 编写 Amber 模板正文 {path}")
+    return text
+
+
+def receipt(case, stage, label):
+    return case.directory(stage) / f"{label}.complete.json"
+
+
+def verify(case, stage, label):
+    """Validate the exact files belonging to this design before continuing."""
+    path = receipt(case, stage, label)
+    info = json.loads(path.read_text(encoding="utf-8"))
+    require(
+        info["identity"] == case.identity and info["stage"] == stage and info["label"] == label,
+        f"Wrong endpoint or stage: {path}",
+    )
+    for base, group in ((path.parent, "outputs"), (ROOT, "inputs")):
+        require(info[group], f"Empty {group}: {path}")
+        for name, expected in info[group].items():
+            target = base / relative(name)
+            # 大文件的大小和修改时间都未变时可快检。跨机器复制或显式深检仍核对完整内容。
+            cached = info.get("large_files", {}).get(group, {}).get(name)
+            if cached and not STRICT_VERIFY and list(stamp(target)[:2]) == cached:
+                continue
+            require(digest(target) == expected, f"Changed {group}: {target}")
+    return path
+
+
+@contextmanager
+def publish(case, stage, label, inputs, outputs):
+    """Preserve failed scratch directories for diagnosis. Publish the receipt last."""
+    path = receipt(case, stage, label)
+    dest = path.parent
+    dest.mkdir(parents=True, exist_ok=True)
+    lock = os.open(dest, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"另一个进程正在写入 {dest}") from exc
+        inputs = [*inputs, *stage_code(stage)]
+        fingerprints = {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs}
+        if path.exists():
+            verify(case, stage, label)
+            prior = json.loads(path.read_text(encoding="utf-8"))
+            require(
+                prior["inputs"] == fingerprints and set(outputs).issubset(prior["outputs"]),
+                f"Existing {label} inputs or required files differ: {path}",
+            )
+            print(f"  SKIP verified {label}")
+            yield None
+            return
+        for name in outputs:
+            require(not os.path.lexists(dest / name), f"Untracked output exists: {dest / name}")
+        work = Path(tempfile.mkdtemp(prefix=f".{label}-", dir=dest))
+        try:
+            yield work
+            for name in outputs:
+                require((work / name).stat().st_size > 0, f"Empty output: {name}")
+            require(
+                fingerprints == {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs},
+                f"Input changed during {label}",
+            )
+            files = {
+                p.relative_to(work).as_posix(): digest(p)
+                for p in work.rglob("*")
+                if p.is_file() and not p.is_symlink()
+            }
+            meta = dict(
+                identity=case.identity, stage=stage, label=label, inputs=fingerprints, outputs=files
+            )
+            if stage >= 4:
+                meta["large_files"] = {}
+                for group, base in (("outputs", work), ("inputs", ROOT)):
+                    meta["large_files"][group] = {
+                        name: list(info[:2])
+                        for name in meta[group]
+                        if (info := stamp(base / name))[0] >= 1024 * 1024
+                    }
+            done = work / path.name
+            done.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            items = [p for p in work.iterdir() if p != done]
+            for child in items + [done]:
+                require(
+                    not os.path.lexists(dest / child.name), f"Refusing overwrite: {dest / child.name}"
+                )
+            for child in items + [done]:
+                child.rename(dest / child.name)
+            work.rmdir()
+        except BaseException:
+            print(f"  Incomplete, inspect {work}", file=sys.stderr)
+            raise
+    finally:
+        os.close(lock)

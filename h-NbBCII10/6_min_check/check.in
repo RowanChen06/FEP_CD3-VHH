@@ -1,0 +1,14 @@
+# 说明 第 6 步比较复合物最小化前后的主链、短接触和 CD3–VHH 界面。
+# CD3-VHH. Frame 1 is the initial structure, frame 2 is the minimized structure.
+trajin before.inpcrd
+trajin after.rst7
+reference before.inpcrd
+check @SOLUTE@&!@/H cut 2.0 nobondcheck reportfile solute_short_contacts.txt
+check @CD3@&!@/H around @VHH@&!@/H cut 2.0 nobondcheck reportfile interface_short_contacts.txt
+nativecontacts name CD3_VHH @CD3@&!@/H @VHH@&!@/H first distance 4.0 mindist out interface_contacts.dat
+autoimage anchor @ANCHOR@
+rms Backbone @BACKBONE@ first nomod out backbone_rmsd.dat
+rms Fit_CD3 @CD3@@N,CA,C,O,OXT first
+rms Interface_CA ((@CD3@&!@/H)<:4.0)&@VHH@@CA first nofit out interface_ca_rmsd.dat
+run
+quit

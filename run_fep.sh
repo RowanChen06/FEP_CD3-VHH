@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# 读取仓库根目录的服务器配置，检查软件，或在本机启动指定 Framework 的单个阶段。
+# 仅在显式传入 --run 时实际执行。--dry-run 只预览，不检查显卡或创建阶段结果。
+set -eo pipefail
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+config="${FEP_CONFIG:-$root/server.env}"
+if [[ -z ${FEP_CONFIG:-} && -f "$root/server.local.env" ]]; then
+    config="$root/server.local.env"
+fi
+usage() {
+    cat <<'EOF'
+用法
+  ./run_fep.sh doctor
+  ./run_fep.sh <Framework目录名> <0-9> --design ID [--system VHH] --dry-run
+  ./run_fep.sh <Framework目录名> <0-9> --all --dry-run
+  ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
+每次只运行指定步骤。用 --help 查看每步的参数。
+EOF
+}
+case "${1:-}" in ""|-h|--help) usage; exit 0;; esac
+[[ -r "$config" ]] || { echo "无法读取服务器配置 $config" >&2; exit 2; }
+# shellcheck disable=SC1090
+source "$config"
+mode=preview
+if [[ $1 == doctor ]]; then
+    mode=doctor
+else
+    [[ $1 != */* && -f "$root/$1/design_manifest.csv" ]] || { usage; exit 2; }
+    framework="$root/$1"
+    entries=(0_initial_CIF/prepare_sources.py 1_ecto_CIF/prepare_ecto.py
+             2_pdb/cif_to_pdb.py 3_leap_pdb/prepare_leap_pdb.py 4_build/run_leap_build.py
+             5_constrained_minimization/minimize.py 6_min_check/check_min.py 7_heating/heat.py
+             8_npt_equilibration/equilibrate.py 9_endpoint_check/check_endpoint.py)
+    [[ ${2:-} =~ ^[0-9]$ ]] || { usage; exit 2; }
+    stage=$2
+    entry="$framework/${entries[$stage]}"
+    shift 2
+    for arg in "$@"; do
+        if [[ $arg == --run || $arg == --check-only ]]; then mode=execute; fi
+    done
+fi
+
+if [[ $mode == doctor || ( $mode == execute && $stage -ge 4 && $stage -le 8 ) ]]; then
+    if [[ -n $AMBER_ENV && -r $AMBER_ENV ]]; then
+        # shellcheck disable=SC1090
+        source "$AMBER_ENV"
+    elif [[ -n $AMBER_ENV && $mode == execute ]]; then
+        echo "找不到 $AMBER_ENV，请检查 server.env 或显式设置 AMBER_ENV 为空。" >&2
+        exit 2
+    fi
+    export PATH="$FEP_AMBER_BIN:$FEP_CONDA_PREFIX/bin:$PATH"
+    export LD_LIBRARY_PATH="$FEP_AMBER_LIB${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+set -u
+if [[ $mode == doctor ]]; then
+    echo "服务器 $FEP_SERVER，配置 $config"
+    echo "AMBERHOME=$AMBERHOME，允许的 GPU=$FEP_GPU_IDS，CPU 并发=$FEP_CPU_JOBS"
+    missing=0
+    for key in FEP_PYTHON FEP_MPIRUN TLEAP CPPTRAJ PMEMD_MIN PMEMD FEP_NVIDIA_SMI; do
+        value=${!key}
+        if command -v -- "$value" >/dev/null; then
+            echo "可用  $key=$value"
+        else
+            echo "未找到  $key=$value"
+            missing=1
+        fi
+    done
+    for path in "$AMBER_ENV" "$FEP_AMBER_LIB" "$FEP_AMBER_DAT/leap/cmd/leaprc.protein.ff14SB" \
+                "$FEP_AMBER_DAT/leap/cmd/leaprc.water.tip3p"; do
+        [[ -z $path || -r $path ]] || { echo "不可读  $path"; missing=1; }
+    done
+    "$FEP_PYTHON" -B -c 'import sys, gemmi; print("Python",sys.version.split()[0],"Gemmi",gemmi.__version__)' || missing=1
+    "$FEP_NVIDIA_SMI" --query-gpu=index,name,uuid,memory.total,memory.used,utilization.gpu,driver_version \
+        --format=csv || missing=1
+    exit "$missing"
+fi
+if ! command -v -- "$FEP_PYTHON" >/dev/null; then
+    if [[ $mode == preview ]]; then
+        FEP_PYTHON=python3
+    else
+        echo "找不到 $FEP_PYTHON。请检查配置或设置 FEP_PYTHON。" >&2
+        exit 2
+    fi
+fi
+exec "$FEP_PYTHON" -B "$entry" "$@"

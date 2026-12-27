@@ -1,0 +1,13 @@
+# 说明 第 8 步第一段 NPT，500 ps，主链约束 2。
+@SYSTEM@ NPT 1 at 300 K and 1 bar
+&cntrl
+  imin = 0, irest = 1, ntx = 5, ntxo = 1,
+  nstlim = 250000, dt = 0.002,
+  ntb = 2, ntp = 1, barostat = 2, pres0 = 1.0,
+  igb = 0, cut = 10.0,
+  temp0 = 300.0, ntt = 3, gamma_ln = 1.0, ig = -1,
+  ntc = 2, ntf = 2, tol = 0.00001, nscm = 0,
+  ntr = 1, restraint_wt = 2.0,
+  restraintmask = '@BACKBONE@',
+  ntpr = 500, ntwx = 2500, ntwr = 25000, ntwe = 0, ioutfm = 1,
+/

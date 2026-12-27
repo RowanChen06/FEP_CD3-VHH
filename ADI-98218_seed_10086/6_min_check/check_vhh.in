@@ -1,0 +1,10 @@
+# 说明 第 6 步只检查游离 VHH 的主链与短接触，不计算界面量。
+# Single VHH. Frame 1 is the initial structure, frame 2 is the minimized structure.
+trajin before.inpcrd
+trajin after.rst7
+reference before.inpcrd
+check @SOLUTE@&!@/H cut 2.0 nobondcheck reportfile solute_short_contacts.txt
+autoimage anchor @VHH@
+rms Backbone @BACKBONE@ first nomod out backbone_rmsd.dat
+run
+quit
