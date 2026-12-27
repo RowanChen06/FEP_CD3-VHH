@@ -127,6 +127,12 @@ class Case:
         )
 
 
+@lru_cache(maxsize=1)
+def his_review():
+    """仅在进入第 3 步或核对其产物时加载该阶段的调用脚本。"""
+    return import_module("3_leap_pdb.review_his")
+
+
 def cases(args, stage, selector=None):
     rows = read_csv(ROOT / "design_manifest.csv")
     designs = {row["design_id"]: row for row in rows}
@@ -172,6 +178,8 @@ def cases(args, stage, selector=None):
         destinations.add(subdir)
 
     names = args.design or list(canonical)
+    if stage == 3 and args.all:
+        names = his_review().planned_designs()
     if stage == 0 and args.kept:
         names = [key for key, r in designs.items() if r["role"] == "parent" or r["keep"] == "1"]
     systems = ("source",) if stage == 0 else (SYSTEMS if args.system == "both" else (args.system,))
@@ -222,7 +230,11 @@ def main(stage, action, description, summarize=None, *, selector=None):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--design", action="append", metavar="ID", help="按清单编号指定，可多次使用")
-    group.add_argument("--all", action="store_true", help="所有父代及保留子代中的序列代表")
+    group.add_argument(
+        "--all",
+        action="store_true",
+        help="转化清单中的去重端点" if stage == 3 else "所有父代及保留子代中的序列代表",
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="只预览，按体系和长度各显示一次模板")
     mode.add_argument("--run", action="store_true", help="执行这一步，跳过已核验的端点")
@@ -247,6 +259,8 @@ def main(stage, action, description, summarize=None, *, selector=None):
             mode.add_argument(
                 "--status", action="store_true", help="只读核查本阶段的完成记录，不调用计算程序"
             )
+    if stage == 3:
+        his_review().configure(parser, mode)
     if stage in GPU_STAGES:
         parser.add_argument("--gpus", help="在可用卡中指定子集，例如 0,2,4")
     parser.add_argument("--jobs", type=int, help="本次最大并发，GPU 每卡最多一个端点")
@@ -263,6 +277,10 @@ def main(stage, action, description, summarize=None, *, selector=None):
         selected = cases(args, stage, selector=selector)
         if stage == 1 and args.select_only:
             return 0
+        if stage == 3:
+            his_review().preflight(selected, args)
+            if args.suggest or args.check_review:
+                return 0
     except SelectionError as exc:
         print(f"FAILED {exc}", file=sys.stderr)
         return 1
@@ -333,7 +351,7 @@ def stage_code(stage):
     if stage == 1:
         shared.append(ROOT / "rfd4.py")
     if stage >= 4:
-        shared.append(ROOT / "amber_io.py")
+        shared.extend([ROOT / "amber_io.py", ROOT / STAGES[3] / "review_his.py"])
     if stage >= 5:
         shared.append(ROOT / "md_protocol.py")
     return (*local, *shared)
@@ -369,6 +387,8 @@ def verify(case, stage, label):
             if cached and not STRICT_VERIFY and list(stamp(target)[:2]) == cached:
                 continue
             require(digest(target) == expected, f"Changed {group}: {target}")
+    if stage >= 3:
+        his_review().approved_states(case)
     return path
 
 

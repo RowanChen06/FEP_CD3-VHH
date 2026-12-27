@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """第 3 步，为 ff14SB 准备 LEaP 输入 PDB。
-先用 --suggest 生成组氨酸建议表，人工确认后再用 --run 写出逐位模板。
+用 --suggest 独立评估每份 PDB，按 CD3 位点和 VHH 体系确认。--check-review 只读验表。
+只有 --run 在确认完成后才写出逐位模板。
 保留现有二硫键配对并转换为 CYX，NME 甲基碳改名为 C。
 根据几何校正 VAL 和 LEU 的甲基标签，并列出改动供复核。"""
 
@@ -143,7 +144,7 @@ def prepare_pdb(case, lines, rows, decisions):
 def prepare(case, args):
     if args.dry_run:
         print(
-            f"  --suggest (pH {review.ph_value():g}, 两支) -> his_review.csv -> 人工确认 -> --run -> leap.pdb + templates.csv"
+            f"  --suggest (pH {review.ph_value():g}, 两支) -> his_review.csv -> 人工确认 -> --check-review -> --run"
         )
         return
     pdb = case.directory(2) / "system.pdb"

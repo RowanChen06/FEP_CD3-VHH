@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 读取仓库根目录的服务器配置，检查软件，或在本机启动指定 Framework 的单个阶段。
-# --suggest 只生成第 3 步的建议。--run 执行对应阶段。--dry-run 不创建结果。
+# 第 3 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
 set -eo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 config="${FEP_CONFIG:-$root/server.env}"
@@ -14,7 +14,8 @@ usage() {
   ./run_fep.sh <Framework目录名> <0-9> --design ID [--system VHH] --dry-run
   ./run_fep.sh <Framework目录名> <0-9> --all --dry-run
   ./run_fep.sh <Framework目录名> 1 --all --select-only
-  ./run_fep.sh ADI-98218_seed_10086 3 --all --suggest [--ph 7.35]
+  ./run_fep.sh <Framework目录名> 3 --all --suggest [--ph 7.35]
+  ./run_fep.sh <Framework目录名> 3 --all --check-review [--ph 7.35]
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
 每次只运行指定步骤。用 --help 查看每步的参数。
 EOF

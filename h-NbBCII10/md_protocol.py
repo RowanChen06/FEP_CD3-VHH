@@ -7,9 +7,8 @@ import os
 import re
 import subprocess
 
-from amber_io import amber_float, check_restart, load_build
+from amber_io import amber_float, check_restart, load_build, masks
 from fep_common import ROOT, STAGES, input_template, publish, require, verify
-from residues import masks
 
 STEPS = {5: ("min",), 7: ("heat",), 8: ("npt1", "npt2", "npt3")}
 # Values are the end of each leg, including time accumulated before the restart.

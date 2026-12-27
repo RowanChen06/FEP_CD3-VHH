@@ -279,7 +279,7 @@ def main(stage, action, description, summarize=None, *, selector=None):
             return 0
         if stage == 3:
             his_review().preflight(selected, args)
-            if args.suggest:
+            if args.suggest or args.check_review:
                 return 0
     except SelectionError as exc:
         print(f"FAILED {exc}", file=sys.stderr)

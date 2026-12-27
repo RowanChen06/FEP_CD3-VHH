@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """第 3 步，为 ff14SB 准备 LEaP 输入 PDB。
-核对二硫键后转换为 CYX，组氨酸暂用 HIE，NME 甲基碳改名为 C。
+用 --suggest 独立评估每份 PDB，按 CD3 位点和 VHH 体系确认。--check-review 只读验表。
+只有 --run 在确认完成后才写出逐位模板。
+保留现有二硫键配对并转换为 CYX，NME 甲基碳改名为 C。
 根据几何校正 VAL 和 LEU 的甲基标签，并列出改动供复核。"""
 
+import json
 import sys
 from collections import defaultdict
 from math import isfinite
@@ -10,8 +13,10 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from fep_common import main, publish, read_csv, require, verify, write_csv
-from residues import TEMPLATES, disulfides, validate_map
+from fep_common import digest, his_review, main, publish, read_csv, require, verify, write_csv
+from residues import disulfides, validate_map
+
+review = his_review()
 
 ATOM_RECORDS = {"ATOM", "HETATM"}
 METHYL_GEOMETRY = {"VAL": ("CB", "CA", "CG1", "CG2"), "LEU": ("CG", "CB", "CD1", "CD2")}
@@ -83,8 +88,12 @@ def methyl_label_changes(lines):
     return changes, ambiguous
 
 
-def prepare_pdb(case, lines, rows):
+def prepare_pdb(case, lines, rows, decisions):
     names = validate_map(case, rows)
+    require(
+        set(decisions) == {site for site, name in names.items() if name == "HIS"},
+        "确认表中的 HIS 和 PDB 映射不符",
+    )
     expected = {tuple((*site, " ") for site in pair) for pair in disulfides(names)}
     observed = [ssbond_entry(line)[1] for line in lines if line.startswith("SSBOND")]
     require(set(observed) == expected and len(observed) == len(expected), "Incorrect SSBOND records")
@@ -98,7 +107,7 @@ def prepare_pdb(case, lines, rows):
             site = atom_site(line)
             residue = line[17:20]
             require(names[site[:2]] == residue and site[2] == " ", f"PDB/map mismatch {site}")
-            name = TEMPLATES.get(residue, residue)
+            name = review.template(residue, site[:2], decisions)
             line = line[:17] + name + line[20:]
             if record in ATOM_RECORDS:
                 atom = line[12:16].strip()
@@ -118,32 +127,46 @@ def prepare_pdb(case, lines, rows):
         if aa == "NME":
             require(atoms[ch, i] == {"C", "N"}, f"Invalid cap {ch}{i}")
         swapped = ((ch, i, " "), aa) in swaps
-        if aa in TEMPLATES or aa == "NME" or swapped:
+        if aa in {"HIS", "CYS", "NME"} or swapped:
             action = "swap methyl labels" if swapped else "CH3 to C" if aa == "NME" else "template"
             changes.append(
                 dict(
-                    chain=ch, pdb_resseq=i, resname=aa, template=TEMPLATES.get(aa, aa), operation=action
+                    chain=ch,
+                    pdb_resseq=i,
+                    resname=aa,
+                    template=review.template(aa, (ch, i), decisions),
+                    operation=action,
                 )
             )
-            if aa == "HIS":
-                print(f"  Confirm HIE assumption at {ch}{i}")
     return "\n".join(result) + "\n", changes
 
 
 def prepare(case, args):
     if args.dry_run:
-        print("  system.pdb + residue_map.csv -> leap.pdb + templates.csv")
+        print(
+            f"  --suggest (pH {review.ph_value():g}, 两支) -> his_review.csv -> 人工确认 -> --check-review -> --run"
+        )
         return
     pdb = case.directory(2) / "system.pdb"
     table = case.directory(2) / "residue_map.csv"
+    decisions = args.approved[case.name, case.system]
     with publish(
-        case, 3, "leap_pdb", [verify(case, 2, "pdb"), pdb, table], ["leap.pdb", "templates.csv"]
+        case,
+        3,
+        "leap_pdb",
+        [verify(case, 2, "pdb"), pdb, table],
+        ["leap.pdb", "templates.csv", review.SNAPSHOT],
     ) as work:
         if work is None:
             return
-        text, changes = prepare_pdb(case, pdb.read_text(encoding="ascii").splitlines(), read_csv(table))
+        text, changes = prepare_pdb(
+            case, pdb.read_text(encoding="ascii").splitlines(), read_csv(table), decisions
+        )
         (work / "leap.pdb").write_text(text, encoding="ascii")
         write_csv(work / "templates.csv", changes)
+        record = review.snapshot(case, decisions, args.review_table)
+        (work / review.SNAPSHOT).write_text(json.dumps(record, indent=2) + "\n")
+        require(digest(review.TABLE) == args.review_digest, "运行期间确认表已改变")
 
 
 if __name__ == "__main__":

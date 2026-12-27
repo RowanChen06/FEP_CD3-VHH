@@ -1,13 +1,13 @@
 # 第 0–9 步操作说明
 
-每个 Framework 可独立复制使用。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。这里没有自动串联 0–9 的命令。第 0 步原件和第 1 步两支 CIF 均已就位，第 2–9 步仅有脚本和模板。
+本项目的第 3 步及下游校验依赖同级的 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。这里没有自动串联 0–9 的命令。第 0 步原件和第 1 步两支 CIF 均已就位。第 2–9 步尚未执行。第 3 步已接入[分组复核](3_leap_pdb/README.md)，完成第 2 步后可按本项目清单独立生成建议。
 
 ## 选择样本
 
-- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。
+- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3 步的 `--all` 从转化清单读取去重的比较端点。
 - 第 0 步另外支持 `--kept`，包含所有父代与保留子代，保留同序列设计的原始文件。也可以用 `--design` 单独核查未保留样本。
 - 第 1–9 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
-- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录。`--run` 执行所选阶段。第 5、7、8 步的 `--run` 会实际调用计算程序。
+- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录。[第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 5、7、8 步的 `--run` 会实际调用计算程序。
 
 ### 从第 0 步到第 2 步，哪些子代进入计算
 
@@ -37,13 +37,13 @@ python 2_pdb/cif_to_pdb.py --all --dry-run              # 查看第 2 步接收�
 
 ## 环境
 
-建议使用 Python 3.10–3.12。第 0–2 步读写结构需 [Gemmi 0.7.x](requirements.txt)，其他步骤按默认文本重启格式使用 Python 标准库。读取额外的 NetCDF 重启文件时才需要 netCDF4 或可读取该格式的 SciPy。
+建议使用 Python 3.10–3.12。第 0–2 步读写结构需 [Gemmi 0.7.x](requirements.txt)，第 3 步生成建议还需 [PROPKA 3.5](../his_protonation/requirements.txt) 与 Reduce，读表和默认文本重启使用 Python 标准库。读取额外的 NetCDF 重启文件时才需要 netCDF4 或可读取该格式的 SciPy。
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-从仓库根目录运行 [run_fep.sh](../run_fep.sh) 时会读取 [server.env](../server.env)。把服务器设置集中在这一处即可。若单独复制这个 Framework，也可用 Python 直接运行本目录脚本。直接运行时由当前 shell 的环境变量或 PATH 决定程序路径。如需同样配置，先在 shell 中加载配置和 Amber 环境。
+从仓库根目录运行 [run_fep.sh](../run_fep.sh) 时会读取 [server.env](../server.env)。把服务器设置集中在这一处即可。也可用 Python 直接运行本目录脚本。直接运行时由当前 shell 的环境变量或 PATH 决定程序路径。如需同样配置，先在 shell 中加载配置和 Amber 环境。
 
 ```bash
 # 已进入 Framework 目录。仅在单独运行 Python 且需要加载服务器环境时使用。
@@ -91,7 +91,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 |---|---|
 | [1 · prepare_ecto.py](1_ecto_CIF/prepare_ecto.py) | [筛选表](1_ecto_CIF/sequence_selection.csv)、`structure.cif`、`source.json`。核对代表编号、坐标来源、异常几何和占有率记录。|
 | [2 · cif_to_pdb.py](2_pdb/cif_to_pdb.py) | `system.pdb`、`residue_map.csv`。检查链、TER、SSBOND、原始序号和 PDB 编号。此时 Amber 编号留空。|
-| [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | `leap.pdb`、`templates.csv`。核对 CYX、HIE、NME 和 VAL/LEU 的甲基标签。HIE 是初始假设，需结合位点环境确认。|
+| [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | [review_his.py](3_leap_pdb/review_his.py) 生成主表 `his_review.csv`、明细 `his_details.csv` 与异常清单 `his_exceptions.csv`。CD3 每个位点统一确认，VHH 按设计和体系分别确认。只在 `--run` 时写出 `leap.pdb`、`templates.csv`、`his_decisions.json`。保留 CYX 配对和 NME、VAL/LEU 的处理。详见[第 3 步操作](3_leap_pdb/README.md)。|
 | [4 · run_leap_build.py](4_build/run_leap_build.py) | 检查 `inspect/disulfide_map.csv`、`probe/probe.log`、`build.log` 和最终拓扑、坐标。自动调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py)，将 `leap_resseq`、`amber_resseq` 和模板名写入本步的 `residue_map.csv`。|
 | [5 · minimize.py](5_constrained_minimization/minimize.py) | `min.in`、`min.out`、`min.rst7`、`min.mdinfo`。检查 FINAL RESULTS、能量和梯度。|
 | [6 · check_min.py](6_min_check/check_min.py) | `min_log.tsv`、`link_geometry.csv`、`backbone_rmsd.dat`、短接触报告。另对复合物输出界面接触与界面 Cα RMSD。检查后再决定是否升温。|
@@ -103,7 +103,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 
 - 第 5、7、8 步可用 `--gpus 0,2,4` 缩小选卡范围，`--jobs 2` 限制同时运行的端点数。默认每张合格的空闲卡运行一个端点。第 8 步的三段 NPT 在同一张卡上按顺序运行。正在使用的卡自动跳过，任务由其余可用卡动态领取。
 - 同一用户同时运行两个 Framework 时，默认共享按 GPU UUID 命名的文件锁。调度在本批启动时查询一次显卡，不会接管其他用户的任务。跨账号或其他软件不受这些锁约束，应预先划定可用卡号。
-- 第 4、6 步默认并发上限由 `FEP_CPU_JOBS` 给出。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
+- 第 3 步的 `--suggest` 和第 4、6 步默认并发上限由 `FEP_CPU_JOBS` 给出。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
 - `--dry-run` 不探测显卡。批量预览只展开每种体系、每种 H 链长度的首份相同模板。所有目标路径仍会列出。
 
 ## 验收和重试

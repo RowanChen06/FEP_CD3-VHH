@@ -2,7 +2,48 @@
 
 这个 Python 子程序只处理调用者提供的 PDB。它可以评估一份独立结构，也可以对照同一样本的结合态和游离态。样本标识、体系名称、共用链、位点注释和输出目录全部由调用者指定。模块不查找设计清单，不依赖任何特定抗原、抗体或编号体系。
 
-## 复核一张表
+## 多个复合物共用部分链时
+
+使用 `suggest_grouped` 和 `load_grouped`。每个项目传入自己的成对 PDB、分组策略和输出目录。计算单位始终是单份 PDB。分组只影响人工确认和最终模板的分发。不同项目不共享确认结果。
+
+| 文件 | 用途 |
+|---|---|
+| `his_review.csv` | 唯一人工输入。只编辑 `manual_state`、`confirmed`、`note`。每个 `SHARED` 位点一行，每个 `INDIVIDUAL` 位点按样本及体系各一行 |
+| `his_details.csv` | 只读。按原始 PDB 逐行保留 pKa、HIP 估计、Reduce、两端对照、局部接触及证据编号。无 HIS 的体系只在这里列为 `NO_HIS` |
+| `his_exceptions.csv` | 只读。第一列区分少数结构偏离、共享位点警告和独立位点提示。无需再次填写 |
+| `his_evidence/` | 每个样本的建议记录、每个含 HIS 体系的原始输入与程序输出。读表时按摘要核查 |
+
+**怎样合并。** `ReviewPolicy.shared_chains` 指定只出现在复合物中的共享链。程序核对同一批复合物的共享 HIS 位点集合，并检查有结构证据的共享链序列及编号。共享位点按链名和 PDB 残基号分组，`n_structures`、`pka_min`、`pka_max` 给出范围。`PDBInput.paired_chains` 指定同一设计在两支中都存在的链，它们按样本、体系、链和编号各自复核。配对链和共享链不得重叠。两种位点可以同时出现在复合物中。
+
+**怎样识别异常。** `flags` 在明细中保留原有逐结构信号，`review_flags` 加上 Reduce 的朝向分类及跨结构比较。Reduce 的 `C` 表示两种朝向均有碰撞，`X` 表示方向不确定，`K` 与 `F` 分别表示保留和翻转。环原子是否实际移动以坐标差单独判断。
+
+- `STRUCTURE_EXCEPTION` 表示某份结构的候选、环氢分配、Reduce 分类或警告组合偏离超过半数结构共有的模式，或其 pKa 偏离该位点中位数至少 1。样本名也列在主表的 `outlier_samples` 中。没有严格多数时，不指定哪一组是少数。
+- `SITE_WARNING` 提示共享位点的其他风险，包括多份结构共有的警告、证据不一致等。`INDIVIDUAL_REVIEW` 标出各自判断的位点风险。异常清单不增加确认次数，也不会自动引入结构特例。
+- 共享位点的候选有缺失或不一致、Reduce 环氢分配不一致、碰撞、电荷分歧、pKa 跨越目标 pH 或极差至少 1 时，统一建议留空，必须手填。单纯 `NEAR_PH` 或 `REDUCE_UNCERTAIN` 提醒复核，可保留一致候选。阈值用于筛查，程序不会按多数票选择质子化模板。
+
+示例中 A、B 只在复合物中存在，Q 同时存在于两支。将所有设计一起交给同一个输出目录。
+
+```python
+from pathlib import Path
+from his_protonation import PDBInput, ReviewPolicy, suggest_grouped, load_grouped, read_confirmed
+
+policy = ReviewPolicy(("A", "B"), shared_name="antigen", individual_name="binder")
+inputs = [
+    PDBInput(sample, role, Path(sample) / f"{role}.pdb", role, ("Q",))
+    for sample in ("parent", "variant")
+    for role in ("bound", "free")
+]
+out = Path("group_review")
+suggest_grouped(inputs, out, policy, ph=7.35, jobs=2, replace_all=True)
+
+# 完成人工复核后，在另一轮调用中只读核验并返回逐体系状态
+table, _ = load_grouped(out, policy)
+states = read_confirmed(inputs, out, table=table, ph=7.35)
+```
+
+`decision_id` 把统一决定关联到具体成员及证据。人工选择优先，空白沿用已确认的主表候选。主表建议为空时，即使某一成员有候选，也必须手填。相同依据再次运行会保留人工内容。局部更新保留未选样本，`replace_all=True` 按本次完整清单重建。若已填写的决定会失去依据，程序会停止。先归档三张表及证据，再换新目录或移走三张表重新生成。旧式逐行表只有在无人填写时才允许直接转为分组表。
+
+## 独立逐行模式
 
 先运行 `suggest`，再编辑输出目录的 **`his_review.csv`**。可以先看[空白表头](his_review.template.csv)。不要用模板覆盖实际生成的表。建议用 UTF-8 CSV 保存，导入电子表格时将样本、链和哈希列按文本读取。
 
@@ -11,7 +52,7 @@
 | 接受 `suggested_state` | 留空 | `YES` | 使用该行建议 |
 | 修改建议或补填空缺 | `HID`、`HIE` 或 `HIP` | `YES` | 使用手填值 |
 | 暂时不确定 | 可留空 | 保持 `PENDING` | 阻止提交该批次 |
-| `site_label` 为 `NO_HIS` | 留空 | 保持 `N/A` | 已检查这份 PDB，无位点需要写入 |
+| 逐行表中 `site_label` 为 `NO_HIS` | 留空 | 保持 `N/A` | 已检查这份 PDB，无位点需要写入 |
 
 `note` 可记录依据。其余列由程序生成，修改、漏行或重复行都会阻止通过。逐行读取时以 **样本、体系、链、PDB 残基号** 定位，不依赖行的先后顺序。`read_confirmed` 只返回已确认的模板，不改 PDB。
 
@@ -66,5 +107,5 @@ states = read_confirmed(inputs, out, ph=7.35)
 ## 缓存和归档
 
 - `his_evidence/pdb/<evidence_id>/` 保存输入副本、`input.pka`、`reduce.pdb`、日志、`analysis.json` 和带命令与校验值的 `complete.json`。每份含 HIS 的 PDB 独立处理。相同输入、pH、工具、字典及分析代码复用已核对的结果。原地升级了入口脚本背后的库时，请改变 `Tools.tag`。
-- `his_evidence/reviews/<review_id>.json` 保存该样本的只读建议、输入校验值和配对定义。请连同确认表一起保留。表中仅人工作答的三列允许编辑。新增样本会合并，未选样本保留。
-- 重新评估变更过的输入时，程序不会覆盖已填写的人工意见。先备份确认表和证据，再从工作表移走需重做样本的所有行，或使用新目录。生成建议期间不要同时编辑表格。
+- `his_evidence/reviews/<review_id>.json` 保存该样本的只读建议、输入校验值和配对定义。请连同确认表一起保留。表中仅人工作答的三列允许编辑。
+- 重新评估变更过的输入时，程序不会覆盖已填写的人工意见。先备份确认表和证据，使用新目录。分组模式需要同时保留三张表。生成建议期间不要同时编辑表格。

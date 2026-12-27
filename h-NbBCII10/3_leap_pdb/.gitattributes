@@ -1,0 +1,7 @@
+# 证据文件按原始字节核验。保留 PDB、pKa 列宽及 Reduce 日志中的控制字符。
+his_*.csv text eol=lf
+his_evidence/**/*.json text eol=lf
+his_evidence/**/*.pdb -text whitespace=-blank-at-eol
+his_evidence/**/*.pka -text whitespace=-blank-at-eol,-blank-at-eof
+his_evidence/**/*.err -text whitespace=-blank-at-eol,-blank-at-eof
+his_evidence/**/*.log -text whitespace=-blank-at-eol,-blank-at-eof

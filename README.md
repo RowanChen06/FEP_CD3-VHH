@@ -19,7 +19,9 @@
 
 两支起始坐标均来自各设计的 RFD4 `generated.cif`。复合物保留 D/E/H，游离态只提取同一文件的 H。AF3 仅供追溯。按现有清单共 24 个代表设计、48 个体系端点。脚本按步骤手动调用，不会自动提交作业。
 
-根目录的 [his_protonation](his_protonation/) 接受任意单份或配对的 PDB。当前仅 [ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 接入该工具。`--suggest` 用 PROPKA 和 Reduce 在 pH 7.35 下生成建议，人工编辑并确认 `his_review.csv` 后，再用 `--run` 创建 LEaP PDB。复制 ADI 项目时，请一并保留同级的 `his_protonation/`。
+[ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 和 [h-NbBCII10 的第 3 步](h-NbBCII10/3_leap_pdb/README.md) 均调用根目录的 [his_protonation](his_protonation/)。默认 pH 7.35，PROPKA 和 Reduce 分别评估每份含 HIS 的 PDB。在各自的 Framework 内，CD3 按链和位点统一确认，VHH 按设计和体系分别确认。复制项目时请保留同级的 `his_protonation/`。
+
+ADI 只需填写 [5 行主表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv)。[异常清单](ADI-98218_seed_10086/3_leap_pdb/his_exceptions.csv) 和 [逐结构明细](ADI-98218_seed_10086/3_leap_pdb/his_details.csv) 只供复核。`--suggest` 生成建议，`--check-review` 只读检查，确认完成后才可另行使用 `--run`。
 
 | 父代 | 第 0 步 RFD4 复合物原件 | 第 1 步复合物 | 第 1 步游离态 |
 |---|---|---|---|
@@ -41,7 +43,7 @@
 - 在新机器上复制 `server.env` 为 `server.local.env`，只修改本地副本。也可用 `FEP_CONFIG=/path/to/custom.env` 指定整份配置。三者优先级为显式路径、本地副本、仓库默认值。环境变量可覆盖默认值。
 - 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。若环境缺少 Gemmi，依照各项目的 `requirements.txt` 安装。
 - 第 5、7、8 步使用 CUDA。默认卡号为 0–7，换机可将 `FEP_GPU_IDS` 改为 `auto` 或指定列表。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
-- ADI 第 3 步的 `--suggest` 以及第 4 和 6 步默认同时处理最多 4 个 CPU 任务，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–8 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
+- 第 3 步的 `--suggest` 以及第 4 和 6 步默认同时处理最多 4 个 CPU 任务，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–8 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
 
 ## 检查一个设计
 

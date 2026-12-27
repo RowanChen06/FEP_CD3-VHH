@@ -48,7 +48,7 @@ FIELDS = (
     "evidence_id",
     "review_id",
 )
-NUMERIC = {"pH", "pka", "hip_fraction", "partner_pka", "delta_pka_bound_free"}
+NUMERIC = {"pH", "pka", "pka_min", "pka_max", "hip_fraction", "partner_pka", "delta_pka_bound_free"}
 
 
 @dataclass(frozen=True)
@@ -171,9 +171,9 @@ def make_record(group, analyses, ph):
     return dict(sources=info, ph=ph, rows=[r for rows in blocks for r in rows])
 
 
-def serialize(rows):
+def serialize(rows, fields=FIELDS):
     stream = io.StringIO(newline="")
-    writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
+    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
     return stream.getvalue().encode("utf-8-sig")
@@ -207,6 +207,54 @@ def load_table(directory):
     return rows, digest(raw)
 
 
+def evaluate_groups(groups, evidence, ph, tools, jobs):
+    """每份 PDB 独立分析一次，保存按内容命名的只读记录。两种确认模式共用此流程。"""
+    sets = evidence / "reviews"
+    sets.mkdir(parents=True, exist_ok=True)
+    # 多个工作线程共享一次程序和字典核验。若全批无 HIS，则完全不探测外部工具。
+    tool_lock = Lock()
+    resolved = None
+
+    def resolve():
+        nonlocal resolved
+        with tool_lock:
+            if resolved is None:
+                resolved = (tools or Tools()).resolve()
+            return resolved
+
+    def analyze_one(item):
+        data = item.path.read_bytes()
+        identifier = [item.sample, item.system]
+        evidence_id, rows = evaluate(
+            evidence / "pdb", identifier, data, ph, resolve, item.paired_chains
+        )
+        return (item.sample, item.system), (digest(data), evidence_id, rows)
+
+    items = [x for group in groups.values() for x in group]
+    with ThreadPoolExecutor(max_workers=min(jobs, len(items))) as pool:
+        analyses = dict(pool.map(analyze_one, items))
+    for sample, group in groups.items():
+        record = make_record(group, analyses, ph)
+        raw = encode(record)
+        reference = digest(raw)
+        refpath = sets / f"{reference}.json"
+        if refpath.exists() and fingerprint(refpath) != reference:
+            raise ValueError(f"建议依据发生变动：{refpath}")
+        if not refpath.exists():
+            atomic_write(refpath, raw)
+        yield sample, reference, record
+
+
+def read_record(directory, reference):
+    """按文件摘要加载原始记录，禁止从手工表接收任意路径。"""
+    if not re.fullmatch("[0-9a-f]{64}", reference):
+        raise ValueError("建议依据编号无效")
+    raw = (directory / EVIDENCE / "reviews" / f"{reference}.json").read_bytes()
+    if digest(raw) != reference:
+        raise ValueError(f"建议依据已改变：{reference}")
+    return json.loads(raw)
+
+
 def suggest(inputs, directory, *, ph=DEFAULT_PH, tools=None, jobs=1):
     """按样本合并建议。保留未选样本和已有人工填写，不覆盖变更条件下的决定。"""
     groups = group_inputs(inputs, ph)
@@ -216,43 +264,12 @@ def suggest(inputs, directory, *, ph=DEFAULT_PH, tools=None, jobs=1):
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / TABLE
     evidence = directory / EVIDENCE
-    sets = evidence / "reviews"
-    sets.mkdir(parents=True, exist_ok=True)
+    evidence.mkdir(parents=True, exist_ok=True)
     with (evidence / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         old, previous = load_table(directory) if path.exists() else ({}, None)
-        # 多个工作线程共享一次程序和字典核验。若全批无 HIS，则完全不探测外部工具。
-        tool_lock = Lock()
-        resolved = None
-
-        def resolve():
-            nonlocal resolved
-            with tool_lock:
-                if resolved is None:
-                    resolved = (tools or Tools()).resolve()
-                return resolved
-
-        def analyze_one(item):
-            data = item.path.read_bytes()
-            identifier = [item.sample, item.system]
-            evidence_id, rows = evaluate(
-                evidence / "pdb", identifier, data, ph, resolve, item.paired_chains
-            )
-            return (item.sample, item.system), (digest(data), evidence_id, rows)
-
-        items = [x for group in groups.values() for x in group]
-        with ThreadPoolExecutor(max_workers=min(jobs, len(items))) as pool:
-            analyses = dict(pool.map(analyze_one, items))
         merged = dict(old)
-        for sample, group in groups.items():
-            record = make_record(group, analyses, ph)
-            raw = encode(record)
-            reference = digest(raw)
-            refpath = sets / f"{reference}.json"
-            if refpath.exists() and fingerprint(refpath) != reference:
-                raise ValueError(f"建议依据发生变动：{refpath}")
-            if not refpath.exists():
-                atomic_write(refpath, raw)
+        for sample, reference, record in evaluate_groups(groups, evidence, ph, tools, jobs):
             prior = old.get(sample, {})
             if any(row["review_id"] != reference for row in prior.values()):
                 if any(
@@ -285,8 +302,8 @@ def suggest(inputs, directory, *, ph=DEFAULT_PH, tools=None, jobs=1):
     return path
 
 
-def verify_fields(expected, actual):
-    for field_name in FIELDS:
+def verify_fields(expected, actual, fields=FIELDS):
+    for field_name in fields:
         if field_name in EDITABLE:
             continue
         a, b = expected[field_name], actual[field_name]
@@ -308,16 +325,14 @@ def read_confirmed(inputs, directory, *, ph=DEFAULT_PH, match_pairs=True, table=
     if table is None:
         table, _ = load_table(directory)
     decisions = {}
+    issues = {}
     for sample, group in groups.items():
         rows = table.get(sample, {})
         refs = {r["review_id"] for r in rows.values()}
         if len(refs) != 1 or not re.fullmatch("[0-9a-f]{64}", next(iter(refs))):
             raise ValueError(f"{sample} 的建议缺失或混用了不同批次")
         reference = refs.pop()
-        raw = (directory / EVIDENCE / "reviews" / f"{reference}.json").read_bytes()
-        if digest(raw) != reference:
-            raise ValueError(f"{sample} 建议依据已改变")
-        record = json.loads(raw)
+        record = read_record(directory, reference)
         if record["ph"] != ph or record["sources"] != sources(group):
             raise ValueError(f"{sample} 的 PDB、配对、位点标签或 pH 已改变，请重新评估")
         if rows.keys() != {key(row) for row in record["rows"]}:
@@ -332,16 +347,32 @@ def read_confirmed(inputs, directory, *, ph=DEFAULT_PH, match_pairs=True, table=
                 if row["manual_state"].strip() or row["confirmed"].strip() != "N/A":
                     raise ValueError(f"{key(row)} 无 HIS，请保持 N/A")
                 continue
+            label = f"{row['chain']}{row['pdb_resseq']}"
+            if row.get("scope") == "SHARED":
+                label = f"{row['component']} {label}（统一确认）"
+            else:
+                label = f"{sample} {row['system']} {label}"
+            problems = []
             if row["confirmed"].strip().upper() != "YES":
-                raise ValueError(f"{key(row)} 尚未确认，请填写 confirmed=YES")
-            state = row["manual_state"].strip().upper() or row["suggested_state"]
+                problems.append("尚未确认，请填写 confirmed=YES")
+            # 分组建议为空时必须人工选择，即使个别成员有单独候选也不允许回退。
+            state = row["manual_state"].strip().upper() or row.get(
+                "group_suggestion", row["suggested_state"]
+            )
             if state not in STATES:
-                raise ValueError(f"{key(row)} 需要手填 manual_state 为 HID、HIE 或 HIP")
+                problems.append("需要手填 manual_state 为 HID、HIE 或 HIP")
+            if problems:
+                issues[row.get("decision_id", key(row))] = label + " " + "，".join(problems)
+                continue
             decisions[sample, row["system"]][site(row)] = state
         if match_pairs and len(group) == 2:
             first, second = group
             left, right = decisions[sample, first.system], decisions[sample, second.system]
             for pos, state in left.items():
-                if pos[0] in first.paired_chains and right.get(pos) != state:
-                    raise ValueError(f"{sample} {pos} 两支最终状态不一致，固定微观态 FEP 需复核")
+                if pos[0] in first.paired_chains and pos in right and right[pos] != state:
+                    issues[sample, pos] = (
+                        f"{sample} {pos} 两支最终状态不一致，固定微观态 FEP 需复核"
+                    )
+    if issues:
+        raise ValueError(f"有 {len(issues)} 项需复核\n" + "\n".join(issues.values()))
     return decisions

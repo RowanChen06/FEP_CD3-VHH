@@ -44,7 +44,7 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(item.labels, {("H", 105): "S105H"})
             self.assertEqual(item.path.name, "system.pdb")
 
-    def test_only_his_integration_differs(self):
+    def test_framework_scripts_identical(self):
         def sources(root):
             return {
                 p.relative_to(root): p.read_bytes()
@@ -52,18 +52,7 @@ class ManifestTests(unittest.TestCase):
                 for p in root.glob(pattern)
             }
 
-        a, b = sources(ADI), sources(NB)
-        self.assertEqual(
-            {str(k) for k in a.keys() | b.keys() if a.get(k) != b.get(k)},
-            {
-                "fep_common.py",
-                "3_leap_pdb/review_his.py",
-                "3_leap_pdb/prepare_leap_pdb.py",
-                "4_build/run_leap_build.py",
-                "amber_io.py",
-                "md_protocol.py",
-            },
-        )
+        self.assertEqual(sources(ADI), sources(NB))
 
     def test_all_plans_and_launcher(self):
         for fw, count, h in ((ADI, 14, 118), (NB, 10, 119)):
@@ -103,7 +92,9 @@ class ManifestTests(unittest.TestCase):
             rows = read_csv(fw / "design_manifest.csv")
             for role in {r["role"] for r in rows} - {"parent", "representative"}:
                 name = next(r["design_id"] for r in rows if r["role"] == role)
-                output = invoke(sys.executable, entry(fw, 1), "--design", name, "--dry-run", expected=2)
+                output = invoke(
+                    sys.executable, entry(fw, 1), "--design", name, "--dry-run", expected=2
+                )
                 self.assertIn("no independent endpoint", output.stderr)
             invoke(sys.executable, entry(fw, 5), "--design", rows[0]["design_id"], expected=2)
 
@@ -280,6 +271,28 @@ class ToyTests(unittest.TestCase):
         write_csv(self.review, rows)
         return rows
 
+    def test_check_review_never_writes_pdb(self):
+        for stage in range(3):
+            self.stage(stage)
+        self.stage(3, mode="--suggest")
+        self.assertIn("尚未确认", self.stage(3, mode="--check-review", expected=2).stderr)
+        rows = self.approve()
+        self.env["PROPKA"] = self.env["REDUCE"] = "/must-not-be-used"
+        self.assertEqual([r["scope"] for r in rows], ["SHARED"] * 2 + ["INDIVIDUAL"] * 2)
+        self.assertIn("未生成 LEaP PDB", self.stage(3, mode="--check-review").stdout)
+        rows[-1]["manual_state"] = "HID"
+        write_csv(self.review, rows)
+        check = self.stage(3, mode="--check-review", extra=["--system", "VHH"], expected=2)
+        self.assertIn("两支最终状态不一致", check.stderr)
+        for bound in (True, False):
+            for filename in (
+                "leap.pdb",
+                "templates.csv",
+                "his_decisions.json",
+                "leap_pdb.complete.json",
+            ):
+                self.assertFalse((self.output(3, bound) / filename).exists())
+
     def test_approval_gate_and_template_selection(self):
         for stage in range(3):
             self.stage(stage)
@@ -297,7 +310,9 @@ class ToyTests(unittest.TestCase):
         self.assertFalse((self.output(3) / "leap.pdb").exists())
         rows[-1].update(confirmed="YES", manual_state="HID")
         write_csv(self.review, rows)
-        self.assertIn("两支最终状态不一致", self.stage(3, expected=2, extra=["--system", "VHH"]).stderr)
+        self.assertIn(
+            "两支最终状态不一致", self.stage(3, expected=2, extra=["--system", "VHH"]).stderr
+        )
         for row in rows:
             row["manual_state"] = {"D": "HIP", "H": "HID"}.get(row["chain"], "")
         write_csv(self.review, rows)
@@ -378,7 +393,9 @@ class ToyTests(unittest.TestCase):
         (self.output(8) / "npt3.rst7").write_text("incomplete")
         self.stage(9, expected=1)
         self.assertEqual(read_csv(self.output(9) / "endpoint_check.csv")[0]["status"], "FAIL")
-        self.assertEqual(read_csv(self.output(9, False) / "endpoint_check.csv")[0]["status"], "PASS")
+        self.assertEqual(
+            read_csv(self.output(9, False) / "endpoint_check.csv")[0]["status"], "PASS"
+        )
 
 
 if __name__ == "__main__":
