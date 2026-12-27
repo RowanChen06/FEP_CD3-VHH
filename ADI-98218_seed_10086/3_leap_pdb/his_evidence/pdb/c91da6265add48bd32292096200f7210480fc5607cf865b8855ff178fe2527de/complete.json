@@ -1,0 +1,54 @@
+{
+  "commands": [
+    [
+      "/workspace/.venv/bin/propka3",
+      "--pH",
+      "7.35",
+      "input.pdb"
+    ],
+    [
+      "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+      "-BUILD",
+      "-DB",
+      "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+      "input.pdb"
+    ]
+  ],
+  "metadata": {
+    "identity": [
+      "p246_f025_rep1",
+      "CD3-VHH"
+    ],
+    "input_sha256": "308fe112ab09f3715cc16acebbf1e2909dcbff66c3d03cc79e8e1bc2fd1cf1eb",
+    "parser": "6316cfa80f5111cc4f00bd93ba98bef5424db560bc942ed607aed21bec59f12c",
+    "ph": 7.35,
+    "runner": "b4a0e20974714b53dff38abed9da6fdb1f3fcc15c754b1c37b5a3f5843830ac5",
+    "tools": {
+      "files": {
+        "dictionary": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+          "sha256": "0da5ec87a909bb0eb8df480c42ce74bef92e710ff939764f960a62b0d9b38ab9"
+        },
+        "propka": {
+          "path": "/workspace/.venv/bin/propka3",
+          "sha256": "9bfa2d8ae4f92f7f1d856a314e17695d3f4219261c0a5d2deb557f9c4aca9107"
+        },
+        "reduce": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+          "sha256": "150dc659bb1b9222bdaaa8b1e612de26e8e0131033b6a65bf9b2b0cead3087eb"
+        }
+      },
+      "tag": "PROPKA 3.5.1, Reduce 4.17 (6749e64)",
+      "timeout": 600
+    }
+  },
+  "outputs": {
+    "analysis.json": "0ef139eb3b695094752e556c6721c07af33cbac589a787f40d021934e817d465",
+    "input.pdb": "308fe112ab09f3715cc16acebbf1e2909dcbff66c3d03cc79e8e1bc2fd1cf1eb",
+    "input.pka": "7601744112cb1826be8fe9839730a30acb27fff00e674e895d5d7d5acf25f8fa",
+    "propka.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "propka.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reduce.err": "7e041d3f3f64a9832005e18e3c1982a6f51dd1d41edf31a116a18de3f301ef7a",
+    "reduce.pdb": "2cca7aaee3a8af0fbd48116dde9962e388c9f3ec344055bf0bcd7a0fb431645a"
+  }
+}

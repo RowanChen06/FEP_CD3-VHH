@@ -1,0 +1,13 @@
+[
+  {
+    "ND1_contacts": "H:TYR32.OH 3.02A acceptor? 178deg | H:SER107.OG 3.47A",
+    "NE2_contacts": "",
+    "chain": "H",
+    "flags": "",
+    "hip_fraction": "0.03427",
+    "pdb_resseq": "105",
+    "pka": "5.90",
+    "reduce_state": "HIE",
+    "suggested_state": "HIE"
+  }
+]

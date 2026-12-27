@@ -1,0 +1,889 @@
+{
+  "method": "Reduce 4.17 (6749e64), same input.pdb and -DB dictionary as the matching primary evidence. Each supplemental run exited 0. The records below are excerpts, not alternative PDBs for LEaP.",
+  "probe_radius_A": {
+    "default": 0.0,
+    "explicit": 0.25
+  },
+  "records": [
+    {
+      "design_id": "p246",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "f14675debb3ec95fe69b50d3f498bdc998df71bf811096bf42551ccf7a187940",
+      "input_sha256": "bb71c2278c2a77717fb56e5801b09e2bd8535bcff7939275ccc70f1e08a4848f",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "d12cf8dc4d9644c4cccae8ef9922d47049a2619c24c7f0ff099ea91364f4fe03",
+      "reduce_stderr_sha256": "e662eced5900dbfda42c43a2e98185d8cbb18c16182d052c42ff98077ec95824",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -7.71! C(o=-8.5!,f=-7.7!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2645,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "f14675debb3ec95fe69b50d3f498bdc998df71bf811096bf42551ccf7a187940",
+      "input_sha256": "bb71c2278c2a77717fb56e5801b09e2bd8535bcff7939275ccc70f1e08a4848f",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "1fbfe6d407fc645e53b078acf6fafcefc07838480231c012704ecf39e43eec1f",
+      "reduce_stderr_sha256": "165ed5a04e910a888a52197fc28f47b15f2125a9a5cedb5056f41e481ac88492",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -8.54! C(o=-8.5!,f=-7.7!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f015_rep3",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "525dec1c23fb8f965c2d9ddc56747e7d513098bb853aa817e64368589ce8c581",
+      "input_sha256": "27e46f7e301f97b323ad167dd808befce8721007b86a810863c439fd5aaa1012",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "37c7b7365f0584eee6488a68f68a84f513bdba03f96fd9cd6e0b9a99331d704f",
+      "reduce_stderr_sha256": "5529ee1d324d2adbc151120a9eb44faf2b9994f61fdab2b55ceac048c30bd876",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -5.75! C(o=-6.3!,f=-5.8!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2644,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.44A"
+      ]
+    },
+    {
+      "design_id": "p246_f015_rep3",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "525dec1c23fb8f965c2d9ddc56747e7d513098bb853aa817e64368589ce8c581",
+      "input_sha256": "27e46f7e301f97b323ad167dd808befce8721007b86a810863c439fd5aaa1012",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "3101b1ecd9af6bc190c42a3017983e3ff201f9621192e761958fea0642bee8da",
+      "reduce_stderr_sha256": "b5be62dae1e1cdf08235d5693209efd394c5edba198a24467bfaf232ac2cc3c8",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -6.26! C(o=-6.3!,f=-5.8!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f015_rep11",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "09feedbb4fb47b0c58016931bffc888611a9d1191e0e74858e70afb4fdd01736",
+      "input_sha256": "07e6c3287b9339287f5400e4782ed1b1686edc61fdd17d9b3f842a19d15392f7",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "0e9d858dae11f810f2d157326edd62afba290ff3568cd0c24e1f9bb803ca1835",
+      "reduce_stderr_sha256": "ed7f6e98dc11c360cd99cf9ecd2f56d65ed76638b05305562d82f66e4cd6c2a1",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -8.88! C(o=-10!,f=-8.9!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.268,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f015_rep11",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "09feedbb4fb47b0c58016931bffc888611a9d1191e0e74858e70afb4fdd01736",
+      "input_sha256": "07e6c3287b9339287f5400e4782ed1b1686edc61fdd17d9b3f842a19d15392f7",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "7a1bccb96c18523f0881a9501cf227f1dc28d22e4db727ef943002626c7f8583",
+      "reduce_stderr_sha256": "ec31b7bf9667d0b6379a9d7213e7d430c01c68bb469320652c1d3b317a36fe74",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -10.2! C(o=-10!,f=-8.9!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep1",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "c91da6265add48bd32292096200f7210480fc5607cf865b8855ff178fe2527de",
+      "input_sha256": "308fe112ab09f3715cc16acebbf1e2909dcbff66c3d03cc79e8e1bc2fd1cf1eb",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "2cca7aaee3a8af0fbd48116dde9962e388c9f3ec344055bf0bcd7a0fb431645a",
+      "reduce_stderr_sha256": "7e041d3f3f64a9832005e18e3c1982a6f51dd1d41edf31a116a18de3f301ef7a",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -8.39! C(o=-9.6!,f=-8.4!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2923,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.47A"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep1",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "c91da6265add48bd32292096200f7210480fc5607cf865b8855ff178fe2527de",
+      "input_sha256": "308fe112ab09f3715cc16acebbf1e2909dcbff66c3d03cc79e8e1bc2fd1cf1eb",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "56659a84387a3f143209f1582601f8887e3b79c1ffb1893370df38a064e756b2",
+      "reduce_stderr_sha256": "2f17e9f23b016ff8991ed535dfd0b2b38674bcea8ec781f339012c600b38b0a4",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -9.55! C(o=-9.6!,f=-8.4!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep2",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "f8e3837a74fb34e5e2cc4f75215439340872d35ef68bb4a3590fe2e16cb60aad",
+      "input_sha256": "0a39608939b1de464c8ba3a1d1e01c2f879931701eb93e09703ff69208bb9d78",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "867ffafd7f4ce3f2527c3b033abebddc16daee283dcbf8c0869c353802afc88b",
+      "reduce_stderr_sha256": "436e594d95af447d029dfd01b951b8fef921cf3a31a78728ecb19970efa6be89",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -8.84! C(o=-10!,f=-8.8!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2735,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep2",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "f8e3837a74fb34e5e2cc4f75215439340872d35ef68bb4a3590fe2e16cb60aad",
+      "input_sha256": "0a39608939b1de464c8ba3a1d1e01c2f879931701eb93e09703ff69208bb9d78",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "e658783dc16cc01094af116c0a71c8d4a3f34fd54075bf043f85db419505451a",
+      "reduce_stderr_sha256": "1a01bcc60fc8331dc77e8dab0e70aae4ed8693c720e19dc0fa56423de619852a",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=     -10! C(o=-10!,f=-8.8!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep5",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "7ba3dabf70d942d89e41e86f20a89239ec1407a854fe5c37d503c73594cd6edb",
+      "input_sha256": "9470bbded1d5ba427c603414dface286e82d80049dac67f5cee2491cb912948e",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "9533aa16f33c642a3937f8bbdd76e4d208511e07d26e371c4a1025faec70bf9a",
+      "reduce_stderr_sha256": "541d6ee6394dd75b3a7876bde299551f425d34656f6cfefe5ae0cc569274d667",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -7.34! C(o=-7.9!,f=-7.3!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2886,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.48A"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep5",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "7ba3dabf70d942d89e41e86f20a89239ec1407a854fe5c37d503c73594cd6edb",
+      "input_sha256": "9470bbded1d5ba427c603414dface286e82d80049dac67f5cee2491cb912948e",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "5ac25809f89cc1800306111b0388d19b3ae663dbc8aa60cf944ad94755a704fe",
+      "reduce_stderr_sha256": "cf56362e1d9ad4d74db90ba2f67d5d1f5f8b45e9a9a9a5fe141b2ff21689c79d",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=    -7.9! C(o=-7.9!,f=-7.3!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep7",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "da32b592ffba73d57d3195d7f18781f78b410fb59c0879660817f1468bd27671",
+      "input_sha256": "40d4d3281b1552ca98b033a87cdb1f7d15e050c8a74a9e1fabcfbfd8670c8604",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "2cf7809b406ce9831046299465a86265bf4833e32a386a367b9c370afd7092ff",
+      "reduce_stderr_sha256": "aa08a02456d0c5cf85a32d6d5cbc2a73705dbdd3a534e3b3d03ba3949fb3a2a8",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -9.18! C(o=-10!,f=-9.2!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.292,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.46A"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep7",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "da32b592ffba73d57d3195d7f18781f78b410fb59c0879660817f1468bd27671",
+      "input_sha256": "40d4d3281b1552ca98b033a87cdb1f7d15e050c8a74a9e1fabcfbfd8670c8604",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "0868450cb61aa877218d19a47095090e41acad78629652fa22687de58f31efeb",
+      "reduce_stderr_sha256": "55790b1e06f6ce489feb0fb46a0c82a109ba3efc64c05cac33f940223afa2deb",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -10.1! C(o=-10!,f=-9.2!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep8",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "66fcbad32deeca2ef7910b5e92ce14122a474a0785539bb9adf58fdf4a85773e",
+      "input_sha256": "36a109b16ceb081f2d62cf278e8dd9c43a619da721c1516e6d0bb8940ff25e6e",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "0bbc3fe8693e1ff861b0d2969a34d059bd44824a5b70ca3cf8f3540de8c1fed4",
+      "reduce_stderr_sha256": "fbf085239891feb2363928f38437ff01760cf1b4b296b1c1b9850e856fdbd395",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -8.65! C(o=-9.3!,f=-8.6!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2907,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep8",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "66fcbad32deeca2ef7910b5e92ce14122a474a0785539bb9adf58fdf4a85773e",
+      "input_sha256": "36a109b16ceb081f2d62cf278e8dd9c43a619da721c1516e6d0bb8940ff25e6e",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "5f1e47dfc8df49c8b1801a555d9e180acb54adbe641a4e65ad7a83a96d310f1f",
+      "reduce_stderr_sha256": "0b219c98f2d28dd2c86f46a6fcd440d7c45dd63c5e59f23a5530fb96e6ec6118",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -9.28! C(o=-9.3!,f=-8.6!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d",
+      "input_sha256": "242eba6dc61f1102e6f4dc0d139545c9cdc457d5689a47e65026c7443554f0a8",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "0d75e63be8e68dfc2b21a4515eab4ab60dada39bfda862c9726d6c7ffd2c5da7",
+      "reduce_stderr_sha256": "469923c8d51a779a01ce4cd0423414a9adb05291be436cece6247d2708e17cb7",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -6.41! C(o=-7.4!,f=-6.4!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2891,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.43A"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d",
+      "input_sha256": "242eba6dc61f1102e6f4dc0d139545c9cdc457d5689a47e65026c7443554f0a8",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "16bd30766ac5346bbec96c389f6133ba18b4e7c9f02bfc7d5e96a86871b842a8",
+      "reduce_stderr_sha256": "0029c6a8346443c7ec50a90e5a9f930b8f2d5de25ee59f5cc6cf7dcab15fbdc7",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -7.42! C(o=-7.4!,f=-6.4!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "CD3-VHH",
+      "position": "H105",
+      "input_id": "cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d",
+      "input_sha256": "242eba6dc61f1102e6f4dc0d139545c9cdc457d5689a47e65026c7443554f0a8",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "0d75e63be8e68dfc2b21a4515eab4ab60dada39bfda862c9726d6c7ffd2c5da7",
+      "reduce_stderr_sha256": "469923c8d51a779a01ce4cd0423414a9adb05291be436cece6247d2708e17cb7",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :     no HD1:sc=   -1.31  X(o=-1.1,f=-0.87)",
+      "reduce_category": "X",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [
+        "H:TYR32.OH 3.02A acceptor? 178deg",
+        "H:SER107.OG 3.47A"
+      ],
+      "NE2_neighbors": [],
+      "Tyr32_OH_His105_ND1_A": 3.0217,
+      "Ser107_OG_His105_ND1_A": 3.4665,
+      "Tyr32_HH_His105_ND1_A": 2.1818,
+      "Tyr32_OH_HH_His105_ND1_angle_deg": 178.01,
+      "closest_antigen_to_ring": [
+        "CG",
+        "E",
+        "GLN",
+        51,
+        "O",
+        7.7536
+      ],
+      "local_output": [
+        "ATOM   1711  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      11.586  22.167   2.705  1.00  0.00           H   new",
+        "ATOM   2281  CG  HIS H 105       8.995  21.583   1.637  1.00  0.00           C",
+        "ATOM   2282  ND1 HIS H 105       9.940  22.520   1.317  1.00  0.00           N",
+        "ATOM   2283  CD2 HIS H 105       7.796  22.266   1.701  1.00  0.00           C",
+        "ATOM   2284  CE1 HIS H 105       9.358  23.692   1.188  1.00  0.00           C",
+        "ATOM   2285  NE2 HIS H 105       8.054  23.574   1.425  1.00  0.00           N",
+        "ATOM      0  HE2 HIS H 105       7.477  24.211   1.407  1.00  0.00           H   new",
+        "ATOM   2298  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.311  25.516  -1.025  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "CD3-VHH",
+      "position": "H105",
+      "input_id": "cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d",
+      "input_sha256": "242eba6dc61f1102e6f4dc0d139545c9cdc457d5689a47e65026c7443554f0a8",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "16bd30766ac5346bbec96c389f6133ba18b4e7c9f02bfc7d5e96a86871b842a8",
+      "reduce_stderr_sha256": "0029c6a8346443c7ec50a90e5a9f930b8f2d5de25ee59f5cc6cf7dcab15fbdc7",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :     no HD1:sc=   -1.31  X(o=-1.1,f=-0.87)",
+      "reduce_category": "X",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [
+        "H:TYR32.OH 3.02A acceptor? 178deg",
+        "H:SER107.OG 3.47A"
+      ],
+      "NE2_neighbors": [],
+      "Tyr32_OH_His105_ND1_A": 3.0217,
+      "Ser107_OG_His105_ND1_A": 3.4665,
+      "Tyr32_HH_His105_ND1_A": 2.1818,
+      "Tyr32_OH_HH_His105_ND1_angle_deg": 178.01,
+      "closest_antigen_to_ring": [
+        "CG",
+        "E",
+        "GLN",
+        51,
+        "O",
+        7.7536
+      ],
+      "local_output": [
+        "ATOM   1711  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      11.586  22.167   2.705  1.00  0.00           H   new",
+        "ATOM   2281  CG  HIS H 105       8.995  21.583   1.637  1.00  0.00           C",
+        "ATOM   2282  ND1 HIS H 105       9.940  22.520   1.317  1.00  0.00           N",
+        "ATOM   2283  CD2 HIS H 105       7.796  22.266   1.701  1.00  0.00           C",
+        "ATOM   2284  CE1 HIS H 105       9.358  23.692   1.188  1.00  0.00           C",
+        "ATOM   2285  NE2 HIS H 105       8.054  23.574   1.425  1.00  0.00           N",
+        "ATOM      0  HE2 HIS H 105       7.477  24.211   1.407  1.00  0.00           H   new",
+        "ATOM   2298  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.311  25.516  -1.025  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "CD3-VHH",
+      "position": "H105",
+      "input_id": "cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d",
+      "input_sha256": "242eba6dc61f1102e6f4dc0d139545c9cdc457d5689a47e65026c7443554f0a8",
+      "mode": "probe025",
+      "options": [
+        "-BUILD",
+        "-RADius0.25"
+      ],
+      "reduce_pdb_sha256": "941ca564127a9fcbb0b8641fad061a0fb9745d7028358bc7bb16dccdd47ff36e",
+      "reduce_stderr_sha256": "b6ac55e65b526ebe5adf1eab9d2e56b6b989a836bbc81f4b21529e745b3e2ec8",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :FLIP no HD1:sc=    3.98  F(o=6.5,f=7.8)",
+      "reduce_category": "F",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.3041,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "H:SER107.OG 2.91A"
+      ],
+      "Tyr32_OH_His105_ND1_A": 4.5832,
+      "Ser107_OG_His105_ND1_A": 4.6676,
+      "Tyr32_HH_His105_ND1_A": 5.0484,
+      "Tyr32_OH_HH_His105_ND1_angle_deg": 52.3,
+      "closest_antigen_to_ring": [
+        "CG",
+        "E",
+        "GLN",
+        51,
+        "O",
+        7.8015
+      ],
+      "local_output": [
+        "ATOM   1711  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      12.340  21.984   4.083  1.00  0.00           H   new",
+        "ATOM   2281  CG  HIS H 105       9.138  21.567   1.622  1.00  0.00           C",
+        "ATOM   2282  ND1 HIS H 105       7.916  22.182   1.659  1.00  0.00           N   flip",
+        "ATOM   2283  CD2 HIS H 105      10.050  22.561   1.325  1.00  0.00           C   flip",
+        "ATOM   2284  CE1 HIS H 105       8.071  23.463   1.409  1.00  0.00           C   flip",
+        "ATOM   2285  NE2 HIS H 105       9.357  23.726   1.192  1.00  0.00           N   flip",
+        "ATOM      0  HE2 HIS H 105       9.692  24.495   1.001  1.00  0.00           H   new",
+        "ATOM   2298  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.693  25.430  -0.873  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "CD3-VHH",
+      "position": "H105",
+      "input_id": "cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d",
+      "input_sha256": "242eba6dc61f1102e6f4dc0d139545c9cdc457d5689a47e65026c7443554f0a8",
+      "mode": "probe025_noflip",
+      "options": [
+        "-NOFLIP",
+        "-RADius0.25"
+      ],
+      "reduce_pdb_sha256": "d4d34f46427c61a43ee6bcad9ee6d26605d0a3e9d6a8e7fb84d31f9b3588013b",
+      "reduce_stderr_sha256": "5284c33a8725c971a2356fe9260fb5fee1a21bd0b313d5a69400895dd62ca49d",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :     no HE2:sc=    3.31  X(o=7.6,f=7.7)",
+      "reduce_category": "X",
+      "tautomer_on_output_structure": "HID",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [
+        "H:TYR32.OH 3.02A",
+        "H:SER107.OG 3.47A"
+      ],
+      "NE2_neighbors": [],
+      "Tyr32_OH_His105_ND1_A": 3.0217,
+      "Ser107_OG_His105_ND1_A": 3.4665,
+      "closest_antigen_to_ring": [
+        "CG",
+        "E",
+        "GLN",
+        51,
+        "O",
+        7.7536
+      ],
+      "local_output": [
+        "ATOM   1711  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      11.592  21.540   3.010  1.00  0.00           H   new",
+        "ATOM   2281  CG  HIS H 105       8.995  21.583   1.637  1.00  0.00           C",
+        "ATOM   2282  ND1 HIS H 105       9.940  22.520   1.317  1.00  0.00           N",
+        "ATOM   2283  CD2 HIS H 105       7.796  22.266   1.701  1.00  0.00           C",
+        "ATOM   2284  CE1 HIS H 105       9.358  23.692   1.188  1.00  0.00           C",
+        "ATOM   2285  NE2 HIS H 105       8.054  23.574   1.425  1.00  0.00           N",
+        "ATOM      0  HD1 HIS H 105      10.780  22.367   1.216  1.00  0.00           H   new",
+        "ATOM   2298  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.693  25.430  -0.873  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "VHH",
+      "position": "H105",
+      "input_id": "940fd056fa749ce3cc6fb2360a8bd9fdfccd3b6ec02edf6b789170afbbda21c5",
+      "input_sha256": "bb76126e365e0d0da79491895e057365064ae53fa6c6ef77f721d57d1a7041b9",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "747b5def84cf6a3080ff3e9666d5b32a5aade149f28d2b9444026df2a4b2c278",
+      "reduce_stderr_sha256": "047a0d18e8f743d3e3658e23a9e77c4f7bd21cf943e8d7df80c908a72aef2a3e",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :     no HD1:sc=   -1.31  X(o=-1.1,f=-0.87)",
+      "reduce_category": "X",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [
+        "H:TYR32.OH 3.02A acceptor? 178deg",
+        "H:SER107.OG 3.47A"
+      ],
+      "NE2_neighbors": [],
+      "Tyr32_OH_His105_ND1_A": 3.0217,
+      "Ser107_OG_His105_ND1_A": 3.4665,
+      "Tyr32_HH_His105_ND1_A": 2.1818,
+      "Tyr32_OH_HH_His105_ND1_angle_deg": 178.01,
+      "local_output": [
+        "ATOM    217  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      11.586  22.167   2.705  1.00  0.00           H   new",
+        "ATOM    787  CG  HIS H 105       8.995  21.583   1.637  1.00  0.00           C",
+        "ATOM    788  ND1 HIS H 105       9.940  22.520   1.317  1.00  0.00           N",
+        "ATOM    789  CD2 HIS H 105       7.796  22.266   1.701  1.00  0.00           C",
+        "ATOM    790  CE1 HIS H 105       9.358  23.692   1.188  1.00  0.00           C",
+        "ATOM    791  NE2 HIS H 105       8.054  23.574   1.425  1.00  0.00           N",
+        "ATOM      0  HE2 HIS H 105       7.477  24.211   1.407  1.00  0.00           H   new",
+        "ATOM    804  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.311  25.516  -1.025  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "VHH",
+      "position": "H105",
+      "input_id": "940fd056fa749ce3cc6fb2360a8bd9fdfccd3b6ec02edf6b789170afbbda21c5",
+      "input_sha256": "bb76126e365e0d0da79491895e057365064ae53fa6c6ef77f721d57d1a7041b9",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "498ce2e762b4006d2225f5e31b4ead9e9b4523b464c8b506883c2792ca70977f",
+      "reduce_stderr_sha256": "938a3bdf0730e45d1cd7e45dfd19830f7fdc33dc322b05cb9261615e78272013",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :     no HD1:sc=   -1.31  X(o=-1.1,f=-0.87)",
+      "reduce_category": "X",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [
+        "H:TYR32.OH 3.02A acceptor? 178deg",
+        "H:SER107.OG 3.47A"
+      ],
+      "NE2_neighbors": [],
+      "Tyr32_OH_His105_ND1_A": 3.0217,
+      "Ser107_OG_His105_ND1_A": 3.4665,
+      "Tyr32_HH_His105_ND1_A": 2.1818,
+      "Tyr32_OH_HH_His105_ND1_angle_deg": 178.01,
+      "local_output": [
+        "ATOM    217  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      11.586  22.167   2.705  1.00  0.00           H   new",
+        "ATOM    787  CG  HIS H 105       8.995  21.583   1.637  1.00  0.00           C",
+        "ATOM    788  ND1 HIS H 105       9.940  22.520   1.317  1.00  0.00           N",
+        "ATOM    789  CD2 HIS H 105       7.796  22.266   1.701  1.00  0.00           C",
+        "ATOM    790  CE1 HIS H 105       9.358  23.692   1.188  1.00  0.00           C",
+        "ATOM    791  NE2 HIS H 105       8.054  23.574   1.425  1.00  0.00           N",
+        "ATOM      0  HE2 HIS H 105       7.477  24.211   1.407  1.00  0.00           H   new",
+        "ATOM    804  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.311  25.516  -1.025  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "VHH",
+      "position": "H105",
+      "input_id": "940fd056fa749ce3cc6fb2360a8bd9fdfccd3b6ec02edf6b789170afbbda21c5",
+      "input_sha256": "bb76126e365e0d0da79491895e057365064ae53fa6c6ef77f721d57d1a7041b9",
+      "mode": "probe025",
+      "options": [
+        "-BUILD",
+        "-RADius0.25"
+      ],
+      "reduce_pdb_sha256": "dc1abec9a4c3881584bddc1bfa3bacd11f7d699dc816275ccbc026b33fa39448",
+      "reduce_stderr_sha256": "b94fa3a29bb7e315a5b17ad2179a3af8186a8591bf7e7460ca1e55ff212faaf3",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :FLIP no HD1:sc=    3.98  F(o=6.5,f=7.8)",
+      "reduce_category": "F",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.3041,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "H:SER107.OG 2.91A"
+      ],
+      "Tyr32_OH_His105_ND1_A": 4.5832,
+      "Ser107_OG_His105_ND1_A": 4.6676,
+      "Tyr32_HH_His105_ND1_A": 5.0484,
+      "Tyr32_OH_HH_His105_ND1_angle_deg": 52.3,
+      "local_output": [
+        "ATOM    217  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      12.340  21.984   4.083  1.00  0.00           H   new",
+        "ATOM    787  CG  HIS H 105       9.138  21.567   1.622  1.00  0.00           C",
+        "ATOM    788  ND1 HIS H 105       7.916  22.182   1.659  1.00  0.00           N   flip",
+        "ATOM    789  CD2 HIS H 105      10.050  22.561   1.325  1.00  0.00           C   flip",
+        "ATOM    790  CE1 HIS H 105       8.071  23.463   1.409  1.00  0.00           C   flip",
+        "ATOM    791  NE2 HIS H 105       9.357  23.726   1.192  1.00  0.00           N   flip",
+        "ATOM      0  HE2 HIS H 105       9.692  24.495   1.001  1.00  0.00           H   new",
+        "ATOM    804  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.693  25.430  -0.873  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f025_rep11",
+      "system": "VHH",
+      "position": "H105",
+      "input_id": "940fd056fa749ce3cc6fb2360a8bd9fdfccd3b6ec02edf6b789170afbbda21c5",
+      "input_sha256": "bb76126e365e0d0da79491895e057365064ae53fa6c6ef77f721d57d1a7041b9",
+      "mode": "probe025_noflip",
+      "options": [
+        "-NOFLIP",
+        "-RADius0.25"
+      ],
+      "reduce_pdb_sha256": "93ffccdc95338049b6e452c0823174d4eaa09a88383489ad01035d4602e87cf9",
+      "reduce_stderr_sha256": "51d22ea6285b2c554b0e4e784bf6b9e069bfdc4e6f5ad6f4b83827e9c7eebeaa",
+      "reduce_annotation": "USER  MOD Set 1.2: H 105 HIS     :     no HE2:sc=    3.31  X(o=7.6,f=7.7)",
+      "reduce_category": "X",
+      "tautomer_on_output_structure": "HID",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [
+        "H:TYR32.OH 3.02A",
+        "H:SER107.OG 3.47A"
+      ],
+      "NE2_neighbors": [],
+      "Tyr32_OH_His105_ND1_A": 3.0217,
+      "Ser107_OG_His105_ND1_A": 3.4665,
+      "local_output": [
+        "ATOM    217  OH  TYR H  32      12.210  22.053   3.256  1.00  0.00           O",
+        "ATOM      0  HH  TYR H  32      11.592  21.540   3.010  1.00  0.00           H   new",
+        "ATOM    787  CG  HIS H 105       8.995  21.583   1.637  1.00  0.00           C",
+        "ATOM    788  ND1 HIS H 105       9.940  22.520   1.317  1.00  0.00           N",
+        "ATOM    789  CD2 HIS H 105       7.796  22.266   1.701  1.00  0.00           C",
+        "ATOM    790  CE1 HIS H 105       9.358  23.692   1.188  1.00  0.00           C",
+        "ATOM    791  NE2 HIS H 105       8.054  23.574   1.425  1.00  0.00           N",
+        "ATOM      0  HD1 HIS H 105      10.780  22.367   1.216  1.00  0.00           H   new",
+        "ATOM    804  OG  SER H 107      10.473  24.737  -1.294  1.00 88.87           O",
+        "ATOM      0  HG  SER H 107      10.693  25.430  -0.873  1.00 88.87           H   new"
+      ]
+    },
+    {
+      "design_id": "p246_f035_rep5",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "2eceda654cdce1acd524831d78636701a5e7ab622cf84ef4b04d8fe012ca4671",
+      "input_sha256": "e9e50a65d71f79fc052af5a192678b78d14c268c730764dc84ad648ff30934ed",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "29c5243cbcaef7d4e6f581fb773edfd8e80ebb14d909e0d3e73864b9d57b0d3d",
+      "reduce_stderr_sha256": "b11e300e8e86d30002b3e784fddc635f854054025b6f847c8a4efc25f0ba18b2",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -8.57! C(o=-9.3!,f=-8.6!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.287,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep5",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "2eceda654cdce1acd524831d78636701a5e7ab622cf84ef4b04d8fe012ca4671",
+      "input_sha256": "e9e50a65d71f79fc052af5a192678b78d14c268c730764dc84ad648ff30934ed",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "4a0313a1983c56ebc646c21fbe7d22615a37e8138f13d8505d747480acc82fa5",
+      "reduce_stderr_sha256": "eba5ac51bff26006f3addfb905baa27ee9b0a190368794c8943fbd322e0896c1",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=    -9.3! C(o=-9.3!,f=-8.6!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep8",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "8244059291845753a05609189f016fb3148a32de7afccc274cad2dc478fbbf29",
+      "input_sha256": "c9e03304f9b5896543d9767dc923ad38ffca1c538b8644740d5474430a01341d",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "a3f557b56a54766063b7415b80ea33249c65586b532fea4f94b79f6fb59c8ce3",
+      "reduce_stderr_sha256": "9f2d799c880fabde0ba848dffdd17efafa9c8d63f63b8e39a2569f76f6010fbc",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -10.5! C(o=-12!,f=-11!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2847,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep8",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "8244059291845753a05609189f016fb3148a32de7afccc274cad2dc478fbbf29",
+      "input_sha256": "c9e03304f9b5896543d9767dc923ad38ffca1c538b8644740d5474430a01341d",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "199066565dde65590229a059567a676df7b213edcd8ef833f81a34a585b13cd8",
+      "reduce_stderr_sha256": "b97a7a5de016a254bb57c88ffec37fbd577202c47b365086c0be3623e3e2f56e",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -11.8! C(o=-12!,f=-11!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep9",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "d8c8bdf32a6069220722ae1d85046d05ef654a11bbe2063c73e2787082d36970",
+      "input_sha256": "d92c3860546e37be60428630ec42a0a75cbda7af925cb3882241578e0da25a9b",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "118b4b1b75ad3d6e06a80a2248133277bee639951f68ec0bf61ee4d1effa2f55",
+      "reduce_stderr_sha256": "dc896fcf0397b7feb68929fcc1771fc27ac6b93b705e04c2822d988b3f566c72",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=    -6.3! C(o=-6.3!,f=-5.9!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep9",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "d8c8bdf32a6069220722ae1d85046d05ef654a11bbe2063c73e2787082d36970",
+      "input_sha256": "d92c3860546e37be60428630ec42a0a75cbda7af925cb3882241578e0da25a9b",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "24e00d5d9f7aa044eeb162c0434152d1fefdf92bc5a8777bc42837a40f68f97a",
+      "reduce_stderr_sha256": "9b49f553325793baf08b4338aa6c39484d9a7d469d4f80ef4ee8601dc0bc9c6e",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=    -6.3! C(o=-6.3!,f=-5.9!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep10",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "987cca1fe11f7981152600c9bb4a8c8ee4c320347c717287821830389f53d1a5",
+      "input_sha256": "0f9bc838c354c7c5c0f681f64007b4efb1e7df7504e3f67b0b59cc542bcd8b34",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "c87e5181edac77569f907a47abd3296afca09de9a4afd420d5abd9811a605420",
+      "reduce_stderr_sha256": "a9548678e2b245e8da19916e32004737818fd62ce04894f3e5efe6ec1faaec56",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -4.89! C(o=-5.8!,f=-4.9!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2618,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.36A"
+      ]
+    },
+    {
+      "design_id": "p246_f035_rep10",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "987cca1fe11f7981152600c9bb4a8c8ee4c320347c717287821830389f53d1a5",
+      "input_sha256": "0f9bc838c354c7c5c0f681f64007b4efb1e7df7504e3f67b0b59cc542bcd8b34",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "eff89640e55605c9e819d0545235ae6e28005801245c52135650b6fcd35db484",
+      "reduce_stderr_sha256": "f6e1aa4e3977c54c08f23d7d4d1c48ede18ac9f970f04ed23964a7fd3cda9ba0",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -5.77! C(o=-5.8!,f=-4.9!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    },
+    {
+      "design_id": "p246_f035_rep11",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "711b129bfa22e7d0d250ca604883d1a05e3e82fb4a153394da6138bbef3f382d",
+      "input_sha256": "d2ad68e5a378b9cbaefaa2584f7e2f165238bf08ea796726a90b09c51157d4a1",
+      "mode": "primary",
+      "options": [
+        "-BUILD"
+      ],
+      "reduce_pdb_sha256": "b01c45c8f8fa7e4944fc9ca177b5fbf5cad954916d086044194a2f6dc8fab61c",
+      "reduce_stderr_sha256": "5d56d9fef2b73b9742b020ae92dfe8f30111c9cd410fdd7aa559961c65ff6b49",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :FLIP no HD1:sc=   -6.35! C(o=-6.9!,f=-6.3!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 2.2922,
+      "ND1_neighbors": [],
+      "NE2_neighbors": [
+        "D:ARG68.NE 3.44A"
+      ]
+    },
+    {
+      "design_id": "p246_f035_rep11",
+      "system": "CD3-VHH",
+      "position": "D89",
+      "input_id": "711b129bfa22e7d0d250ca604883d1a05e3e82fb4a153394da6138bbef3f382d",
+      "input_sha256": "d2ad68e5a378b9cbaefaa2584f7e2f165238bf08ea796726a90b09c51157d4a1",
+      "mode": "noflip",
+      "options": [
+        "-NOFLIP"
+      ],
+      "reduce_pdb_sha256": "43e1b10c7fb91338f2c9c7d0d63abaa9fdfcfdfc6e3554ebe779502fc0f9eb1d",
+      "reduce_stderr_sha256": "7183aee754a287ba1acfe95379dec074643e4f1660ba51ba6fcc99370dfa7ff7",
+      "reduce_annotation": "USER  MOD Single : D  89 HIS     :     no HD1:sc=   -6.86! C(o=-6.9!,f=-6.3!)",
+      "reduce_category": "C",
+      "tautomer_on_output_structure": "HIE",
+      "max_ring_heavy_shift_A": 0.0,
+      "ND1_neighbors": [],
+      "NE2_neighbors": []
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "commands": [
+    [
+      "/workspace/.venv/bin/propka3",
+      "--pH",
+      "7.35",
+      "input.pdb"
+    ],
+    [
+      "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+      "-BUILD",
+      "-DB",
+      "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+      "input.pdb"
+    ]
+  ],
+  "metadata": {
+    "identity": [
+      "p246_f035_rep10",
+      "CD3-VHH"
+    ],
+    "input_sha256": "0f9bc838c354c7c5c0f681f64007b4efb1e7df7504e3f67b0b59cc542bcd8b34",
+    "parser": "6316cfa80f5111cc4f00bd93ba98bef5424db560bc942ed607aed21bec59f12c",
+    "ph": 7.35,
+    "runner": "b4a0e20974714b53dff38abed9da6fdb1f3fcc15c754b1c37b5a3f5843830ac5",
+    "tools": {
+      "files": {
+        "dictionary": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+          "sha256": "0da5ec87a909bb0eb8df480c42ce74bef92e710ff939764f960a62b0d9b38ab9"
+        },
+        "propka": {
+          "path": "/workspace/.venv/bin/propka3",
+          "sha256": "9bfa2d8ae4f92f7f1d856a314e17695d3f4219261c0a5d2deb557f9c4aca9107"
+        },
+        "reduce": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+          "sha256": "150dc659bb1b9222bdaaa8b1e612de26e8e0131033b6a65bf9b2b0cead3087eb"
+        }
+      },
+      "tag": "PROPKA 3.5.1, Reduce 4.17 (6749e64)",
+      "timeout": 600
+    }
+  },
+  "outputs": {
+    "analysis.json": "f2d9f431f37069d6b708705d8635bcde3f9f6e1acbc2801b6cb667c7b5f1cd75",
+    "input.pdb": "0f9bc838c354c7c5c0f681f64007b4efb1e7df7504e3f67b0b59cc542bcd8b34",
+    "input.pka": "4d9f36c428d9fdc0f76118588bd0f9da443697352c5546d567457de5628002c2",
+    "propka.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "propka.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reduce.err": "a9548678e2b245e8da19916e32004737818fd62ce04894f3e5efe6ec1faaec56",
+    "reduce.pdb": "c87e5181edac77569f907a47abd3296afca09de9a4afd420d5abd9811a605420"
+  }
+}

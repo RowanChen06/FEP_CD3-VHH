@@ -2,7 +2,7 @@
 
 [项目总览](../README.md) · [转换脚本](cif_to_pdb.py) · [逐文件检查表](stage2_handoff.csv) · [第 3 步操作](../3_leap_pdb/README.md)
 
-已完成父代 p246 和 13 个代表子代的转换。14 份复合物和 14 份游离 VHH 均通过第 2 步文件校验和第 3 步的 PDB 解析、编号及二硫键记录检查。尚未运行 PROPKA、Reduce 或 LEaP。
+已完成父代 p246 和 13 个代表子代的转换。14 份复合物和 14 份游离 VHH 均通过第 2 步文件校验和第 3 步的 PDB 解析、编号及二硫键记录检查。第 3 步已运行 PROPKA 和 Reduce，见 [HIS 建议表](../3_leap_pdb/his_review.csv)。尚未生成 LEaP PDB。
 
 ## 逐个检查
 

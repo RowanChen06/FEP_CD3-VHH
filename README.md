@@ -7,7 +7,7 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 36 | 22 | 9 | 0 | [13](ADI-98218_seed_10086/transformation_manifest.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 36 | 33 | 22 | 2 | [9](h-NbBCII10/transformation_manifest.csv) |
 
-**当前进度**　第 0–9 步脚本已就绪。第 0 步保存原始结构，第 1 步保存复合物和游离态 CIF，[ADI 第 2 步](ADI-98218_seed_10086/2_pdb/) 的 28 份 PDB 及编号表已生成并校验。ADI 第 3–9 步及 h-NbBCII10 第 2–9 步尚未执行。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
+**当前进度**　第 0–9 步脚本已就绪。第 0 步保存原始结构，第 1 步保存复合物和游离态 CIF，[ADI 第 2 步](ADI-98218_seed_10086/2_pdb/) 的 28 份 PDB 及编号表已生成并校验。ADI 第 3 步的 [HIS 建议表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv) 已生成，正等待人工确认，见 [S105H 复核结果](ADI-98218_seed_10086/3_leap_pdb/HIS_RESULTS.md)。尚未生成 LEaP PDB。ADI 第 4–9 步及 h-NbBCII10 第 2–9 步尚未执行。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
 
 ## 第 0–9 步脚本
 

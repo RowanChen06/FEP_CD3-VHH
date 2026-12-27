@@ -1,0 +1,52 @@
+# ADI 第 3 步 · pH 7.35 的 HIS 复核结果
+
+[编辑确认表](his_review.csv) · [操作说明](README.md) · [主计算证据](his_evidence/pdb/) · [对照结果与原始记录摘录](his_evidence/controls.json)
+
+**当前停在人工确认。** 14 个设计共 28 份 PDB，15 份含 HIS，另 13 份游离态标为 `NO_HIS`。44 条 HIS 记录均为 `PENDING`。脚本给出了 31 条 HIE 候选，13 条因咪唑环移动而留空。`manual_state`、`note` 均未填写。尚未生成 LEaP PDB。
+
+## S105H 的两支如何选择
+
+在 [`p246_f025_rep11`](../0_initial_CIF/p246/offspring/f025_rep11/) 中，H 链同时有 `S56T` 和 `S105H`。在确认表中筛选 `site_label=S105H` 即可看到两行。**保留第 2 步重原子坐标的固定微观态 FEP，首选复合物 HIE、游离态 HIE。** 中性状态的依据强于区分 HID 与 HIE 的依据。
+
+| 体系 | PROPKA pKa | 估算 HIP 占比 | Reduce 4.17 默认结果 | 原始证据 |
+|---|---:|---:|---|---|
+| CD3–VHH | 5.62 | 1.83% | HIE，未翻环 | [pKa](his_evidence/pdb/cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d/input.pka) · [Reduce](his_evidence/pdb/cc4edd7ab7d2f892887681f8b3787a4b1d23381ab6fdad93c233252ed5d8a52d/reduce.pdb) |
+| 游离 VHH | 5.90 | 3.43% | HIE，未翻环 | [pKa](his_evidence/pdb/940fd056fa749ce3cc6fb2360a8bd9fdfccd3b6ec02edf6b789170afbbda21c5/input.pka) · [Reduce](his_evidence/pdb/940fd056fa749ce3cc6fb2360a8bd9fdfccd3b6ec02edf6b789170afbbda21c5/reduce.pdb) |
+
+- **电荷。** 结合态减游离态的 ΔpKa 为 −0.28，两支 pKa 均低于 7.35。按单个位点的 Henderson–Hasselbalch 关系估算，HIP 在两支都是少数。PROPKA 的埋藏指标从游离态的 0% 增至复合物的 18%，去溶剂化分项从 −0.40 变为 −0.69，数值变化与 pKa 小幅下降相符。单帧预测无法证明结合时发生质子交换。
+- **氢键。** HIE 的 NE2 带氢，ND1 可受氢。两支均有 Tyr32–OH···ND1(His105) 候选，O···N 3.022 Å、H···N 2.182 Å、O–H···N 178.0°。Ser107 的 OG 距 ND1 约 3.47 Å，未达到本次候选氢键的方向和氢距离条件。复合物中 His105 咪唑环重原子距 CD3 最近约 7.75 Å，未见该环直接与抗原形成氢键。
+- **不确定性。** 两支 H 链起始坐标相同。分别评估能检验去掉抗原后的静电环境差别，不能替代游离态构象采样。主计算的 Reduce `USER MOD` 均为 `X`，表示翻环方向不确定。这个标签与环氮的质子化选择是两件事。表中 `flags` 为空的 H105 仍要人工复核。
+
+### H105 对 Reduce 参数的敏感性
+
+使用同一批输入、同一版 Reduce 和同一份字典，只改变翻环选项及探针半径。下表是两支分别得到的结果。探针半径是 Reduce 的接触评分参数。
+
+| 探针半径 | Reduce 选项 | 复合物 | 游离态 | 与第 2 步咪唑环的关系 |
+|---|---|---|---|---|
+| 0.00 Å | `-BUILD`，主计算 | HIE | HIE | 保持原位，类别 X |
+| 0.00 Å | `-NOFLIP` | HIE | HIE | 保持原位，类别 X |
+| 0.25 Å | `-BUILD -RADius0.25` | HIE | HIE | 均翻环，环重原子最大位移约 2.30 Å，类别 F |
+| 0.25 Å | `-NOFLIP -RADius0.25` | HID | HID | 保持原位，类别 X |
+
+旧探针设置下，限制翻环会使两支同时偏向 HID。若后续评估对 H105 很敏感，可把 HID/HID 作为成对的敏感性对照。不要把翻环后的 HIE 直接视为原坐标上的同一氢键网络，也不要据此推断结合自由能排序。
+
+## 还要重点复核哪些位点
+
+| CD3 位点 | 14 个复合物的 pKa 范围 | 建议复核方式 |
+|---|---|---|
+| D89 | 3.04–3.23 | **全部 14 行都要看。** Reduce 将两种朝向标记为有碰撞（C）。其中 13 个体系翻环，建议栏留空。仅 `p246_f035_rep9` 未翻环并给出 HIE，同样有碰撞。禁止翻环时 14 个体系都给出 HIE，但碰撞仍在。建议先查看局部几何，再决定原坐标上的模板。 |
+| E61 | 5.48–5.62 | 14 行均建议 HIE，Reduce 标记 K，保留原朝向。 |
+| E81 | 6.53–6.63 | 14 行均建议 HIE 且带 `NEAR_PH`。估算 HIP 占比约 13%–16%，请跨设计一起复查。 |
+
+同一抗原的未突变位点若在不同端点选择了不同模板，需要检查是否额外改变了电荷或氢键。固定微观态流程仅自动约束同一设计两支共用的 H 链 HIS。
+
+## 如何确认
+
+同意建议时，将对应行 `confirmed` 改成 `YES`，保持 `manual_state` 为空。要修改建议或补齐空项，先写 `manual_state` 为 `HID`、`HIE` 或 `HIP`，再确认。`NO_HIS` 行保留 `N/A`。如只复核 `p246_f025_rep11`，两支合计 5 条 HIS 记录，包含复合物的 D89、E61、E81。勿改动自动生成的证据列。
+
+## 计算与证据
+
+- 第 2 步输入来自 [8b4a346](https://github.com/RowanChen06/FEP_CD3-VHH/commit/8b4a3462f5839ca7745382c7bc9142391ab0c268)。第 3 步调用 `--all --suggest --ph 7.35 --verify-all --jobs 4`。Python 3.12.14、PROPKA 3.5.1、[Reduce 4.17（6749e64）](https://github.com/rlabduke/reduce/commit/6749e64de95fd37bc552014c03a0ababba8a8ef3)。主表只使用正常退出且通过校验的结果。
+- 首次试算时 AmberTools 提供的 Reduce 4.10 在复合物返回非零退出码。4.17 修复了相关的退出码判断，本次在云工作区用该版官方源码编译并统一重跑。4.10 的试算未纳入表格。两版默认探针半径不同，已在 4.17 上单独对照。未更改服务器全局配置。
+- `his_evidence/pdb/<evidence_id>/` 保留主计算的输入、输出、命令行和校验值。`his_evidence/reviews/<review_id>.json` 是读表时的只读参照。`controls.json` 保留额外对照的选项、摘要、关键原始行和文件哈希。所有 Reduce 坐标只用于检查。第 3 步正式写出时将使用第 2 步的原始重原子坐标。
+- 已有确认表可以直接复核，当前不需要重复运行 `--suggest`。上述估算依赖模型、氢键取向和程序对端基的识别。真实溶液占比、结合自由能与亲和力仍需另行评估。

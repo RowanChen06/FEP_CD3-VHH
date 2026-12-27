@@ -2,6 +2,8 @@
 
 [第 3 步入口](prepare_leap_pdb.py) 调用本目录的 [review_his.py](review_his.py)。调用脚本读取本 Framework 的设计、转化清单和第 2 步编号表，交给仓库根目录的 [his_protonation](../../his_protonation/) 评估。建议表、证据和最终 PDB 都留在当前 Framework 下。以下命令从仓库根目录执行。
 
+**本轮已完成建议阶段，正在等待人工确认。** 直接打开 [his_review.csv](his_review.csv) 和 [S105H 对照与其他位点复核说明](HIS_RESULTS.md)。无需重新计算。两支 H105 的首选均为 HIE，存在探针参数敏感性。另请检查全部 D89 的碰撞和 E81 的 `NEAR_PH` 提示。
+
 ## 1. 生成建议
 
 先完成第 2 步，确保每个设计的 `CD3-VHH` 与 `VHH` 下都有 `system.pdb`、`residue_map.csv`、`pdb.complete.json`。在 [server.env](../../server.env) 或本地配置中核对 `PROPKA`、`REDUCE`、`REDUCE_HET_DICT` 和 `FEP_HIS_PH`。默认 pH 为 7.35。仅在生成建议时需要这两个外部工具。
@@ -20,7 +22,7 @@ fw=ADI-98218_seed_10086
 
 ## 2. 编辑确认表
 
-打开 **`ADI-98218_seed_10086/3_leap_pdb/his_review.csv`**。真实行在 `--suggest` 后才生成。可先查看[空表头](../../his_protonation/his_review.template.csv)和[判读规则](../../his_protonation/README.md)。
+打开 [`his_review.csv`](his_review.csv)。可参阅[空表头](../../his_protonation/his_review.template.csv)和[判读规则](../../his_protonation/README.md)。
 
 | 列 | 填写方式 |
 |---|---|

@@ -1,0 +1,3 @@
+# 锁和未完成的临时工作目录只留在运行机器上。
+/his_evidence/.lock
+/his_evidence/pdb/.pending-*/
