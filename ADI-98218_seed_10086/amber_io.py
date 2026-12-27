@@ -7,7 +7,8 @@ from array import array
 from dataclasses import dataclass
 from itertools import product
 
-from fep_common import read_csv, require, verify
+from fep_common import his_review, read_csv, require, verify
+from residues import masks as planned_masks
 from residues import validate_map
 
 SOLVENT = {"WAT", "HOH", "TIP3", "TIP3P", "NA+", "CL-", "NA", "CL"}
@@ -263,8 +264,29 @@ def check_restart(path, top, expected_time=None):
     return state, cell
 
 
+def validate_amber_map(case, rows):
+    """沿用早期步骤的序列和配对核验，逐位核对已确认的 Amber 模板。"""
+    names = validate_map(case, rows)
+    review = his_review()
+    decisions = review.approved_states(case)
+    for i, ((site, name), row) in enumerate(zip(names.items(), rows), 1):
+        require(
+            int(row["amber_resseq"]) == i
+            and row["amber_resname"] == review.template(name, site, decisions),
+            f"Wrong Amber residue: {site}",
+        )
+    return names
+
+
+def masks(case, rows=None):
+    if rows is not None:
+        validate_amber_map(case, rows)
+    # 上方已验证实际 Amber 编号为从 1 开始的连续序列。
+    return planned_masks(case)
+
+
 def check_topology(case, top, rows):
-    names = validate_map(case, rows, amber=True)
+    names = validate_amber_map(case, rows)
     require(
         top.solute_nres == len(names)
         and [base_name(r) for r in top.residue_names[: top.solute_nres]]

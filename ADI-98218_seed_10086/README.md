@@ -33,7 +33,7 @@
 | [0_initial_CIF](0_initial_CIF/) | 原始结构与来源索引 |
 | [1_ecto_CIF](1_ecto_CIF/) | 胞外区和游离 VHH 结构 |
 | [2_pdb](2_pdb/) | PDB 与残基编号映射 |
-| [3_leap_pdb](3_leap_pdb/) | LEaP 输入结构 |
+| [3_leap_pdb](3_leap_pdb/) | [HIS 建议与人工确认](3_leap_pdb/README.md)，按最终选择生成 LEaP PDB |
 | [4_build](4_build/) | 体系拓扑与初始坐标 |
 | [5_constrained_minimization](5_constrained_minimization/) | 约束最小化 |
 | [6_min_check](6_min_check/) | 最小化检查 |
@@ -47,7 +47,9 @@
 
 ### 0–9　同一个端点可供不同任务引用
 
-[第 0–9 步脚本与操作说明](SCRIPTS.md)
+[第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用 HIS 子程序](../his_protonation/) · [空白确认表](../his_protonation/his_review.template.csv)
+
+第 3 步将每个设计的两份 PDB 分开评估。用 `--suggest` 生成 `3_leap_pdb/his_review.csv`，重点核对 `p246_f025_rep11` 的 `S105H` 两行。确认后用 `--run` 写入 LEaP PDB。
 
 已放入第 0 步全部原件和第 1 步两支 CIF。第 2–9 步只含脚本和模板，尚未运行本项目的建模、MD 或 FEP。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。可在本目录用下列命令预览父代的两支输入。
 

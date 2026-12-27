@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 读取仓库根目录的服务器配置，检查软件，或在本机启动指定 Framework 的单个阶段。
-# 仅在显式传入 --run 时实际执行。--dry-run 只预览，不检查显卡或创建阶段结果。
+# --suggest 只生成第 3 步的建议。--run 执行对应阶段。--dry-run 不创建结果。
 set -eo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 config="${FEP_CONFIG:-$root/server.env}"
@@ -13,6 +13,7 @@ usage() {
   ./run_fep.sh doctor
   ./run_fep.sh <Framework目录名> <0-9> --design ID [--system VHH] --dry-run
   ./run_fep.sh <Framework目录名> <0-9> --all --dry-run
+  ./run_fep.sh ADI-98218_seed_10086 3 --all --suggest [--ph 7.35]
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
 每次只运行指定步骤。用 --help 查看每步的参数。
 EOF
@@ -37,10 +38,11 @@ else
     shift 2
     for arg in "$@"; do
         if [[ $arg == --run || $arg == --check-only ]]; then mode=execute; fi
+        if [[ $arg == --suggest ]]; then mode=suggest; fi
     done
 fi
 
-if [[ $mode == doctor || ( $mode == execute && $stage -ge 4 && $stage -le 8 ) ]]; then
+if [[ $mode == doctor || $mode == suggest || ( $mode == execute && $stage -ge 4 && $stage -le 8 ) ]]; then
     if [[ -n $AMBER_ENV && -r $AMBER_ENV ]]; then
         # shellcheck disable=SC1090
         source "$AMBER_ENV"
@@ -65,6 +67,17 @@ if [[ $mode == doctor ]]; then
             missing=1
         fi
     done
+    echo "HIS 建议 pH=${FEP_HIS_PH:-7.35}，以下工具只用于 --suggest"
+    for tool in "${PROPKA:-propka3}" "${REDUCE:-reduce}"; do
+        if command -v -- "$tool" >/dev/null; then
+            echo "可用  $tool"
+        else
+            echo "未找到  $tool（仅影响 HIS 建议）"
+        fi
+    done
+    if [[ -n ${REDUCE_HET_DICT:-} && ! -r $REDUCE_HET_DICT ]]; then
+        echo "不可读  $REDUCE_HET_DICT（仅影响 HIS 建议）"
+    fi
     for path in "$AMBER_ENV" "$FEP_AMBER_LIB" "$FEP_AMBER_DAT/leap/cmd/leaprc.protein.ff14SB" \
                 "$FEP_AMBER_DAT/leap/cmd/leaprc.water.tip3p"; do
         [[ -z $path || -r $path ]] || { echo "不可读  $path"; missing=1; }

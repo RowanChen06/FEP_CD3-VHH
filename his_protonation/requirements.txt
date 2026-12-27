@@ -1,0 +1,2 @@
+# 仅 --suggest 需要。Reduce 是单独安装的命令行程序，可使用 AmberTools 中的版本。
+propka>=3.5,<3.6

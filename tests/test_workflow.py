@@ -10,15 +10,16 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
-from toy import LAUNCH, entry, make_project
+from toy import CHECK_TEMPLATES, LAUNCH, entry, make_project
 
 ROOT = Path(__file__).resolve().parents[1]
 ADI, NB = ROOT / "ADI-98218_seed_10086", ROOT / "h-NbBCII10"
 sys.path[:0] = [str(ADI), str(ADI / "4_build"), str(ADI / "9_endpoint_check")]
 from amber_io import Cell, Topology, check_restart
 from check_endpoint import interface
-from fep_common import Case, read_csv
+from fep_common import Case, cases, his_review, read_csv, write_csv
 from md_protocol import last_step, minimum_records
 from residues import check_sequence, masks
 from run_leap_build import final_commands, salt_pairs
@@ -32,7 +33,18 @@ def invoke(*cmd, expected=0, **kw):
 
 
 class ManifestTests(unittest.TestCase):
-    def test_standalone_identical_scripts(self):
+    def test_his_planning_and_mutation_labels_without_coordinates(self):
+        selected = cases(SimpleNamespace(all=True, design=None, system="both"), 3)
+        pairs = his_review().selection(selected)
+        self.assertEqual(len(pairs), 28)
+        self.assertEqual(len({x.directory(2) for x in pairs}), 28)
+        branch = [his_review().pdb_input(x) for x in pairs if x.name == "p246_f025_rep11"]
+        self.assertEqual([x.role for x in branch], ["bound", "free"])
+        for item in branch:
+            self.assertEqual(item.labels, {("H", 105): "S105H"})
+            self.assertEqual(item.path.name, "system.pdb")
+
+    def test_only_his_integration_differs(self):
         def sources(root):
             return {
                 p.relative_to(root): p.read_bytes()
@@ -40,8 +52,18 @@ class ManifestTests(unittest.TestCase):
                 for p in root.glob(pattern)
             }
 
-        self.assertEqual(sources(ADI), sources(NB))
-        self.assertEqual(len(sources(ADI)), 26)
+        a, b = sources(ADI), sources(NB)
+        self.assertEqual(
+            {str(k) for k in a.keys() | b.keys() if a.get(k) != b.get(k)},
+            {
+                "fep_common.py",
+                "3_leap_pdb/review_his.py",
+                "3_leap_pdb/prepare_leap_pdb.py",
+                "4_build/run_leap_build.py",
+                "amber_io.py",
+                "md_protocol.py",
+            },
+        )
 
     def test_all_plans_and_launcher(self):
         for fw, count, h in ((ADI, 14, 118), (NB, 10, 119)):
@@ -176,8 +198,12 @@ class ToyTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix="VHH script test ")
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name).resolve()
+        self.root = Path(temp.name).resolve() / "test_project"
         make_project(ADI, self.root)
+        self.review = self.root / "3_leap_pdb/his_review.csv"
+        mock = self.root / "his_stub"
+        shutil.copyfile(Path(__file__).with_name("mock_his.py"), mock)
+        mock.chmod(0o700)
         stub = self.root / "engine_stub"
         shutil.copyfile(Path(__file__).with_name("mock_engine.py"), stub)
         stub.chmod(0o700)
@@ -186,6 +212,11 @@ class ToyTests(unittest.TestCase):
         smi.chmod(0o700)
         self.env = dict(
             os.environ,
+            PROPKA=str(mock),
+            REDUCE=str(mock),
+            REDUCE_HET_DICT="",
+            FEP_HIS_PH="7.35",
+            HIS_TEST_DIR=str(self.root),
             PMEMD=str(stub),
             PMEMD_MIN=str(stub),
             VHH_TEMPORARY_TEST=str(self.root),
@@ -196,7 +227,7 @@ class ToyTests(unittest.TestCase):
             FEP_CPU_JOBS="2",
         )
 
-    def stage(self, stage, expected=0):
+    def stage(self, stage, expected=0, mode="--run", extra=()):
         opts = ["--rfd4-root", str(self.root)] if stage == 0 else []
         return invoke(
             sys.executable,
@@ -205,8 +236,9 @@ class ToyTests(unittest.TestCase):
             LAUNCH,
             entry(self.root, stage),
             "--all",
-            "--run",
+            mode,
             *opts,
+            *extra,
             cwd=self.root,
             env=self.env,
             expected=expected,
@@ -240,9 +272,70 @@ class ToyTests(unittest.TestCase):
         self.assertNotIn("gpu-query-must-not-run", result.stderr)
         self.assertFalse((self.root / "locks").exists())
 
-    def test_coordinates_mapping_and_stale_output(self):
-        for stage in range(4):
+    def approve(self):
+        self.stage(3, mode="--suggest")
+        rows = read_csv(self.review)
+        for row in rows:
+            row["confirmed"] = "YES"
+        write_csv(self.review, rows)
+        return rows
+
+    def test_approval_gate_and_template_selection(self):
+        for stage in range(3):
             self.stage(stage)
+        self.assertIn("先生成建议", self.stage(3, expected=2).stderr)
+        self.stage(3, mode="--suggest")
+        self.assertEqual(len(read_csv(self.review)), 4)
+        self.assertFalse((self.output(3) / "leap.pdb").exists())
+        self.assertIn("尚未确认", self.stage(3, expected=2).stderr)
+        rows = self.approve()
+        self.assertEqual(len((self.root / "calls.log").read_text().splitlines()), 4)
+        # 每支独立评估。最后一个位点未确认时，第一支也不能留下 LEaP 文件。
+        rows[-1]["confirmed"] = "PENDING"
+        write_csv(self.review, rows)
+        self.stage(3, expected=2)
+        self.assertFalse((self.output(3) / "leap.pdb").exists())
+        rows[-1].update(confirmed="YES", manual_state="HID")
+        write_csv(self.review, rows)
+        self.assertIn("两支最终状态不一致", self.stage(3, expected=2, extra=["--system", "VHH"]).stderr)
+        for row in rows:
+            row["manual_state"] = {"D": "HIP", "H": "HID"}.get(row["chain"], "")
+        write_csv(self.review, rows)
+        self.stage(3, mode="--suggest")
+        self.assertEqual(rows, read_csv(self.review))
+        self.env["PROPKA"] = self.env["REDUCE"] = "/must-not-be-used"
+        self.stage(3)
+        expected = {"D": "HIP", "E": "HIE", "H": "HID"}
+        for bound in (True, False):
+            folder = self.output(3, bound)
+            mapping = {
+                r["chain"]: r["template"]
+                for r in read_csv(folder / "templates.csv")
+                if r["resname"] == "HIS"
+            }
+            self.assertEqual(mapping, expected if bound else {"H": "HID"})
+            for line in (folder / "leap.pdb").read_text().splitlines():
+                if line.startswith("ATOM") and line[12:16].strip() == "NE2":
+                    self.assertEqual(line[17:20], expected[line[21]])
+        invoke(
+            sys.executable,
+            "-B",
+            "-c",
+            CHECK_TEMPLATES,
+            entry(self.root, 4),
+            cwd=self.root,
+            env=self.env,
+        )
+        rows[0]["manual_state"] = "HIE"
+        write_csv(self.review, rows)
+        self.assertIn("不符", self.stage(3, expected=2).stderr)
+        self.assertIn("不符", self.stage(3, mode="--status", expected=1).stderr)
+
+    def test_coordinates_mapping_and_stale_output(self):
+        for stage in range(3):
+            self.stage(stage)
+        self.approve()
+        self.stage(3)
         self.assertIn("SKIP verified", self.stage(3).stdout)
         self.assertEqual(
             json.loads((self.output(1) / "source.json").read_text())["source_qc"]["zero_occupancy"],
@@ -263,7 +356,7 @@ class ToyTests(unittest.TestCase):
         self.assertEqual(rows[0]["pdb_resseq"], "22")
         self.assertIn("HIE", (self.output(3) / "leap.pdb").read_text())
         (self.output(3) / "leap.pdb").write_text("modified")
-        self.assertIn("Changed outputs", self.stage(3, expected=1).stderr)
+        self.assertIn("Changed outputs", self.stage(3, expected=2).stderr)
         self.assertEqual((self.output(3) / "leap.pdb").read_text(), "modified")
 
     @unittest.skipUnless(
@@ -271,6 +364,8 @@ class ToyTests(unittest.TestCase):
     )
     def test_toy_handoff_without_md(self):
         for stage in range(10):
+            if stage == 3:
+                self.approve()
             self.stage(stage)
         for bound in (True, False):
             report = read_csv(self.output(9, bound) / "endpoint_check.csv")[0]

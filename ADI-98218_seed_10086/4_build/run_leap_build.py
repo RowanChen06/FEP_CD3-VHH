@@ -17,9 +17,9 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent))
 from amber_io import base_name, check_restart, read_topology
-from fep_common import input_template, main, publish, read_csv, require, verify
+from fep_common import his_review, input_template, main, publish, read_csv, require, verify
 from fill_amber_resseq import fill_amber_resseq
-from residues import TEMPLATES, disulfides, validate_map
+from residues import disulfides, validate_map
 
 SALT_MOLARITY = 0.15
 AVOGADRO = 6.02214076e23
@@ -47,7 +47,7 @@ def site_label(site):
     return f"{chain}:{number}{insertion.strip()}"
 
 
-def read_prepared_pdb(data, names):
+def read_prepared_pdb(data, names, decisions):
     residues = {}
     chain_ends = {}
     annotations = set()
@@ -81,7 +81,10 @@ def read_prepared_pdb(data, names):
     require(annotations == set(pairs), "SSBOND annotations differ from residue map")
     for site, original in residues.items():
         name = names[site[:2]]
-        require(original.name == TEMPLATES.get(name, name), f"Unexpected template: {site}")
+        require(
+            original.name == his_review().template(name, site[:2], decisions),
+            f"Unexpected template: {site}",
+        )
         require(
             all(math.isfinite(x) for xyz in original.atoms.values() for x in xyz),
             f"Invalid atom coordinates: {site}",
@@ -258,7 +261,9 @@ def build(case, args):
         "build.log",
     ]
     rows = read_csv(table)
-    pdb, pairs = read_prepared_pdb(pdb_path.read_bytes(), validate_map(case, rows))
+    pdb, pairs = read_prepared_pdb(
+        pdb_path.read_bytes(), validate_map(case, rows), his_review().approved_states(case)
+    )
     with publish(case, 4, "build", inputs, outputs) as work:
         if work is None:
             return

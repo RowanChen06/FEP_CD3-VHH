@@ -7,7 +7,7 @@ from pathlib import Path
 
 # Replace only antigen length/positions for an eight-residue parser fixture.
 # Execute the same stage entry points in a standalone temporary Framework.
-LAUNCH = """
+SETUP = """
 import runpy, sys
 from pathlib import Path
 path = Path(sys.argv[1]).resolve()
@@ -15,9 +15,46 @@ sys.path[:0] = [str(path.parent), str(path.parents[1])]
 import residues
 residues.CD3 = {"D": (22, 29), "E": (23, 30)}
 residues.CD3_SS = (("D", 23, 24), ("E", 24, 25))
+"""
+
+LAUNCH = (
+    SETUP
+    + """
 sys.argv = sys.argv[1:]
 runpy.run_path(str(path), run_name="__main__")
 """
+)
+
+# 只验证第 4 步的读入和拓扑编号检查。这里不运行 LEaP 或其他 Amber 程序。
+CHECK_TEMPLATES = (
+    SETUP
+    + """
+from types import SimpleNamespace
+from amber_io import masks, validate_amber_map
+from fep_common import cases, his_review, read_csv, verify
+from run_leap_build import read_prepared_pdb
+
+for case in cases(SimpleNamespace(design=None, system="both"), 4):
+    verify(case, 3, "leap_pdb")
+    states = his_review().approved_states(case)
+    rows = read_csv(case.directory(2) / "residue_map.csv")
+    names = residues.validate_map(case, rows)
+    data = (case.directory(3) / "leap.pdb").read_bytes()
+    pdb, _ = read_prepared_pdb(data, names, states)
+    for i, (row, residue) in enumerate(zip(rows, pdb.values()), 1):
+        row.update(amber_resseq=i, amber_resname=residue.name)
+    assert masks(case, rows)["SOLUTE"] == f":1-{len(rows)}"
+    target = next(r for r in rows if r["resname"] == "HIS" and r["pdb_chain"] == "H")
+    assert target["amber_resname"] == "HID"
+    target["amber_resname"] = "HIE"
+    try:
+        validate_amber_map(case, rows)
+    except ValueError as exc:
+        assert "Wrong Amber residue" in str(exc)
+    else:
+        raise AssertionError("Unapproved HIE accepted")
+"""
+)
 
 SEQUENCE = "ACCVLHAA"
 SIDE = {
@@ -99,6 +136,11 @@ def make_project(template, root):
         target = root / path.relative_to(template)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
+    shutil.copytree(template.parent / "his_protonation", root.parent / "his_protonation")
+    csv_file(
+        root / "transformation_manifest.csv",
+        dict(endpoint_a="toy", endpoint_b="toy", status="planned"),
+    )
     raw = root / "0_initial_CIF"
     (raw / "CD3").mkdir()
     (raw / "CD3/CD3_ecto_D22-105_E23-126.cif").write_bytes(structure(reference=True))
@@ -133,4 +175,8 @@ def make_project(template, root):
 
 
 def entry(root, number):
-    return next(p for p in Path(root).glob(f"{number}_*/*.py") if p.stem != "fill_amber_resseq")
+    return next(
+        p
+        for p in Path(root).glob(f"{number}_*/*.py")
+        if p.stem not in {"fill_amber_resseq", "review_his"}
+    )
