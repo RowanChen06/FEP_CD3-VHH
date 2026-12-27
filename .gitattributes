@@ -4,4 +4,5 @@
 *.in text eol=lf
 *.sh text eol=lf
 *.env text eol=lf
+*.toml text eol=lf
 *.json text eol=lf

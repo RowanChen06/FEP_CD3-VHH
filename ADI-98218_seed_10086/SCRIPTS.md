@@ -4,10 +4,10 @@
 
 ## 选择样本
 
-- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3 步的 `--all` 从转化清单读取去重的比较端点。
+- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3、4 步的 `--all` 从转化清单读取去重的比较端点，忽略已取消或禁用的比较。
 - 第 0 步另外支持 `--kept`，包含所有父代与保留子代，保留同序列设计的原始文件。也可以用 `--design` 单独核查未保留样本。
 - 第 1–9 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
-- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录。[第 2 步](2_pdb/README.md) 和 [第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 5、7、8 步的 `--run` 会实际调用计算程序。
+- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录。[第 2 步](2_pdb/README.md) 和 [第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8 步会调用 PMEMD。
 
 ### 从第 0 步到第 2 步，哪些子代进入计算
 
@@ -37,7 +37,7 @@ python 2_pdb/cif_to_pdb.py --all --dry-run              # 查看第 2 步接收�
 
 ## 环境
 
-建议使用 Python 3.10–3.12。第 0–2 步读写结构及第 3、4 步建模前的二硫键核验需 [Gemmi 0.7.x](requirements.txt)，第 3 步生成建议还需 [PROPKA 3.5](../his_protonation/requirements.txt) 与 Reduce，单独检查 HIS 表和读取默认文本重启使用 Python 标准库。读取额外的 NetCDF 重启文件时才需要 netCDF4 或可读取该格式的 SciPy。
+建议使用 Python 3.10–3.12。第 4 步在 Python 3.10 下还需安装 `requirements.txt` 中的 tomli。第 0–2 步读写结构及第 3、4 步建模前的二硫键核验需 [Gemmi 0.7.x](requirements.txt)，第 3 步生成建议还需 [PROPKA 3.5](../his_protonation/requirements.txt) 与 Reduce，单独检查 HIS 表和读取默认文本重启使用 Python 标准库。读取额外的 NetCDF 重启文件时才需要 netCDF4 或可读取该格式的 SciPy。
 
 ```bash
 python -m pip install -r requirements.txt
@@ -92,7 +92,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [1 · prepare_ecto.py](1_ecto_CIF/prepare_ecto.py) | [筛选表](1_ecto_CIF/sequence_selection.csv)、`structure.cif`、`source.json`。核对代表编号、坐标来源、异常几何和占有率记录。|
 | [2 · cif_to_pdb.py](2_pdb/cif_to_pdb.py) | [review_disulfides.py](2_pdb/review_disulfides.py) 生成 `disulfide_review.csv`、`disulfide_details.csv`、`disulfide_exceptions.csv`。仅在相关决定为 KEEP 且已确认时才写入或复用 `system.pdb`、`residue_map.csv`。Amber 编号暂留空。详见[复核流程](2_pdb/README.md)。|
 | [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | [review_his.py](3_leap_pdb/review_his.py) 生成主表 `his_review.csv`、明细 `his_details.csv` 与异常清单 `his_exceptions.csv`。CD3 每个位点统一确认，VHH 按设计和体系分别确认。只在 `--run` 时写出 `leap.pdb`、`templates.csv`、`his_decisions.json`。保留 CYX 配对和 NME、VAL/LEU 的处理。详见[第 3 步操作](3_leap_pdb/README.md)。|
-| [4 · run_leap_build.py](4_build/run_leap_build.py) | 检查 `inspect/disulfide_map.csv`、`probe/probe.log`、`build.log` 和最终拓扑、坐标。自动调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py)，将 `leap_resseq`、`amber_resseq` 和模板名写入本步的 `residue_map.csv`。|
+| [4 · run_leap_build.py](4_build/run_leap_build.py) | 读取[共享建模参数](../simulation_config.toml)，核对 LEaP 编号、封端、HIS、二硫键、拓扑、水盒与离子。调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py) 回填编号。正式运行后查看 `build_summary.csv` 和 `build_warnings.csv`，详见[建模说明](4_build/README.md)。|
 | [5 · minimize.py](5_constrained_minimization/minimize.py) | `min.in`、`min.out`、`min.rst7`、`min.mdinfo`。检查 FINAL RESULTS、能量和梯度。|
 | [6 · check_min.py](6_min_check/check_min.py) | `min_log.tsv`、`link_geometry.csv`、`backbone_rmsd.dat`、短接触报告。另对复合物输出界面接触与界面 Cα RMSD。检查后再决定是否升温。|
 | [7 · heat.py](7_heating/heat.py) | 从最小化后的坐标升温。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|

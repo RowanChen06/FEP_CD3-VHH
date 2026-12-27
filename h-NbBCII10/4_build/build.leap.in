@@ -1,8 +1,8 @@
-# 说明 应用核实过的二硫键，探测水盒或构建正式 TIP3P 显式溶剂体系。
+# 说明 应用核实过的二硫键，探测水盒或构建正式的显式溶剂体系。
 # Template rendered by run_leap_build.py for the box probe and final build.
 
-source leaprc.protein.ff14SB
-source leaprc.water.tip3p
+source @PROTEIN_RC@
+source @WATER_RC@
 
 mol = loadPdb @INPUT_PDB@
 
@@ -10,10 +10,10 @@ mol = loadPdb @INPUT_PDB@
 @DISULFIDE_COMMANDS@
 
 charge mol
-solvateOct mol TIP3PBOX 12.0
+@SOLVATION@
 
 # For the final run, the driver inserts the neutralizing ions, NaCl,
-# charge and structure checks, and saveAmberParm here.
+# charge and structure checks, saveAmberParm and savePdb here.
 @FINAL_COMMANDS@
 
 quit

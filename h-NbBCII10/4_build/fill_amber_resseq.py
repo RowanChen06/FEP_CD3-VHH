@@ -14,7 +14,8 @@ def fill_amber_resseq(case, rows, pdb, matched, top, state, destination):
     for i, (site, original) in enumerate(pdb.items()):
         row = rows[i]
         require(
-            (row["pdb_chain"], int(row["pdb_resseq"]), " ") == site, f"Residue ordering mismatch: {site}"
+            (row["pdb_chain"], int(row["pdb_resseq"]), " ") == site,
+            f"Residue ordering mismatch: {site}",
         )
         name = base_name(top.residue_names[i])
         require(name == original.name, f"Incorrect template at {site}")
@@ -30,5 +31,20 @@ def fill_amber_resseq(case, rows, pdb, matched, top, state, destination):
     if not all(dist(tuple(x - p for p, x in zip(pa, xa)), shift) <= 0.01 for _, pa, xa in anchors):
         for (a, pa, xa), (b, pb, xb) in combinations(anchors, 2):
             require(abs(dist(pa, pb) - dist(xa, xb)) <= 0.02, f"Coordinate mismatch at {a}, {b}")
+    # 第 3 步保留 CD3-NME。H 链使用自由羧基，LEaP 可在此处补上 OXT。
+    last = len(rows) - 1
+    require(rows[last]["pdb_chain"] == "H", "VHH 末端缺失")
+    carbon = top.atom(last, "C")
+    oxygen = top.atom(last, "OXT")
+    require(
+        any({a, b} == {carbon, oxygen} for a, b, _ in top.heavy_bonds), "VHH C 末端缺少 C–OXT 键"
+    )
+    for i, site in enumerate(pdb):
+        names = top.atom_names[top.residue_starts[i] : top.residue_starts[i + 1]]
+        require(
+            len(names) == len(set(names)) and set(names) == matched[site].atoms.keys(),
+            f"正式拓扑与检查阶段原子清单不一致 {site}",
+        )
+        require(i == last or "OXT" not in names, f"非 VHH 末端出现 OXT {site}")
     check_topology(case, top, filled)
     write_csv(destination, filled)

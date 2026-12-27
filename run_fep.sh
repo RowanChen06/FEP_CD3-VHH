@@ -18,6 +18,7 @@ usage() {
   ./run_fep.sh <Framework目录名> 2 --all --check-review
   ./run_fep.sh <Framework目录名> 3 --all --suggest [--ph 7.35]
   ./run_fep.sh <Framework目录名> 3 --all --check-review [--ph 7.35]
+  ./run_fep.sh <Framework目录名> 4 --all --dry-run  # 读取 simulation_config.toml
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
 每次只运行指定步骤。用 --help 查看每步的参数。
 EOF
@@ -83,10 +84,27 @@ if [[ $mode == doctor ]]; then
     if [[ -n ${REDUCE_HET_DICT:-} && ! -r $REDUCE_HET_DICT ]]; then
         echo "不可读  $REDUCE_HET_DICT（仅影响 HIS 建议）"
     fi
-    for path in "$AMBER_ENV" "$FEP_AMBER_LIB" "$FEP_AMBER_DAT/leap/cmd/leaprc.protein.ff14SB" \
-                "$FEP_AMBER_DAT/leap/cmd/leaprc.water.tip3p"; do
+    for path in "$AMBER_ENV" "$FEP_AMBER_LIB"; do
         [[ -z $path || -r $path ]] || { echo "不可读  $path"; missing=1; }
     done
+    "$FEP_PYTHON" -B - "$root" "$FEP_AMBER_DAT" <<'PY' || missing=1
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from leap_build.config import load_config
+
+cfg = load_config()
+print(f"第 4 步 {cfg.solvation}，中和后添加 {cfg.salt_molarity:g} M {cfg.salt}")
+missing = False
+for name in cfg.sources:
+    path = Path(sys.argv[2]) / "leap" / "cmd" / name
+    if not (path.is_file() and os.access(path, os.R_OK)):
+        print(f"不可读  {path}")
+        missing = True
+sys.exit(int(missing))
+PY
     "$FEP_PYTHON" -B -c 'import sys, gemmi; print("Python",sys.version.split()[0],"Gemmi",gemmi.__version__)' || missing=1
     "$FEP_NVIDIA_SMI" --query-gpu=index,name,uuid,memory.total,memory.used,utilization.gpu,driver_version \
         --format=csv || missing=1

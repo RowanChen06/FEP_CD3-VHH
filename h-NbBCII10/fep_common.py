@@ -185,7 +185,7 @@ def cases(args, stage, selector=None):
         destinations.add(subdir)
 
     names = args.design or list(canonical)
-    if stage == 3 and args.all:
+    if stage in (3, 4) and getattr(args, "all", False):
         names = his_review().planned_designs()
     if stage == 0 and args.kept:
         names = [key for key, r in designs.items() if r["role"] == "parent" or r["keep"] == "1"]
@@ -233,14 +233,16 @@ def already_done(case, stage):
     return True
 
 
-def main(stage, action, description, summarize=None, *, selector=None):
+def main(
+    stage, action, description, summarize=None, *, selector=None, prepare_batch=None, report_batch=None
+):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--design", action="append", metavar="ID", help="按清单编号指定，可多次使用")
     group.add_argument(
         "--all",
         action="store_true",
-        help="转化清单中的去重端点" if stage == 3 else "所有父代及保留子代中的序列代表",
+        help="转化清单中的去重端点" if stage in (3, 4) else "所有父代及保留子代中的序列代表",
     )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="只预览，按体系和长度各显示一次模板")
@@ -285,6 +287,8 @@ def main(stage, action, description, summarize=None, *, selector=None):
         if stage in GPU_STAGES and args.gpus:
             ids(args.gpus)
         selected = cases(args, stage, selector=selector)
+        if prepare_batch:
+            prepare_batch(args)
         if stage == 1 and args.select_only:
             return 0
         if stage == 2 and args.dry_run:
@@ -316,9 +320,10 @@ def main(stage, action, description, summarize=None, *, selector=None):
             return {} if result is None else result
         except ERRORS as error:
             print(f"FAILED {case.name} {case.system}: {error}", file=sys.stderr)
-            return {"status": "FAIL"}
+            return {"status": "FAIL", "error": str(error)}
 
     failures, skipped, pending = 0, 0, []
+    outcomes = {}
     previews = set()
     for case in selected:
         path = case.local if stage == 0 else case.directory(stage)
@@ -327,6 +332,7 @@ def main(stage, action, description, summarize=None, *, selector=None):
             try:
                 if already_done(case, stage):
                     print(f"{label}  SKIP verified {LABELS[stage][-1]}")
+                    outcomes[case.name, case.system] = {"status": "SKIP"}
                     skipped += 1
                     continue
                 if args.status:
@@ -337,6 +343,7 @@ def main(stage, action, description, summarize=None, *, selector=None):
                     require(required.is_file(), f"缺少第 {previous} 步的完成记录 {required}")
             except ERRORS as error:
                 print(f"{label}  FAILED {error}", file=sys.stderr)
+                outcomes[case.name, case.system] = {"status": "FAIL", "error": str(error)}
                 failures += 1
                 continue
         print(label, flush=True)
@@ -356,6 +363,16 @@ def main(stage, action, description, summarize=None, *, selector=None):
                     results = dispatch(pending, slots, execute)
         except ERRORS as exc:
             print(f"FAILED {exc}", file=sys.stderr)
+            if not report_batch or not args.run:
+                return 1
+            results = [{"status": "FAIL", "error": str(exc)} for _ in pending]
+    if report_batch and args.run:
+        # 一次汇总本次选择的完整批次，包含跳过和失败的端点。预览及只读检查不写表。
+        outcomes.update(((c.name, c.system), r) for c, r in zip(pending, results, strict=True))
+        try:
+            report_batch(selected, outcomes, args)
+        except ERRORS as exc:
+            print(f"汇总失败 {exc}", file=sys.stderr)
             return 1
     failures += sum(row.get("status") in {"FAIL", "REVIEW"} for row in results)
     if summarize and args.run and args.all and all("design_id" in r for r in results):
@@ -376,6 +393,13 @@ def stage_code(stage):
     if stage >= 5:
         shared.append(ROOT / "md_protocol.py")
     return (*local, *shared)
+
+
+def shared_build_inputs():
+    """第 4 步单独记录仓库根目录的配置和共享代码，不在旧阶段的收据中加入跨目录路径。"""
+    repo = ROOT.parent
+    sources = [repo / "simulation_config.toml", *sorted((repo / "leap_build").glob("*.py"))]
+    return {p.relative_to(repo).as_posix(): digest(p) for p in sources}
 
 
 def input_template(path):
@@ -399,6 +423,11 @@ def verify(case, stage, label):
         info["identity"] == case.identity and info["stage"] == stage and info["label"] == label,
         f"Wrong endpoint or stage: {path}",
     )
+    if stage == 4:
+        require(
+            info.get("project_inputs") == shared_build_inputs(),
+            f"第 4 步共享参数或代码已改变，请先归档旧建模结果和下游产物：{path}",
+        )
     for base, group in ((path.parent, "outputs"), (ROOT, "inputs")):
         require(info[group], f"Empty {group}: {path}")
         for name, expected in info[group].items():
@@ -426,6 +455,7 @@ def publish(case, stage, label, inputs, outputs):
         except BlockingIOError as exc:
             raise RuntimeError(f"另一个进程正在写入 {dest}") from exc
         inputs = [*inputs, *stage_code(stage)]
+        project_inputs = shared_build_inputs() if stage == 4 else None
         fingerprints = {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs}
         if path.exists():
             verify(case, stage, label)
@@ -458,6 +488,13 @@ def publish(case, stage, label, inputs, outputs):
             meta = dict(
                 identity=case.identity, stage=stage, label=label, inputs=fingerprints, outputs=files
             )
+            if stage == 4:
+                require(project_inputs == shared_build_inputs(), "建模期间共享配置或代码被修改")
+                require(
+                    files.get("simulation_config.toml") == project_inputs["simulation_config.toml"],
+                    "建模配置快照不一致",
+                )
+                meta["project_inputs"] = project_inputs
             if stage >= 4:
                 meta["large_files"] = {}
                 for group, base in (("outputs", work), ("inputs", ROOT)):

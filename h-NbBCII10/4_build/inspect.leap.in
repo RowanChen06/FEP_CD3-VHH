@@ -2,8 +2,8 @@
 # Template rendered by run_leap_build.py.
 # Read the prepared PDB and record LEaP's own residue sequence numbers.
 
-source leaprc.protein.ff14SB
-source leaprc.water.tip3p
+source @PROTEIN_RC@
+source @WATER_RC@
 
 mol = loadPdb @INPUT_PDB@
 desc mol

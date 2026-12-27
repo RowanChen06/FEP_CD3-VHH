@@ -138,6 +138,8 @@ def make_project(template, root):
         shutil.copyfile(path, target)
     shutil.copytree(template.parent / "his_protonation", root.parent / "his_protonation")
     shutil.copytree(template.parent / "disulfide_review", root.parent / "disulfide_review")
+    shutil.copytree(template.parent / "leap_build", root.parent / "leap_build")
+    shutil.copyfile(template.parent / "simulation_config.toml", root.parent / "simulation_config.toml")
     csv_file(
         root / "transformation_manifest.csv",
         dict(endpoint_a="toy", endpoint_b="toy", status="planned"),

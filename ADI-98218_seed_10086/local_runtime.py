@@ -97,8 +97,9 @@ def eligible(cards, requested):
 def workers(stage, args, count):
     """只为未完成的端点创建工作线程。未占到卡时不启动新的模拟。"""
     if stage not in GPU_STAGES:
-        default = int(os.environ.get("FEP_CPU_JOBS", "4")) if stage in (4, 6) else 1
-        n = min(count, args.jobs or default)
+        # 第 4 步由根目录服务器配置给出并发。直接调用且未加载该配置时顺序处理。
+        default = os.environ.get("FEP_CPU_JOBS", "1" if stage == 4 else "4") if stage in (4, 6) else "1"
+        n = min(count, args.jobs or int(default))
         if n < 1:
             raise ValueError("CPU 并发数必须为正整数")
         yield [None] * n

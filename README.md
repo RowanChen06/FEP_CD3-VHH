@@ -32,6 +32,8 @@
 
 [ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 和 [h-NbBCII10 的第 3 步](h-NbBCII10/3_leap_pdb/README.md) 均调用根目录的 [his_protonation](his_protonation/)。默认 pH 7.35，PROPKA 和 Reduce 分别评估每份含 HIS 的 PDB。在各自的 Framework 内，CD3 按链和位点统一确认，VHH 按设计和体系分别确认。复制项目时请保留同级的 `disulfide_review/` 和 `his_protonation/`。
 
+两个框架的第 4 步共用根目录 [simulation_config.toml](simulation_config.toml) 和 [leap_build 建模及核查程序](leap_build/)。当前为 ff14SB、TIP3P、截角八面体水盒，缓冲 **14 Å**，电中和后另加 **0.154 mol/L NaCl**。正式建模后可在各框架的 `4_build/` 查看 `build_summary.csv` 和 `build_warnings.csv`。详见 [ADI 建模入口](ADI-98218_seed_10086/4_build/) 和 [h-NbBCII10 建模入口](h-NbBCII10/4_build/)。
+
 各项目第 3 步的 `his_details.csv` 和 `his_exceptions.csv` 保留逐结构证据和提示。`--check-review` 可只读检查确认表，`--status --verify-all` 可复核已生成的文件。无需重跑 `--suggest`。
 
 | 父代 | 第 0 步 RFD4 复合物原件 | 第 1 步复合物 | 第 1 步游离态 |
@@ -54,7 +56,7 @@
 - 在新机器上复制 `server.env` 为 `server.local.env`，只修改本地副本。也可用 `FEP_CONFIG=/path/to/custom.env` 指定整份配置。三者优先级为显式路径、本地副本、仓库默认值。环境变量可覆盖默认值。
 - 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。若环境缺少 Gemmi，依照各项目的 `requirements.txt` 安装。
 - 第 5、7、8 步使用 CUDA。默认卡号为 0–7，换机可将 `FEP_GPU_IDS` 改为 `auto` 或指定列表。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
-- 第 3 步的 `--suggest` 以及第 4 和 6 步默认同时处理最多 4 个 CPU 任务，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–8 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
+- 第 3 步的 `--suggest` 以及第 4 和 6 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–8 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
 
 ## 检查一个设计
 
