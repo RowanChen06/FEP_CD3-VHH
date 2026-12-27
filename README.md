@@ -7,7 +7,35 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 36 | 22 | 9 | 0 | [13](ADI-98218_seed_10086/transformation_manifest.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 36 | 33 | 22 | 2 | [9](h-NbBCII10/transformation_manifest.csv) |
 
-**当前进度**　已建目录、索引和比较计划。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
+**当前进度**　已迁入第 0–9 步脚本。第 0 步原件和第 1 步两支 CIF 已放入各端点，第 2–9 步没有计算产物。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
+
+## 第 0–9 步脚本
+
+[逐步迁移对照与验证范围](MIGRATION_0-9.md) · [ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
+
+两支起始坐标均来自各设计的 RFD4 `generated.cif`。复合物保留 D/E/H，游离态只提取同一文件的 H。AF3 仅供追溯。两个项目分别可独立使用，按现有清单共 24 个代表设计、48 个体系端点。脚本只在显式选择 `--run` 后执行对应阶段，不会自动提交作业。
+
+| 父代 | 第 0 步 RFD4 复合物原件 | 第 1 步复合物 | 第 1 步游离态 |
+|---|---|---|---|
+| p246 | [generated.cif](ADI-98218_seed_10086/0_initial_CIF/p246/parent/generated.cif) | [D/E/H](ADI-98218_seed_10086/1_ecto_CIF/CD3-VHH/p246/parent/structure.cif) | [H](ADI-98218_seed_10086/1_ecto_CIF/VHH/p246/parent/structure.cif) |
+| p602 | [generated.cif](h-NbBCII10/0_initial_CIF/p602/parent/generated.cif) | [D/E/H](h-NbBCII10/1_ecto_CIF/CD3-VHH/p602/parent/structure.cif) | [H](h-NbBCII10/1_ecto_CIF/VHH/p602/parent/structure.cif) |
+
+## 在服务器上逐步检查
+
+仓库根目录的 [server.env](server.env) 统一管理主机信息、Amber、Python、程序路径、显卡和 CPU 并发。[run_fep.sh](run_fep.sh) 每次只调用一个 Framework 的一个阶段，直接在本机运行。以下例子均不启动模拟。
+
+```bash
+./run_fep.sh doctor
+./run_fep.sh ADI-98218_seed_10086 0 --kept --check-only
+./run_fep.sh h-NbBCII10 1 --all --status --verify-all
+./run_fep.sh ADI-98218_seed_10086 2 --design p246_f015_rep3 --dry-run
+./run_fep.sh h-NbBCII10 5 --all --gpus 0,2,4,6 --jobs 4 --dry-run
+```
+
+- 在新机器上复制 `server.env` 为 `server.local.env`，只修改本地副本。也可用 `FEP_CONFIG=/path/to/custom.env` 指定整份配置。三者优先级为显式路径、本地副本、仓库默认值。环境变量可覆盖默认值。
+- 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。若环境缺少 Gemmi，依照各项目的 `requirements.txt` 安装。
+- 第 5、7、8 步使用 CUDA。默认卡号为 0–7，换机可将 `FEP_GPU_IDS` 改为 `auto` 或指定列表。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
+- 第 4 和 6 步默认同时处理最多 4 个 CPU 任务，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–8 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
 
 ## 检查一个设计
 
@@ -19,4 +47,4 @@
 
 ## 数据来源
 
-CD3 原件来自[原仓库的抗原文件](https://github.com/RowanChen06/FEP_CD3-VHH/blob/3ab36d93515b98c5f17472a436124c6dfecec88b/0_initial_CIF/CD3_ecto_D22-105_E23-126.cif)，两个项目各自保存字节相同的副本。VHH 结构来自 [RFD4 归档 9b10d7a](https://github.com/RowanChen06/rfd4-CD3-VHH/tree/9b10d7aba4052eac8589577569c7fe4e6f0abd83)。GitHub 中每个设计的第 0 步 README 提供三个固定版本的链接，`structure_sources.csv` 记录路径和 SHA-256。空目录以 `.gitkeep` 保留。
+CD3 原件来自[原仓库的抗原文件](https://github.com/RowanChen06/FEP_CD3-VHH/blob/3ab36d93515b98c5f17472a436124c6dfecec88b/0_initial_CIF/CD3_ecto_D22-105_E23-126.cif)，两个项目各自保存字节相同的副本。VHH 结构来自 [RFD4 归档 9b10d7a](https://github.com/RowanChen06/rfd4-CD3-VHH/tree/9b10d7aba4052eac8589577569c7fe4e6f0abd83)。第 0 步共存放 74 个设计的 222 份实体 CIF，另有两份 CD3 参考文件。每个设计的 README 同时给出本地链接和固定版本的上游链接。`structure_sources.csv` 记录路径和 SHA-256。空目录以 `.gitkeep` 保留。

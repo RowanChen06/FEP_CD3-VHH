@@ -1,0 +1,290 @@
+"""回归测试，覆盖清单、结构转换、本机调度和失败保护。所有写入只在临时目录内进行。"""
+
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from toy import LAUNCH, entry, make_project
+
+ROOT = Path(__file__).resolve().parents[1]
+ADI, NB = ROOT / "ADI-98218_seed_10086", ROOT / "h-NbBCII10"
+sys.path[:0] = [str(ADI), str(ADI / "4_build"), str(ADI / "9_endpoint_check")]
+from amber_io import Cell, Topology, check_restart
+from check_endpoint import interface
+from fep_common import Case, read_csv
+from md_protocol import last_step, minimum_records
+from residues import check_sequence, masks
+from run_leap_build import final_commands, salt_pairs
+
+
+def invoke(*cmd, expected=0, **kw):
+    run = subprocess.run(cmd, text=True, capture_output=True, **kw)
+    if run.returncode != expected:
+        raise AssertionError(f"{cmd}\n{run.stdout}\n{run.stderr}")
+    return run
+
+
+class ManifestTests(unittest.TestCase):
+    def test_standalone_identical_scripts(self):
+        def sources(root):
+            return {
+                p.relative_to(root): p.read_bytes()
+                for pattern in ("*.py", "[0-9]_*/*.py", "[0-9]_*/*.in")
+                for p in root.glob(pattern)
+            }
+
+        self.assertEqual(sources(ADI), sources(NB))
+        self.assertEqual(len(sources(ADI)), 26)
+
+    def test_all_plans_and_launcher(self):
+        for fw, count, h in ((ADI, 14, 118), (NB, 10, 119)):
+            with self.subTest(framework=fw.name):
+                for i in range(10):
+                    plan = invoke(sys.executable, "-B", entry(fw, i), "--all", "--dry-run").stdout
+                    self.assertIn(f"{count if not i else count * 2} selected, 0 unsuccessful", plan)
+                    self.assertNotRegex(plan, r"@[A-Z0-9_]+@|OKT3|C105S|6_HIE|af3_")
+                    if i in (5, 6, 7, 8):
+                        self.assertIn(f":1-84,86-189,191-{190 + h}@N,CA,C,O,OXT", plan)
+                        self.assertIn(f":1-{h}@N,CA,C,O,OXT", plan)
+                    env = dict(
+                        os.environ,
+                        FEP_PYTHON=sys.executable,
+                        AMBER_ENV="",
+                        PMEMD="pmemd.cuda",
+                        PMEMD_MIN="pmemd.cuda",
+                        FEP_CONFIG=str(ROOT / "server.env"),
+                    )
+                    launched = invoke(
+                        "bash",
+                        ROOT / "run_fep.sh",
+                        fw.name,
+                        str(i),
+                        "--all",
+                        "--dry-run",
+                        env=env,
+                        cwd="/tmp",
+                    )
+                    self.assertEqual(launched.stdout.splitlines()[-1], plan.splitlines()[-1])
+
+    def test_kept_and_aliases(self):
+        for fw, n in ((ADI, 23), (NB, 34)):
+            plan = invoke(sys.executable, entry(fw, 0), "--kept", "--dry-run").stdout
+            self.assertIn(f"{n} selected", plan)
+            self.assertNotIn("af3_", plan)
+            rows = read_csv(fw / "design_manifest.csv")
+            for role in {r["role"] for r in rows} - {"parent", "representative"}:
+                name = next(r["design_id"] for r in rows if r["role"] == role)
+                output = invoke(sys.executable, entry(fw, 1), "--design", name, "--dry-run", expected=2)
+                self.assertIn("no independent endpoint", output.stderr)
+            invoke(sys.executable, entry(fw, 5), "--design", rows[0]["design_id"], expected=2)
+
+    @unittest.skipUnless(os.environ.get("RFD4_CHECKOUT"), "optional read-only input audit")
+    def test_external_archive_read_only(self):
+        for fw in (ADI, NB):
+            invoke(
+                sys.executable,
+                entry(fw, 0),
+                "--kept",
+                "--rfd4-root",
+                os.environ["RFD4_CHECKOUT"],
+                "--check-only",
+            )
+
+
+class FormatTests(unittest.TestCase):
+    def test_multi_edit_sequence(self):
+        import hashlib
+
+        def hashed(seq):
+            return hashlib.sha256(seq.encode()).hexdigest()
+
+        case = Case(
+            dict(
+                design_id="example",
+                h_length=4,
+                h_sequence_sha256=hashed("TCCH"),
+                mutations="A1T L4H",
+                n_changes=2,
+            ),
+            {},
+            hashed("ACCL"),
+            "VHH",
+        )
+        self.assertEqual(check_sequence(case, "TCCH"), {1: "A1T", 4: "L4H"})
+        self.assertEqual(masks(case)["SOLUTE"], ":1-4")
+        with self.assertRaises(ValueError):
+            check_sequence(replace(case, parent_hash=hashed("ACCG")), "TCCH")
+
+    def test_salt_and_neutralization(self):
+        self.assertEqual(salt_pairs(100000), 9)
+        self.assertIn("Na+ 0", final_commands(-2, 9))
+        self.assertIn("Cl- 0", final_commands(2, 9))
+        self.assertNotIn(" 0\n", final_commands(0, 9))
+
+    def test_log_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "test.out"
+            log.write_text("NSTEP = 500000\nNSTEP = 100\n")
+            with self.assertRaises(ValueError):
+                last_step(log, 500000)
+            log.write_text("NSTEP = 500000\nTEMP(K) = NaN\n")
+            with self.assertRaises(ValueError):
+                last_step(log, 500000)
+            with self.assertRaises(ValueError):
+                minimum_records(log)
+
+    def test_periodic_cell_and_neighbor_list(self):
+        rng = random.Random(9)
+        for angle in (90, 109.471219):
+            cell = Cell((40, 40, 40, angle, angle, angle))
+            xyz = [0.1, 0.0, 0.0, *[rng.uniform(-40, 40) for _ in range(90)], 39.9, 0.0, 0.0]
+            self.assertAlmostEqual(cell.distance(xyz, 0, 31), 0.2)
+            top = Topology(["CA"] * 32, ["ALA", "ALA"], [0, 16, 32], 2, [], 0)
+            rows = [dict(resname="ALA", pdb_chain=ch, pdb_resseq=1) for ch in ("E", "H")]
+            distances = [cell.distance(xyz, i, j) for i in range(16) for j in range(16, 32)]
+            n, d, _ = interface(top, rows, cell, xyz)
+            self.assertEqual(n, sum(x <= 4 for x in distances))
+            self.assertAlmostEqual(d, min(distances))
+        with self.assertRaises(ValueError):
+            Cell((5, 5, 5, 0, 0, 0))
+
+    def test_incomplete_restart_and_wrong_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "toy.rst7"
+            top = Topology(["N", "C"], [], [], 0, [], 0)
+
+            def write(n, time):
+                fields = [0.0] * n + [20.0, 20.0, 20.0, 90.0, 90.0, 90.0]
+                path.write_text(f"toy\n2 {time}\n" + "".join(f"{x:12.7f}" for x in fields) + "\n")
+
+            for n, t in ((5, 2200), (6, 2200), (12, 1200)):
+                write(n, t)
+                with self.assertRaises(ValueError):
+                    check_restart(path, top, 2200)
+            write(12, 2200)
+            self.assertTrue(check_restart(path, top, 2200)[0].velocities)
+
+
+class ToyTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="VHH script test ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        make_project(ADI, self.root)
+        stub = self.root / "engine_stub"
+        shutil.copyfile(Path(__file__).with_name("mock_engine.py"), stub)
+        stub.chmod(0o700)
+        smi = self.root / "fake_gpu_query"
+        smi.write_text("#!/bin/sh\necho '0, GPU-a0, 0, 0'\necho '1, GPU-a1, 0, 0'\n")
+        smi.chmod(0o700)
+        self.env = dict(
+            os.environ,
+            PMEMD=str(stub),
+            PMEMD_MIN=str(stub),
+            VHH_TEMPORARY_TEST=str(self.root),
+            FEP_NVIDIA_SMI=str(smi),
+            FEP_GPU_IDS="0,1",
+            CUDA_VISIBLE_DEVICES="0,1",
+            FEP_GPU_LOCK_DIR=str(self.root / "locks"),
+            FEP_CPU_JOBS="2",
+        )
+
+    def stage(self, stage, expected=0):
+        opts = ["--rfd4-root", str(self.root)] if stage == 0 else []
+        return invoke(
+            sys.executable,
+            "-B",
+            "-c",
+            LAUNCH,
+            entry(self.root, stage),
+            "--all",
+            "--run",
+            *opts,
+            cwd=self.root,
+            env=self.env,
+            expected=expected,
+        )
+
+    def output(self, stage, bound=True):
+        return entry(self.root, stage).parent / ("CD3-VHH" if bound else "VHH") / "toy/parent"
+
+    def test_source_integrity_and_no_fallback(self):
+        text = (self.root / "toy_generated.cif").read_bytes()
+        self.stage(0)
+        folder = self.root / "0_initial_CIF/toy/parent"
+        (folder / "af3_apo_refolded.cif").write_bytes(text)
+        (folder / "generated.cif").write_bytes(text + b"\n")
+        self.assertIn("Wrong SHA-256", self.stage(1, expected=1).stderr)
+        self.assertFalse((self.output(1) / "structure.cif").exists())
+
+    def test_modified_script_is_detected_without_overwrite(self):
+        self.stage(0)
+        self.stage(1)
+        old = (self.output(1) / "structure.cif").read_bytes()
+        with entry(self.root, 1).open("a") as stream:
+            stream.write("\n# changed script\n")
+        self.assertIn("Changed inputs", self.stage(1, expected=1).stderr)
+        self.assertEqual(old, (self.output(1) / "structure.cif").read_bytes())
+
+    def test_missing_build_does_not_allocate_gpu(self):
+        self.env["FEP_NVIDIA_SMI"] = "/gpu-query-must-not-run"
+        result = self.stage(5, expected=1)
+        self.assertIn("缺少第 4 步", result.stderr)
+        self.assertNotIn("gpu-query-must-not-run", result.stderr)
+        self.assertFalse((self.root / "locks").exists())
+
+    def test_coordinates_mapping_and_stale_output(self):
+        for stage in range(4):
+            self.stage(stage)
+        self.assertIn("SKIP verified", self.stage(3).stdout)
+        self.assertEqual(
+            json.loads((self.output(1) / "source.json").read_text())["source_qc"]["zero_occupancy"],
+            ["H1.CB"],
+        )
+        for stage, filename in ((2, "system.pdb"), (3, "leap.pdb")):
+
+            def h_lines(bound, stage=stage, filename=filename):
+                lines = (self.output(stage, bound) / filename).read_text().splitlines()
+                return [line[12:] for line in lines if line.startswith("ATOM") and line[21] == "H"]
+
+            self.assertTrue(h_lines(False))
+            self.assertEqual(h_lines(True), h_lines(False))
+        rows = read_csv(self.output(2) / "residue_map.csv")
+        self.assertEqual([r["resname"] for r in rows].count("NME"), 2)
+        self.assertTrue(all(not r["amber_resseq"] for r in rows))
+        self.assertEqual(rows[0]["rfd4_resseq"], "1")
+        self.assertEqual(rows[0]["pdb_resseq"], "22")
+        self.assertIn("HIE", (self.output(3) / "leap.pdb").read_text())
+        (self.output(3) / "leap.pdb").write_text("modified")
+        self.assertIn("Changed outputs", self.stage(3, expected=1).stderr)
+        self.assertEqual((self.output(3) / "leap.pdb").read_text(), "modified")
+
+    @unittest.skipUnless(
+        os.environ.get("VHH_TEST_AMBERTOOLS") == "1", "optional tleap/cpptraj smoke test"
+    )
+    def test_toy_handoff_without_md(self):
+        for stage in range(10):
+            self.stage(stage)
+        for bound in (True, False):
+            report = read_csv(self.output(9, bound) / "endpoint_check.csv")[0]
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(int(report["disulfides"]), 3 if bound else 1)
+            self.assertEqual((self.output(6, bound) / "interface_ca_rmsd.dat").exists(), bound)
+            self.assertTrue((self.output(6, bound) / "link_geometry.csv").is_file())
+        self.env["FEP_NVIDIA_SMI"] = "/no-gpu-query-for-completed-tasks"
+        self.assertIn("SKIP verified npt3", self.stage(8).stdout)
+        (self.output(8) / "npt3.rst7").write_text("incomplete")
+        self.stage(9, expected=1)
+        self.assertEqual(read_csv(self.output(9) / "endpoint_check.csv")[0]["status"], "FAIL")
+        self.assertEqual(read_csv(self.output(9, False) / "endpoint_check.csv")[0]["status"], "PASS")
+
+
+if __name__ == "__main__":
+    unittest.main()
