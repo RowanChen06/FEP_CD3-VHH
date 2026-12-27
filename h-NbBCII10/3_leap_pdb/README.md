@@ -28,7 +28,7 @@
 | p602_f035_rep10 | S30T T106E | [复合物](CD3-VHH/p602/offspring/f035_rep10/leap.pdb) | [游离态](VHH/p602/offspring/f035_rep10/leap.pdb) | -1 |
 | p602_f035_rep11 | E105H | [复合物](CD3-VHH/p602/offspring/f035_rep11/leap.pdb) | [游离态](VHH/p602/offspring/f035_rep11/leap.pdb) | +1 |
 
-[检查表](stage3_handoff.csv) 的路径相对于本 Framework 根目录。`PASS` 表示文件、坐标、模板和确认记录一致。每个 `leap.pdb` 旁有 `templates.csv`、`his_decisions.json` 和 `leap_pdb.complete.json`。第 4 步尚未执行。
+[检查表](stage3_handoff.csv) 的路径相对于本 Framework 根目录。`PASS` 表示文件、坐标、模板和确认记录一致。每个 `leap.pdb` 旁有 `templates.csv`、`his_decisions.json` 和 `leap_pdb.complete.json`。第 4 步已读取这些输入完成建模，见[第 4 步逐结构核验](../4_build/stage4_handoff.csv)。
 
 上表与 `vhh_sidechain_delta_charge_e` 均只比较 VHH 侧链。按 ASP、GLU 各 −1，LYS、ARG 各 +1，HIE 和 CYX 为 0 统计，不含端基、抗原及离子。两支的变化量一致，非零项在后续设计 FEP 路径时需单独考虑。[第 2 步几何提醒](../2_pdb/README.md) 仍然适用。
 

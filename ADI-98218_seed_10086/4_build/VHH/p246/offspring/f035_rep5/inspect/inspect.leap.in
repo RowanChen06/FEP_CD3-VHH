@@ -1,0 +1,13 @@
+# Template rendered by run_leap_build.py.
+# Read the prepared PDB and record LEaP's own residue sequence numbers.
+
+source leaprc.protein.ff14SB
+source leaprc.water.tip3p
+
+mol = loadPdb "leap.pdb"
+desc mol
+charge mol
+
+# The driver reads this LEaP unit from its temporary working directory.
+saveOff mol inspected_unit.off
+quit

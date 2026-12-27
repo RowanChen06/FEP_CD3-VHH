@@ -1,0 +1,163 @@
+-I: Adding /workspace/scratch/amber/dat/leap/prep to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/lib to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/parm to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/cmd to search path.
+-s: Ignoring all leaprc startup files.
+-f: Source build.leap.in.
+
+Welcome to LEaP!
+Sourcing: ./build.leap.in
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB done
+Log file: ./leap.log
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/parm10.dat
+Reading title:
+PARM99 + frcmod.ff99SB + frcmod.parmbsc0 + OL3 for RNA
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB
+Reading force field modification type file (frcmod)
+Reading title:
+ff14SB protein backbone and sidechain parameters
+Loading library: /workspace/scratch/amber/dat/leap/lib/amino12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminoct12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminont12.lib
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p done
+Loading library: /workspace/scratch/amber/dat/leap/lib/atomic_ions.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/solvents.lib
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+This is the additional/replacement parameter set for TIP3P water
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of monovalent ions for TIP3P water model (12-6 normal usage set)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Monovalent ion parameters for Ewald and TIP3P water from Joung & Cheatham JPCB (2008)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of divalent to tetravalent ions for TIP3P water model (12-6 normal usage set)
+Loading PDB file: ./leap.pdb
+  Added missing heavy atom: .R<CSER 119>.A<OXT 12>
+  total atoms in file: 892
+  Leap added 850 missing atoms according to residue templates:
+       1 Heavy
+       849 H / lone pairs
+Total unperturbed charge:   1.000000
+Total perturbed charge:     1.000000
+Scaling up box by a factor of 1.251570 to meet diagonal cut criterion
+  Solute vdw bounding box:              34.515 31.786 47.503
+  Total bounding box for atom centers:  82.547 82.547 82.547
+      (box expansion for 'iso' is  46.6%)
+  Solvent unit box:                     18.774 18.774 18.774
+  Volume: 291587.453 A^3 (oct)
+  Total mass 157091.418 amu,  Density 0.895 g/cc
+  Added 8016 residues.
+1 Cl- ion required to neutralize.
+Adding 1 counter ions to "mol". 8015 solvent molecules will remain.
+0: Placed Cl- in mol at (32.55, -1.35, -11.19).
+Adding 54 counter ions to "mol". 7961 solvent molecules will remain.
+0: Placed Na+ in mol at (-13.33, 11.90, -23.74).
+Placed Cl- in mol at (14.53, 2.46, -16.14).
+0: Placed Na+ in mol at (-20.50, 9.73, -32.54).
+Placed Cl- in mol at (-8.38, 29.91, 11.72).
+0: Placed Na+ in mol at (-11.95, -19.83, 6.87).
+Placed Cl- in mol at (-31.71, -25.87, 14.05).
+0: Placed Na+ in mol at (-14.25, -32.06, -12.76).
+Placed Cl- in mol at (14.61, -17.06, -32.00).
+0: Placed Na+ in mol at (-10.09, -11.26, -27.01).
+Placed Cl- in mol at (4.78, 7.37, 26.65).
+0: Placed Na+ in mol at (32.49, -9.77, 12.47).
+Placed Cl- in mol at (-8.82, -0.97, 32.97).
+0: Placed Na+ in mol at (26.82, 3.61, -12.44).
+Placed Cl- in mol at (-21.83, 9.18, -12.11).
+0: Placed Na+ in mol at (-18.91, 15.18, 27.87).
+Placed Cl- in mol at (8.25, -16.82, 27.86).
+0: Placed Na+ in mol at (7.56, 2.53, -17.15).
+Placed Cl- in mol at (-14.25, 13.93, 13.79).
+0: Placed Na+ in mol at (-1.04, -2.57, -34.07).
+Placed Cl- in mol at (-2.82, -6.77, -30.65).
+0: Placed Na+ in mol at (22.86, -8.78, -27.54).
+Placed Cl- in mol at (1.04, -10.43, -18.89).
+0: Placed Na+ in mol at (15.62, -23.29, 0.10).
+Placed Cl- in mol at (2.44, -5.08, -20.58).
+0: Placed Na+ in mol at (28.72, 20.32, -4.13).
+Placed Cl- in mol at (1.04, 12.56, 20.93).
+0: Placed Na+ in mol at (16.08, 6.56, -22.79).
+Placed Cl- in mol at (-17.54, -19.33, -14.80).
+0: Placed Na+ in mol at (-6.28, 5.79, -31.81).
+Placed Cl- in mol at (23.63, 5.38, -7.70).
+0: Placed Na+ in mol at (-11.00, 21.78, -31.66).
+Placed Cl- in mol at (25.60, 25.12, -4.92).
+0: Placed Na+ in mol at (8.41, -17.03, 9.72).
+Placed Cl- in mol at (-3.80, -25.66, -4.13).
+0: Placed Na+ in mol at (27.61, -13.05, -12.89).
+Placed Cl- in mol at (27.24, -0.52, -21.48).
+0: Placed Na+ in mol at (18.55, -27.76, -25.26).
+Placed Cl- in mol at (-29.75, 22.85, 14.60).
+0: Placed Na+ in mol at (-12.91, 19.89, -19.60).
+Placed Cl- in mol at (-21.02, -33.49, 12.68).
+0: Placed Na+ in mol at (13.30, -8.41, -28.10).
+Placed Cl- in mol at (9.50, 0.32, -17.09).
+0: Placed Na+ in mol at (-5.50, 13.79, 20.75).
+Placed Cl- in mol at (22.43, -11.26, 26.09).
+0: Placed Na+ in mol at (-25.25, 25.13, -6.57).
+Placed Cl- in mol at (16.85, 5.64, -27.78).
+0: Placed Na+ in mol at (-2.06, -32.32, 5.45).
+Placed Cl- in mol at (4.63, -21.82, 32.42).
+0: Placed Na+ in mol at (2.82, 21.26, 29.14).
+Placed Cl- in mol at (-16.18, -0.75, 29.38).
+0: Placed Na+ in mol at (23.27, -0.62, -8.89).
+Placed Cl- in mol at (-14.66, 15.01, 31.97).
+0: Placed Na+ in mol at (21.71, 6.31, 2.08).
+Placed Cl- in mol at (-31.48, -10.43, 7.66).
+Total unperturbed charge:   0.000000
+Total perturbed charge:     0.000000
+Checking 'mol'....
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 1.414 angstroms between nonbonded atoms HD3 and OXT
+-------  .R<PRO 14>.A<HD3 4> and .R<CSER 119>.A<OXT 12>
+Checking parameters for unit 'mol'.
+Checking for bond parameters.
+Checking for angle parameters.
+check:  Warnings: 1
+Unit is OK.
+Checking Unit.
+Building topology.
+Building atom parameters.
+Building bond parameters.
+Building angle parameters.
+Building proper torsion parameters.
+Building improper torsion parameters.
+ total 388 improper torsions applied
+Building H-Bond parameters.
+Incorporating Non-Bonded adjustments.
+Not Marking per-residue atom chain types.
+Marking per-residue atom chain types.
+  (Residues lacking connect0/connect1 - 
+   these don't have chain types marked:
+
+	res	total affected
+
+	CSER	1
+	NGLN	1
+	WAT	7961
+  )
+ (no restraints)
+Writing pdb file: solvated.pdb
+   printing CRYST1 record to PDB file with box info
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+ Converting N-terminal residue name to PDB format: NGLN -> GLN
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+ Converting C-terminal residue name to PDB format: CSER -> SER
+	Quit
+
+Exiting LEaP: Errors = 0; Warnings = 3; Notes = 0.
+
+[run_leap_build] p602_f035_rep6 VHH REVIEW  V=291587.453 A^3  Q=+1 e  NaCl=27 pairs (0.153760 M)  WAT=7961 Na+=27 Cl-=28  net=-0.00000 e  SG-SG=1  reviews=5

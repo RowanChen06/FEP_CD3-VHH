@@ -1,0 +1,2 @@
+﻿design_id,system,species,amber_resseq,atom_index,flags,nearest_solute_atom,solute_min_A,cd3_min_A,vhh_min_A,nearest_ion_atom,ion_min_A,x_A,y_A,z_A,ion_file
+p246,CD3-VHH,Na+,392,4726,INTERFACE_ION,H102.OG1,3.5946,4.8749,3.5946,4770,12.2411,42.1856479,32.8269494,48.9524604,CD3-VHH/p246/parent/initial_ions.csv

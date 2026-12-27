@@ -1,0 +1,369 @@
+-I: Adding /workspace/scratch/amber/dat/leap/prep to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/lib to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/parm to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/cmd to search path.
+-s: Ignoring all leaprc startup files.
+-f: Source inspect/inspect.leap.in.
+
+Welcome to LEaP!
+Sourcing: ./inspect/inspect.leap.in
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB done
+Log file: ./leap.log
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/parm10.dat
+Reading title:
+PARM99 + frcmod.ff99SB + frcmod.parmbsc0 + OL3 for RNA
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB
+Reading force field modification type file (frcmod)
+Reading title:
+ff14SB protein backbone and sidechain parameters
+Loading library: /workspace/scratch/amber/dat/leap/lib/amino12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminoct12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminont12.lib
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p done
+Loading library: /workspace/scratch/amber/dat/leap/lib/atomic_ions.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/solvents.lib
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+This is the additional/replacement parameter set for TIP3P water
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of monovalent ions for TIP3P water model (12-6 normal usage set)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Monovalent ion parameters for Ewald and TIP3P water from Joung & Cheatham JPCB (2008)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of divalent to tetravalent ions for TIP3P water model (12-6 normal usage set)
+Loading PDB file: ./leap.pdb
+  Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+  total atoms in file: 2382
+  Leap added 2273 missing atoms according to residue templates:
+       1 Heavy
+       2272 H / lone pairs
+UNIT name: default_name
+Head atom: null
+Tail atom: null
+Contents: 
+R<NPHE 22>
+R<LYS 23>
+R<ILE 24>
+R<PRO 25>
+R<ILE 26>
+R<GLU 27>
+R<GLU 28>
+R<LEU 29>
+R<GLU 30>
+R<ASP 31>
+R<ARG 32>
+R<VAL 33>
+R<PHE 34>
+R<VAL 35>
+R<ASN 36>
+R<CYX 37>
+R<ASN 38>
+R<THR 39>
+R<SER 40>
+R<ILE 41>
+R<THR 42>
+R<TRP 43>
+R<VAL 44>
+R<GLU 45>
+R<GLY 46>
+R<THR 47>
+R<VAL 48>
+R<GLY 49>
+R<THR 50>
+R<LEU 51>
+R<LEU 52>
+R<SER 53>
+R<ASP 54>
+R<ILE 55>
+R<THR 56>
+R<ARG 57>
+R<LEU 58>
+R<ASP 59>
+R<LEU 60>
+R<GLY 61>
+R<LYS 62>
+R<ARG 63>
+R<ILE 64>
+R<LEU 65>
+R<ASP 66>
+R<PRO 67>
+R<ARG 68>
+R<GLY 69>
+R<ILE 70>
+R<TYR 71>
+R<ARG 72>
+R<CYX 73>
+R<ASN 74>
+R<GLY 75>
+R<THR 76>
+R<ASP 77>
+R<ILE 78>
+R<TYR 79>
+R<LYS 80>
+R<ASP 81>
+R<LYS 82>
+R<GLU 83>
+R<SER 84>
+R<THR 85>
+R<VAL 86>
+R<GLN 87>
+R<VAL 88>
+R<HIE 89>
+R<TYR 90>
+R<ARG 91>
+R<MET 92>
+R<CYX 93>
+R<GLN 94>
+R<SER 95>
+R<CYX 96>
+R<VAL 97>
+R<GLU 98>
+R<LEU 99>
+R<ASP 100>
+R<PRO 101>
+R<ALA 102>
+R<THR 103>
+R<VAL 104>
+R<ALA 105>
+R<NME 106>
+R<NASP 107>
+R<GLY 108>
+R<ASN 109>
+R<GLU 110>
+R<GLU 111>
+R<MET 112>
+R<GLY 113>
+R<GLY 114>
+R<ILE 115>
+R<THR 116>
+R<GLN 117>
+R<THR 118>
+R<PRO 119>
+R<TYR 120>
+R<LYS 121>
+R<VAL 122>
+R<SER 123>
+R<ILE 124>
+R<SER 125>
+R<GLY 126>
+R<THR 127>
+R<THR 128>
+R<VAL 129>
+R<ILE 130>
+R<LEU 131>
+R<THR 132>
+R<CYX 133>
+R<PRO 134>
+R<GLN 135>
+R<TYR 136>
+R<PRO 137>
+R<GLY 138>
+R<SER 139>
+R<GLU 140>
+R<ILE 141>
+R<LEU 142>
+R<TRP 143>
+R<GLN 144>
+R<HIE 145>
+R<ASN 146>
+R<ASP 147>
+R<LYS 148>
+R<ASN 149>
+R<ILE 150>
+R<GLY 151>
+R<GLY 152>
+R<ASP 153>
+R<GLU 154>
+R<ASP 155>
+R<ASP 156>
+R<LYS 157>
+R<ASN 158>
+R<ILE 159>
+R<GLY 160>
+R<SER 161>
+R<ASP 162>
+R<GLU 163>
+R<ASP 164>
+R<HIE 165>
+R<LEU 166>
+R<SER 167>
+R<LEU 168>
+R<LYS 169>
+R<GLU 170>
+R<PHE 171>
+R<SER 172>
+R<GLU 173>
+R<LEU 174>
+R<GLU 175>
+R<GLN 176>
+R<SER 177>
+R<GLY 178>
+R<TYR 179>
+R<TYR 180>
+R<VAL 181>
+R<CYX 182>
+R<TYR 183>
+R<PRO 184>
+R<ARG 185>
+R<GLY 186>
+R<SER 187>
+R<LYS 188>
+R<PRO 189>
+R<GLU 190>
+R<ASP 191>
+R<ALA 192>
+R<ASN 193>
+R<PHE 194>
+R<TYR 195>
+R<LEU 196>
+R<TYR 197>
+R<LEU 198>
+R<ARG 199>
+R<ALA 200>
+R<ARG 201>
+R<VAL 202>
+R<CYX 203>
+R<GLU 204>
+R<ASN 205>
+R<CYX 206>
+R<MET 207>
+R<GLU 208>
+R<MET 209>
+R<ASP 210>
+R<NME 211>
+R<NGLN 212>
+R<VAL 213>
+R<GLN 214>
+R<LEU 215>
+R<VAL 216>
+R<GLU 217>
+R<SER 218>
+R<GLY 219>
+R<GLY 220>
+R<GLY 221>
+R<LEU 222>
+R<VAL 223>
+R<GLN 224>
+R<PRO 225>
+R<GLY 226>
+R<GLY 227>
+R<SER 228>
+R<LEU 229>
+R<ARG 230>
+R<LEU 231>
+R<SER 232>
+R<CYX 233>
+R<ALA 234>
+R<ALA 235>
+R<SER 236>
+R<GLY 237>
+R<GLY 238>
+R<THR 239>
+R<PHE 240>
+R<SER 241>
+R<ASN 242>
+R<TYR 243>
+R<TRP 244>
+R<MET 245>
+R<SER 246>
+R<TRP 247>
+R<PHE 248>
+R<ARG 249>
+R<GLN 250>
+R<ALA 251>
+R<PRO 252>
+R<GLY 253>
+R<GLN 254>
+R<GLY 255>
+R<LEU 256>
+R<GLU 257>
+R<ALA 258>
+R<VAL 259>
+R<ALA 260>
+R<GLY 261>
+R<ILE 262>
+R<SER 263>
+R<GLY 264>
+R<GLY 265>
+R<GLY 266>
+R<GLY 267>
+R<THR 268>
+R<THR 269>
+R<ASN 270>
+R<TYR 271>
+R<ALA 272>
+R<ASP 273>
+R<SER 274>
+R<VAL 275>
+R<LYS 276>
+R<GLY 277>
+R<ARG 278>
+R<PHE 279>
+R<THR 280>
+R<ILE 281>
+R<SER 282>
+R<ARG 283>
+R<ASP 284>
+R<ASN 285>
+R<SER 286>
+R<LYS 287>
+R<ASN 288>
+R<THR 289>
+R<LEU 290>
+R<TYR 291>
+R<LEU 292>
+R<GLN 293>
+R<MET 294>
+R<ASN 295>
+R<SER 296>
+R<LEU 297>
+R<ARG 298>
+R<ALA 299>
+R<GLU 300>
+R<ASP 301>
+R<THR 302>
+R<ALA 303>
+R<VAL 304>
+R<TYR 305>
+R<TYR 306>
+R<CYX 307>
+R<ALA 308>
+R<ARG 309>
+R<GLY 310>
+R<TYR 311>
+R<PHE 312>
+R<SER 313>
+R<LYS 314>
+R<PRO 315>
+R<GLU 316>
+R<THR 317>
+R<ALA 318>
+R<ASP 319>
+R<TYR 320>
+R<TRP 321>
+R<GLY 322>
+R<GLN 323>
+R<GLY 324>
+R<THR 325>
+R<LEU 326>
+R<VAL 327>
+R<THR 328>
+R<VAL 329>
+R<CSER 330>
+Total unperturbed charge: -12.000000
+Total perturbed charge:   -12.000000
+ Creating inspected_unit.off
+Building topology.
+Building atom parameters.
+	Quit
+
+Exiting LEaP: Errors = 0; Warnings = 0; Notes = 0.

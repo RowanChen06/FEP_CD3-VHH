@@ -1,0 +1,107 @@
+{
+  "amber_inputs_sha256": "169bf86e36b6d4537dd2fd41f159eb95e949b422fa5355f38cacdd73587ccd1a",
+  "banners": [
+    "Welcome to LEaP!"
+  ],
+  "his_ph": 7.35,
+  "ion_placement": {
+    "coordinates": "initial_ions.csv",
+    "method": "addIonsRand",
+    "reproducibility": "Reuse system.prmtop and system.inpcrd. No external seed assumed.",
+    "seed": null
+  },
+  "load_order": [
+    "/workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB",
+    "/workspace/scratch/amber/dat/leap/parm/parm10.dat",
+    "/workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB",
+    "/workspace/scratch/amber/dat/leap/lib/amino12.lib",
+    "/workspace/scratch/amber/dat/leap/lib/aminoct12.lib",
+    "/workspace/scratch/amber/dat/leap/lib/aminont12.lib",
+    "/workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p",
+    "/workspace/scratch/amber/dat/leap/lib/atomic_ions.lib",
+    "/workspace/scratch/amber/dat/leap/lib/solvents.lib",
+    "/workspace/scratch/amber/dat/leap/parm/frcmod.tip3p",
+    "/workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p",
+    "/workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p",
+    "/workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p"
+  ],
+  "loaded_files_sha256": {
+    "build.log": {
+      "/workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB": "e96bd5b9d5fba9c027050e33efd3414e4d26ff616566b08730abedc554fac98c",
+      "/workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p": "679041e7b6a6776cd6a7552480ded0986c33ddd209da58f0c30a96bfb8818db7",
+      "/workspace/scratch/amber/dat/leap/lib/amino12.lib": "dcd92afbb7ee4c8a737f1ad47eb714618b6c186759c902cd5c06c22a5378df77",
+      "/workspace/scratch/amber/dat/leap/lib/aminoct12.lib": "4f45d160211ae20450ee59632012cba3ada60a5129de410da1bfbfd7f9a9a5f7",
+      "/workspace/scratch/amber/dat/leap/lib/aminont12.lib": "a7a267adbe63c3559283204ffd135b37e14dac0f33a7eae76f94cba80a56b58c",
+      "/workspace/scratch/amber/dat/leap/lib/atomic_ions.lib": "0f56b0f1b1cbf0e275c7e5e815f7f85b9b22e26de3b591a0b8a87c28d75d0d53",
+      "/workspace/scratch/amber/dat/leap/lib/solvents.lib": "c8aeb703f5769331541d1233e2f2c8f823dd516e861b04e215ae4da903f1d69b",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB": "d7240947ca454e49fa2419343cff0090c1e9c02f39618e826d99fc5f1b29dc73",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p": "09690dfab18fe46fe9bd9651d254db1ff4d6edfdfa4f74e0ff8c41a069715eeb",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p": "4252f496d5462dc84ddfae7ef8e941bf8c927584201284be3ccae178ebab08d3",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p": "eb7a1a59bf356581f89534287dd59d1bebbb2e5de7176d7c7dd69cb1d4928a55",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.tip3p": "a66a30117d8c0af008476715e1405587a67f473793c4ab1db822da41465e48f1",
+      "/workspace/scratch/amber/dat/leap/parm/parm10.dat": "dc0c02d28fb7ee4f04d0a5edee3cd62968ba5e9bdb69e0f728bf01d242d7d062"
+    },
+    "inspect/inspect.log": {
+      "/workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB": "e96bd5b9d5fba9c027050e33efd3414e4d26ff616566b08730abedc554fac98c",
+      "/workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p": "679041e7b6a6776cd6a7552480ded0986c33ddd209da58f0c30a96bfb8818db7",
+      "/workspace/scratch/amber/dat/leap/lib/amino12.lib": "dcd92afbb7ee4c8a737f1ad47eb714618b6c186759c902cd5c06c22a5378df77",
+      "/workspace/scratch/amber/dat/leap/lib/aminoct12.lib": "4f45d160211ae20450ee59632012cba3ada60a5129de410da1bfbfd7f9a9a5f7",
+      "/workspace/scratch/amber/dat/leap/lib/aminont12.lib": "a7a267adbe63c3559283204ffd135b37e14dac0f33a7eae76f94cba80a56b58c",
+      "/workspace/scratch/amber/dat/leap/lib/atomic_ions.lib": "0f56b0f1b1cbf0e275c7e5e815f7f85b9b22e26de3b591a0b8a87c28d75d0d53",
+      "/workspace/scratch/amber/dat/leap/lib/solvents.lib": "c8aeb703f5769331541d1233e2f2c8f823dd516e861b04e215ae4da903f1d69b",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB": "d7240947ca454e49fa2419343cff0090c1e9c02f39618e826d99fc5f1b29dc73",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p": "09690dfab18fe46fe9bd9651d254db1ff4d6edfdfa4f74e0ff8c41a069715eeb",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p": "4252f496d5462dc84ddfae7ef8e941bf8c927584201284be3ccae178ebab08d3",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p": "eb7a1a59bf356581f89534287dd59d1bebbb2e5de7176d7c7dd69cb1d4928a55",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.tip3p": "a66a30117d8c0af008476715e1405587a67f473793c4ab1db822da41465e48f1",
+      "/workspace/scratch/amber/dat/leap/parm/parm10.dat": "dc0c02d28fb7ee4f04d0a5edee3cd62968ba5e9bdb69e0f728bf01d242d7d062"
+    },
+    "probe/probe.log": {
+      "/workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB": "e96bd5b9d5fba9c027050e33efd3414e4d26ff616566b08730abedc554fac98c",
+      "/workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p": "679041e7b6a6776cd6a7552480ded0986c33ddd209da58f0c30a96bfb8818db7",
+      "/workspace/scratch/amber/dat/leap/lib/amino12.lib": "dcd92afbb7ee4c8a737f1ad47eb714618b6c186759c902cd5c06c22a5378df77",
+      "/workspace/scratch/amber/dat/leap/lib/aminoct12.lib": "4f45d160211ae20450ee59632012cba3ada60a5129de410da1bfbfd7f9a9a5f7",
+      "/workspace/scratch/amber/dat/leap/lib/aminont12.lib": "a7a267adbe63c3559283204ffd135b37e14dac0f33a7eae76f94cba80a56b58c",
+      "/workspace/scratch/amber/dat/leap/lib/atomic_ions.lib": "0f56b0f1b1cbf0e275c7e5e815f7f85b9b22e26de3b591a0b8a87c28d75d0d53",
+      "/workspace/scratch/amber/dat/leap/lib/solvents.lib": "c8aeb703f5769331541d1233e2f2c8f823dd516e861b04e215ae4da903f1d69b",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB": "d7240947ca454e49fa2419343cff0090c1e9c02f39618e826d99fc5f1b29dc73",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p": "09690dfab18fe46fe9bd9651d254db1ff4d6edfdfa4f74e0ff8c41a069715eeb",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p": "4252f496d5462dc84ddfae7ef8e941bf8c927584201284be3ccae178ebab08d3",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p": "eb7a1a59bf356581f89534287dd59d1bebbb2e5de7176d7c7dd69cb1d4928a55",
+      "/workspace/scratch/amber/dat/leap/parm/frcmod.tip3p": "a66a30117d8c0af008476715e1405587a67f473793c4ab1db822da41465e48f1",
+      "/workspace/scratch/amber/dat/leap/parm/parm10.dat": "dc0c02d28fb7ee4f04d0a5edee3cd62968ba5e9bdb69e0f728bf01d242d7d062"
+    }
+  },
+  "parameters": {
+    "box_shape": "truncated_octahedron",
+    "buffer_angstrom": 14.0,
+    "his_contact_min_angstrom": 2.8,
+    "interface_radius_angstrom": 5.0,
+    "ion_ion_min_angstrom": 2.5,
+    "ion_solute_min_angstrom": 2.0,
+    "neutralize": true,
+    "placement": "addIonsRand",
+    "protein_force_field": "ff14SB",
+    "salt": "NaCl",
+    "salt_molarity": 0.154,
+    "sha256": "02a8db5832bc1ed8153923d5bcdc81f858f533574eb2ec5bcb7bbd4595599c0f",
+    "water_model": "TIP3P"
+  },
+  "python": "3.12.14",
+  "tleap": {
+    "amberhome": "/workspace/scratch/amber",
+    "conda_packages": [
+      "ambertools-24.8-cuda_None_nompi_py311hb98b808_104"
+    ],
+    "declared_version": "AmberTools 24.8 (conda-forge cuda_None_nompi_py311hb98b808_104)",
+    "files": {
+      "/workspace/scratch/amber/bin/teLeap": "fc8819e07032e0a92c9685ed0fe0beb5f69cfd05befa7d664853698483d46b30",
+      "/workspace/scratch/amber/bin/tleap": "f1c526e0a24ad1fefc6c82be1279aa33eff5f9557d577c2236aa81437dfb52ac"
+    }
+  },
+  "warning_counts": {
+    "build.log": 14,
+    "inspect/inspect.log": 0,
+    "probe/probe.log": 0
+  }
+}

@@ -7,9 +7,9 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 36 | 22 | 9 | 0 | [13](ADI-98218_seed_10086/transformation_manifest.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 36 | 33 | 22 | 2 | [9](h-NbBCII10/transformation_manifest.csv) |
 
-## 第 1–3 步已完成
+## 第 1–3 步输入与确认记录
 
-24 个设计各有复合物和游离态。48 份第 1 步 CIF、48 份第 2 步 PDB 和 48 份第 3 步 LEaP 输入 PDB 均通过文件校验。第 3 步保留了第 2 步全部重原子坐标。尚未执行第 4 步建模、能量最小化、MD 或 FEP，当前结果不能用于亲和力排序。
+24 个设计各有复合物和游离态。48 份第 1 步 CIF、48 份第 2 步 PDB 和 48 份第 3 步 LEaP 输入 PDB 均通过文件校验。第 3 步保留了第 2 步全部重原子坐标。第 4 步已完成，尚未进行能量最小化、MD 或 FEP，当前结果不能用于亲和力排序。
 
 | Framework | 第 2 步 | 二硫键确认 | HIS 确认，pH 7.35 | 第 3 步输出 |
 |---|---|---|---|---|
@@ -22,6 +22,17 @@
 
 在仓库根目录运行 `./run_fep.sh ADI-98218_seed_10086 1 --all --select-only` 可从原件重查全部 H 链，只更新筛选表。将框架名换成 `h-NbBCII10` 即可检查另一组。
 
+## 第 4 步建模结果
+
+24 个设计的复合物与游离 VHH 已分别完成显式溶剂建模。运行使用云端 CPU 和 AmberTools 24.8，两个框架的程序与力场文件摘要相同。每个体系目录保存正式拓扑 `system.prmtop`、初始坐标 `system.inpcrd`、可视化结构 `solvated.pdb`、初始离子坐标、日志和文件校验记录。
+
+| Framework | 复合物 + 游离态 | 逐结构核验 | 建模记录 | 复核定位 | 电荷改变的子代数 |
+| --- | ---: | --- | --- | --- | ---: |
+| [ADI-98218_seed_10086](ADI-98218_seed_10086/4_build/) | 14 + 14 | [28 份](ADI-98218_seed_10086/4_build/stage4_handoff.csv) | [汇总](ADI-98218_seed_10086/4_build/build_summary.csv) · [警告](ADI-98218_seed_10086/4_build/build_warnings.csv) | [短接触](ADI-98218_seed_10086/4_build/contact_review.csv) · [离子](ADI-98218_seed_10086/4_build/ion_review.csv) | 8 |
+| [h-NbBCII10](h-NbBCII10/4_build/) | 10 + 10 | [20 份](h-NbBCII10/4_build/stage4_handoff.csv) | [汇总](h-NbBCII10/4_build/build_summary.csv) · [警告](h-NbBCII10/4_build/build_warnings.csv) | [短接触](h-NbBCII10/4_build/contact_review.csv) · [离子](h-NbBCII10/4_build/ion_review.csv) | 2 |
+
+48 对拓扑和坐标均通过完整校验及 ParmEd 独立读回。`REVIEW` 表示有需要查看的警告，包括 PDB 末端改名、短接触和部分偏短的二硫键。两个框架的结果页分别列出了编号和距离。各子代在复合物与游离态中相对父本的电荷变化量一致。进行净电荷改变的 FEP 转化前，仍需确定电荷处理方案。
+
 ## 第 0–9 步脚本
 
 [ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
@@ -32,7 +43,7 @@
 
 [ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 和 [h-NbBCII10 的第 3 步](h-NbBCII10/3_leap_pdb/README.md) 均调用根目录的 [his_protonation](his_protonation/)。默认 pH 7.35，PROPKA 和 Reduce 分别评估每份含 HIS 的 PDB。在各自的 Framework 内，CD3 按链和位点统一确认，VHH 按设计和体系分别确认。复制项目时请保留同级的 `disulfide_review/` 和 `his_protonation/`。
 
-两个框架的第 4 步共用根目录 [simulation_config.toml](simulation_config.toml) 和 [leap_build 建模及核查程序](leap_build/)。当前为 ff14SB、TIP3P、截角八面体水盒，缓冲 **14 Å**，电中和后另加 **0.154 mol/L NaCl**。正式建模后可在各框架的 `4_build/` 查看 `build_summary.csv` 和 `build_warnings.csv`。详见 [ADI 建模入口](ADI-98218_seed_10086/4_build/) 和 [h-NbBCII10 建模入口](h-NbBCII10/4_build/)。
+两个框架的第 4 步共用根目录 [simulation_config.toml](simulation_config.toml) 和 [leap_build 建模及核查程序](leap_build/)。当前为 ff14SB、TIP3P、截角八面体水盒，缓冲 **14 Å**，电中和后另加 **0.154 mol/L NaCl**。本批结果可在各框架的 `4_build/` 查看 `build_summary.csv` 和 `build_warnings.csv`。详见 [ADI 建模入口](ADI-98218_seed_10086/4_build/) 和 [h-NbBCII10 建模入口](h-NbBCII10/4_build/)。
 
 各项目第 3 步的 `his_details.csv` 和 `his_exceptions.csv` 保留逐结构证据和提示。`--check-review` 可只读检查确认表，`--status --verify-all` 可复核已生成的文件。无需重跑 `--suggest`。
 

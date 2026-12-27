@@ -1,0 +1,22 @@
+# 两个 Framework 共用的第 4 步科学参数。距离使用 Å，浓度使用 mol/L。
+# 服务器路径、CPU 并发和线程数在 server.env。第 2 步决定二硫键，
+# 第 3 步决定 HIS 模板和 pH。保留 CD3 的 NME 封端与 VHH 的标准自由端。
+
+[model]
+protein_force_field = "ff14SB"       # ff14SB 或 ff19SB
+water_model = "TIP3P"               # TIP3P 或 OPC，自动匹配水盒及相应的 leaprc
+box_shape = "truncated_octahedron"   # truncated_octahedron 或 rectangular
+buffer_angstrom = 14.0
+
+[ions]
+salt = "NaCl"
+salt_molarity = 0.154                # 生理盐水约 9 g/L，按试水盒体积取整
+neutralize = true                    # 单独中和，反离子不计入上述盐对数
+placement = "addIonsRand"           # 保留最终离子坐标，不假定 LEaP 支持固定种子
+
+[checks]
+# 初始构象的几何提醒，不改变坐标或替换离子。小于下限的距离需复看。
+ion_solute_min_angstrom = 2.0        # 离子到蛋白质重原子
+ion_ion_min_angstrom = 2.5
+interface_radius_angstrom = 5.0      # 同时距 CD3、VHH 重原子不超过此值
+his_contact_min_angstrom = 2.8       # HIS 咪唑环与其他链的重原子，提示短接触

@@ -1,0 +1,21 @@
+source,line,severity,code,message
+inspect/inspect.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+probe/probe.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+build.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+build.log,234,REVIEW,CLOSE_CONTACT,Close contact of 1.215 angstroms between nonbonded atoms HG21 and HB2 .R<VAL 33>.A<HG21 12> and .R<LEU 60>.A<HB2 6>
+build.log,238,REVIEW,CLOSE_CONTACT,Close contact of 1.079 angstroms between nonbonded atoms HG23 and HB3 .R<VAL 35>.A<HG23 14> and .R<LEU 58>.A<HB3 7>
+build.log,242,REVIEW,CLOSE_CONTACT,Close contact of 1.395 angstroms between nonbonded atoms HG21 and HD11 .R<VAL 35>.A<HG21 12> and .R<ILE 41>.A<HD11 15>
+build.log,246,REVIEW,CLOSE_CONTACT,Close contact of 1.468 angstroms between nonbonded atoms HG22 and HG23 .R<VAL 44>.A<HG22 13> and .R<ILE 70>.A<HG23 10>
+build.log,250,REVIEW,CLOSE_CONTACT,Close contact of 1.385 angstroms between nonbonded atoms HG21 and HB .R<VAL 44>.A<HG21 12> and .R<ILE 70>.A<HB 6>
+build.log,254,REVIEW,CLOSE_CONTACT,Close contact of 1.433 angstroms between nonbonded atoms HB2 and HB .R<LYS 121>.A<HB2 6> and .R<THR 132>.A<HB 6>
+build.log,258,REVIEW,CLOSE_CONTACT,Close contact of 1.470 angstroms between nonbonded atoms HG23 and HB2 .R<VAL 129>.A<HG23 14> and .R<LEU 168>.A<HB2 6>
+build.log,262,REVIEW,CLOSE_CONTACT,Close contact of 1.382 angstroms between nonbonded atoms HD3 and OXT .R<PRO 225>.A<HD3 4> and .R<CSER 330>.A<OXT 12>
+build.log,266,REVIEW,CLOSE_CONTACT,Close contact of 1.471 angstroms between nonbonded atoms O and HH21 .R<SER 274>.A<O 11> and .R<ARG 278>.A<HH21 21>
+build.log,301,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NPHE -> PHE
+build.log,304,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NASP -> ASP
+build.log,307,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NGLN -> GLN
+build.log,310,REVIEW,ATOM_OR_RESIDUE,Converting C-terminal residue name to PDB format: CSER -> SER
+topology,,REVIEW,SS_LENGTH,D37–D73 Sγ–Sγ 1.7172 Å
+topology,,REVIEW,SS_LENGTH,D93–D96 Sγ–Sγ 1.5484 Å
+leap.pdb,,REVIEW,ZERO_OCCUPANCY,"保留原坐标 H:1.NE2, H:65.CD, H:65.CE, H:65.NZ, H:87.CG, H:87.CD, H:87.NE, H:87.CZ, H:87.NH1, H:87.NH2, H:112.CG, H:112.CD, H:112.OE1, H:112.NE2"
+solvated.pdb,,INFO,PDB_NUMBERING,超出传统 PDB 编号范围，使用拓扑和 inpcrd 定位原子

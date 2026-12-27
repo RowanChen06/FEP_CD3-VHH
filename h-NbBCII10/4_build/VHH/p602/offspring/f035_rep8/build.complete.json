@@ -1,0 +1,68 @@
+{
+  "identity": {
+    "design_id": "p602_f035_rep8",
+    "endpoint_subdir": "p602/offspring/f035_rep8",
+    "generated_sha256": "2d826e491efb2768d57f3964c3b0b782d30caf55f462e78fff126039ee507591",
+    "h_sequence_sha256": "2920eb0bbae38505c934df0e75efcf3e42ab73a87a49f7615b0b39aba164efd3",
+    "mutations": "F101Y T106Q A107S",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "VHH"
+  },
+  "inputs": {
+    "2_pdb/VHH/p602/offspring/f035_rep8/residue_map.csv": "f2fb74c04bf630f8fe2659c747b19cfc03aaa1091c110d50e305dbeadb4506fe",
+    "3_leap_pdb/VHH/p602/offspring/f035_rep8/leap.pdb": "779a8948ccc3b1d76780fb82e6555742c124513519aa05c45429599a556247ce",
+    "3_leap_pdb/VHH/p602/offspring/f035_rep8/leap_pdb.complete.json": "0bac269223e34f03102861337fc6682a65cdb0caa84581d5cbae2205e2b784a4",
+    "3_leap_pdb/review_his.py": "fa420bba19be19206304fa4052740fdd00ee69aabe3036c7c0816ba0b2c2cc9e",
+    "4_build/build.leap.in": "1acc1913b6693a81eea81766d38114feadf7ed0867d1f4fa1fd502208ede4334",
+    "4_build/fill_amber_resseq.py": "fda32487d93878c526b2719a2d722a93905de06e2226835ab8983732d4d1d988",
+    "4_build/inspect.leap.in": "a280f1c2401315eab4184bcb50559c7869210d5e5180c7108451cbf50dab657f",
+    "4_build/run_leap_build.py": "014eab6a497a262078d03766e614ba172629832adbf6be53eae54d42508a854b",
+    "amber_io.py": "84bdb8dab634f0016d886e9f0356de7a37ff527ffaefd4c7fa44510cf0629a93",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "build",
+  "large_files": {
+    "inputs": {},
+    "outputs": {
+      "solvated.pdb": [
+        1700689,
+        1798393717108856264
+      ],
+      "system.prmtop": [
+        4422029,
+        1798393716968857411
+      ]
+    }
+  },
+  "outputs": {
+    "build.leap.in": "19b9ad2f1bd1bac94332f7b92793037e97498c63c3a44f16ae62534987ec21c5",
+    "build.log": "b08b9aa4d648e761aff139446b23fed25805f37b4852c40b8bac1706afd4eb58",
+    "build_metrics.json": "25811915f62153ec11e533c8dab2743eae895cb35c9d2a58c34dc6f64b00d17c",
+    "build_provenance.json": "a36a349aadfeab45301e2621246393d2e993993cc83c9ef533a0b1518dde4a40",
+    "build_warnings.csv": "62d14ffb33b1726fd88cc8a8f053d75abb2e53faf5eb42126054d69ad22eb94a",
+    "initial_ions.csv": "a136ddc56385ce40a33b5905ccdaa09d45dd34165f087958677c49c224200c34",
+    "inspect/disulfide_map.csv": "ba13b8d912a4158e33015a5bdd5522036f3b52a986beca3b0e9b15f46af02bd3",
+    "inspect/inspect.leap.in": "2d7dd74458b3613365bb331b5d0e7d7ec0d0374ca57f7d77c36244055c382b09",
+    "inspect/inspect.log": "579706fdffd8575f51ddabf471fee05883425be5a2a13c4414bc67d6670d53dc",
+    "inspected_unit.off": "fc8f5440cefa06e08cbee163ca079349d28804e869eb2bf765e5fa2b8e94cd10",
+    "leap.log": "10a9200b354d7fa9a39bb74dc2bb750582a722c3212c66db43bf09db4995e71f",
+    "leap.pdb": "779a8948ccc3b1d76780fb82e6555742c124513519aa05c45429599a556247ce",
+    "probe/build.leap.in": "53e163990985ca061f21fe55226d04439255b810da049271c6d7177d93978afd",
+    "probe/probe.log": "363bbff23119820bf3bc836e294621a39eb64dd8a298c19f7e280b879064155d",
+    "residue_map.csv": "a201d9ada0fa7d05be07dbc1f60ef1ef702d8d81f87eff93a75cf4a97e985749",
+    "simulation_config.toml": "02a8db5832bc1ed8153923d5bcdc81f858f533574eb2ec5bcb7bbd4595599c0f",
+    "solvated.pdb": "2648e3f97374041a5176e8a125a4e6e496b6790e08b12044047ebeac08841f1e",
+    "system.inpcrd": "aa77ffdf1112c3a8cc2de2c02eaf4adf8baf5128f36b91398ff1b8373ce343d0",
+    "system.prmtop": "17362d1f73f15efe3c322f68b671f4adbecedc170b974140fc3536b6d13a1119"
+  },
+  "project_inputs": {
+    "leap_build/__init__.py": "05f14086b2b2271e3dad5bf7c97ccc1002a043356da81f99d9e85b4096ba645e",
+    "leap_build/config.py": "d41049bc57931f4b368bbd345830acc06601b1b4b3db9a0e7cc51b2d7f0d1ed2",
+    "leap_build/leap.py": "891aa4263a24ad03bd640e9d15a512dc57792fd875856ab86203c411c07db55f",
+    "leap_build/provenance.py": "ac177654c4a119d974e8ad69b53e7313e570b9157941ef9a31d37fad76fb59a3",
+    "leap_build/quality.py": "32761a3678ed38ad6aec4b3c7a3335b87b4a0993640277cf1f17ade3c449cabb",
+    "leap_build/report.py": "0765b715f8a8de6b368b0605b89894441e93f98ae7cc995b12f43de23388d243",
+    "simulation_config.toml": "02a8db5832bc1ed8153923d5bcdc81f858f533574eb2ec5bcb7bbd4595599c0f"
+  },
+  "stage": 4
+}

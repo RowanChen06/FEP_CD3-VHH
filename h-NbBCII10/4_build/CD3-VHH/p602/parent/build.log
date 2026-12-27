@@ -1,0 +1,304 @@
+-I: Adding /workspace/scratch/amber/dat/leap/prep to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/lib to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/parm to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/cmd to search path.
+-s: Ignoring all leaprc startup files.
+-f: Source build.leap.in.
+
+Welcome to LEaP!
+Sourcing: ./build.leap.in
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB done
+Log file: ./leap.log
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/parm10.dat
+Reading title:
+PARM99 + frcmod.ff99SB + frcmod.parmbsc0 + OL3 for RNA
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB
+Reading force field modification type file (frcmod)
+Reading title:
+ff14SB protein backbone and sidechain parameters
+Loading library: /workspace/scratch/amber/dat/leap/lib/amino12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminoct12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminont12.lib
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p done
+Loading library: /workspace/scratch/amber/dat/leap/lib/atomic_ions.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/solvents.lib
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+This is the additional/replacement parameter set for TIP3P water
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of monovalent ions for TIP3P water model (12-6 normal usage set)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Monovalent ion parameters for Ewald and TIP3P water from Joung & Cheatham JPCB (2008)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of divalent to tetravalent ions for TIP3P water model (12-6 normal usage set)
+Loading PDB file: ./leap.pdb
+  Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+  total atoms in file: 2382
+  Leap added 2273 missing atoms according to residue templates:
+       1 Heavy
+       2272 H / lone pairs
+Total unperturbed charge: -12.000000
+Total perturbed charge:   -12.000000
+Scaling up box by a factor of 1.153296 to meet diagonal cut criterion
+  Solute vdw bounding box:              47.348 67.419 85.566
+  Total bounding box for atom centers:  117.858 117.858 117.858
+      (box expansion for 'iso' is  74.9%)
+  Solvent unit box:                     18.774 18.774 18.774
+  Volume: 839564.890 A^3 (oct)
+  Total mass 462198.316 amu,  Density 0.914 g/cc
+  Added 23770 residues.
+12 Na+ ions required to neutralize.
+Adding 12 counter ions to "mol". 23758 solvent molecules will remain.
+0: Placed Na+ in mol at (-3.89, -28.25, 42.28).
+0: Placed Na+ in mol at (4.83, 7.81, 48.65).
+0: Placed Na+ in mol at (-14.98, 13.65, 23.58).
+0: Placed Na+ in mol at (-28.63, 3.02, 9.50).
+0: Placed Na+ in mol at (-2.07, -8.55, 26.99).
+0: Placed Na+ in mol at (-37.17, 9.86, 27.03).
+0: Placed Na+ in mol at (40.80, 8.48, -30.55).
+0: Placed Na+ in mol at (12.84, -27.31, -23.30).
+0: Placed Na+ in mol at (18.14, 50.90, -4.03).
+0: Placed Na+ in mol at (26.08, -27.07, 25.12).
+0: Placed Na+ in mol at (-26.91, 4.01, -47.30).
+0: Placed Na+ in mol at (5.01, 16.09, 48.20).
+Adding 156 counter ions to "mol". 23602 solvent molecules will remain.
+0: Placed Na+ in mol at (-24.43, -37.31, 15.53).
+Placed Cl- in mol at (17.65, 9.75, -38.83).
+0: Placed Na+ in mol at (4.00, 39.55, 3.93).
+Placed Cl- in mol at (-50.65, -35.33, 8.79).
+0: Placed Na+ in mol at (-21.57, -36.89, -12.02).
+Placed Cl- in mol at (-34.50, -24.33, -18.41).
+0: Placed Na+ in mol at (-1.35, 13.58, -10.41).
+Placed Cl- in mol at (10.89, -43.94, -19.68).
+0: Placed Na+ in mol at (6.58, 6.88, -41.50).
+Placed Cl- in mol at (20.92, 25.55, -34.96).
+0: Placed Na+ in mol at (1.51, 39.64, -16.98).
+Placed Cl- in mol at (-28.49, 13.52, 21.20).
+0: Placed Na+ in mol at (-14.27, -3.93, 37.97).
+Placed Cl- in mol at (-36.78, -27.44, 2.31).
+0: Placed Na+ in mol at (48.40, -23.37, 0.20).
+Placed Cl- in mol at (23.70, -5.15, 36.35).
+0: Placed Na+ in mol at (-16.22, 43.52, -26.18).
+Placed Cl- in mol at (-37.57, 8.88, -12.70).
+0: Placed Na+ in mol at (-17.38, 10.81, -2.02).
+Placed Cl- in mol at (18.94, 31.06, -33.66).
+0: Placed Na+ in mol at (-25.50, 12.61, 0.68).
+Placed Cl- in mol at (-9.96, 43.16, -23.95).
+0: Placed Na+ in mol at (32.57, 32.71, 6.87).
+Placed Cl- in mol at (-3.12, -33.75, -19.10).
+0: Placed Na+ in mol at (-11.69, 49.07, -32.87).
+Placed Cl- in mol at (33.44, -2.91, 12.78).
+0: Placed Na+ in mol at (-6.01, -7.52, -31.00).
+Placed Cl- in mol at (-14.38, -18.08, 35.79).
+0: Placed Na+ in mol at (-38.49, 16.47, -29.22).
+Placed Cl- in mol at (-30.16, -3.14, -32.75).
+0: Placed Na+ in mol at (-16.91, 42.99, 7.31).
+Placed Cl- in mol at (44.87, -14.01, -30.26).
+0: Placed Na+ in mol at (19.41, -15.23, -44.66).
+Placed Cl- in mol at (10.66, 17.81, -36.23).
+0: Placed Na+ in mol at (18.53, -32.14, 13.89).
+Placed Cl- in mol at (19.88, -24.74, -7.73).
+0: Placed Na+ in mol at (35.96, 8.42, -37.83).
+Placed Cl- in mol at (12.35, 54.97, -16.98).
+0: Placed Na+ in mol at (3.31, -43.51, 23.05).
+Placed Cl- in mol at (45.94, 35.82, -14.78).
+0: Placed Na+ in mol at (-32.36, 16.83, -16.24).
+Placed Cl- in mol at (-26.33, 25.19, -26.08).
+0: Placed Na+ in mol at (-41.91, 13.76, -1.28).
+Placed Cl- in mol at (-18.97, 10.17, 32.62).
+0: Placed Na+ in mol at (-6.20, -1.85, 34.02).
+Placed Cl- in mol at (1.07, -2.96, 27.42).
+0: Placed Na+ in mol at (40.24, 42.36, -14.71).
+Placed Cl- in mol at (-31.59, 20.08, -27.05).
+0: Placed Na+ in mol at (3.53, 48.79, 27.34).
+Placed Cl- in mol at (0.48, -30.24, -33.41).
+0: Placed Na+ in mol at (27.04, -16.89, -42.23).
+Placed Cl- in mol at (31.75, 33.92, 17.57).
+0: Placed Na+ in mol at (4.92, -2.18, -59.70).
+Placed Cl- in mol at (-6.18, 9.05, -8.53).
+0: Placed Na+ in mol at (-39.34, 23.52, -36.82).
+Placed Cl- in mol at (23.71, -2.22, -43.21).
+0: Placed Na+ in mol at (-25.03, 44.64, -7.53).
+Placed Cl- in mol at (-14.19, 13.99, 45.57).
+0: Placed Na+ in mol at (11.85, -3.67, 39.47).
+Placed Cl- in mol at (-38.68, 3.42, -23.30).
+0: Placed Na+ in mol at (-38.31, 16.26, -8.38).
+Placed Cl- in mol at (-2.56, 39.14, -30.55).
+0: Placed Na+ in mol at (21.99, -24.49, 25.68).
+Placed Cl- in mol at (22.75, -41.28, 40.69).
+0: Placed Na+ in mol at (2.21, 49.38, -14.54).
+Placed Cl- in mol at (-21.62, 2.05, -19.68).
+0: Placed Na+ in mol at (8.28, 8.48, 49.10).
+Placed Cl- in mol at (25.71, -24.81, 34.47).
+0: Placed Na+ in mol at (-24.80, 4.58, -32.37).
+Placed Cl- in mol at (31.98, -41.37, 28.80).
+0: Placed Na+ in mol at (24.71, 7.44, 41.24).
+Placed Cl- in mol at (3.44, 54.41, -11.28).
+0: Placed Na+ in mol at (12.14, 27.81, 21.03).
+Placed Cl- in mol at (-41.84, 14.23, 2.60).
+0: Placed Na+ in mol at (-19.10, 35.82, -41.33).
+Placed Cl- in mol at (-8.63, 28.29, -20.88).
+0: Placed Na+ in mol at (7.64, -38.10, 6.73).
+Placed Cl- in mol at (11.08, -17.52, 25.84).
+0: Placed Na+ in mol at (-9.40, -55.22, -14.55).
+Placed Cl- in mol at (-30.41, -11.94, 26.55).
+0: Placed Na+ in mol at (-33.26, 5.47, 48.04).
+Placed Cl- in mol at (20.76, -12.79, -55.04).
+0: Placed Na+ in mol at (-40.32, 31.96, 13.54).
+Placed Cl- in mol at (42.75, -20.95, -13.71).
+0: Placed Na+ in mol at (29.66, -40.88, -13.88).
+Placed Cl- in mol at (38.45, 1.22, -15.58).
+0: Placed Na+ in mol at (-13.55, 24.28, 46.27).
+Placed Cl- in mol at (-34.48, 17.26, -39.10).
+0: Placed Na+ in mol at (16.44, 21.38, -18.98).
+Placed Cl- in mol at (47.95, -31.09, 25.17).
+0: Placed Na+ in mol at (2.21, -2.37, -20.88).
+Placed Cl- in mol at (20.63, -37.49, -24.82).
+0: Placed Na+ in mol at (3.03, -23.22, 14.69).
+Placed Cl- in mol at (-7.31, 10.46, -12.48).
+0: Placed Na+ in mol at (15.14, 56.80, -2.02).
+Placed Cl- in mol at (-8.09, -12.39, -33.36).
+0: Placed Na+ in mol at (-42.35, -34.33, -13.64).
+Placed Cl- in mol at (1.07, -2.96, -52.23).
+0: Placed Na+ in mol at (-41.76, -29.75, -8.35).
+Placed Cl- in mol at (-33.57, 0.84, 41.56).
+0: Placed Na+ in mol at (-19.42, -13.67, 41.48).
+Placed Cl- in mol at (-34.33, 35.14, 33.59).
+0: Placed Na+ in mol at (-29.44, 21.18, 2.68).
+Placed Cl- in mol at (11.33, 37.94, 23.33).
+0: Placed Na+ in mol at (1.51, 39.64, 36.12).
+Placed Cl- in mol at (12.86, 32.02, -27.42).
+0: Placed Na+ in mol at (-48.93, 32.65, -20.74).
+Placed Cl- in mol at (15.48, 5.82, -32.35).
+0: Placed Na+ in mol at (15.88, -46.36, 13.47).
+Placed Cl- in mol at (28.05, -6.32, -2.18).
+0: Placed Na+ in mol at (-46.32, 34.32, -20.29).
+Placed Cl- in mol at (31.33, -4.14, -27.90).
+0: Placed Na+ in mol at (6.58, -16.11, 24.88).
+Placed Cl- in mol at (10.99, -36.83, -2.96).
+0: Placed Na+ in mol at (-9.40, 36.75, 12.00).
+Placed Cl- in mol at (41.41, -11.56, 25.67).
+0: Placed Na+ in mol at (-35.95, 11.40, -41.68).
+Placed Cl- in mol at (-11.71, -6.66, -50.33).
+0: Placed Na+ in mol at (-20.24, 9.65, -32.45).
+Placed Cl- in mol at (-42.70, -37.73, 17.76).
+0: Placed Na+ in mol at (-8.48, 4.53, -46.02).
+Placed Cl- in mol at (10.69, 0.57, -29.38).
+0: Placed Na+ in mol at (-17.52, -53.75, 8.67).
+Placed Cl- in mol at (15.88, 22.62, -26.36).
+0: Placed Na+ in mol at (-22.86, 34.18, -41.17).
+Placed Cl- in mol at (-3.67, 19.09, -33.35).
+0: Placed Na+ in mol at (-27.66, 8.80, -15.94).
+Placed Cl- in mol at (-22.42, 20.80, -31.61).
+0: Placed Na+ in mol at (35.10, -25.49, 11.77).
+Placed Cl- in mol at (-8.23, -49.33, 16.75).
+0: Placed Na+ in mol at (10.89, -20.94, 46.69).
+Placed Cl- in mol at (-4.80, 25.33, -46.77).
+0: Placed Na+ in mol at (-2.27, 23.09, 21.71).
+Placed Cl- in mol at (-27.01, 37.14, -22.70).
+0: Placed Na+ in mol at (-11.58, -55.84, 21.49).
+Placed Cl- in mol at (-49.30, 16.42, -7.31).
+0: Placed Na+ in mol at (-3.36, 29.31, 45.57).
+Placed Cl- in mol at (-16.27, -38.43, -3.88).
+0: Placed Na+ in mol at (-6.25, -38.75, 11.90).
+Placed Cl- in mol at (-1.98, -1.34, -31.69).
+0: Placed Na+ in mol at (-47.50, 3.38, 5.11).
+Placed Cl- in mol at (42.83, 35.61, -4.40).
+0: Placed Na+ in mol at (32.57, -13.28, 6.87).
+Placed Cl- in mol at (-37.76, -9.28, 7.57).
+0: Placed Na+ in mol at (-46.10, -14.93, -33.66).
+Placed Cl- in mol at (43.46, 29.36, -18.28).
+0: Placed Na+ in mol at (-43.45, -8.10, 18.11).
+Placed Cl- in mol at (28.69, 20.27, -12.60).
+0: Placed Na+ in mol at (15.73, -6.57, -20.59).
+Placed Cl- in mol at (-46.89, 27.91, 9.24).
+0: Placed Na+ in mol at (-35.67, 6.19, 27.16).
+Placed Cl- in mol at (20.81, 16.34, 42.60).
+0: Placed Na+ in mol at (-39.20, 7.56, -17.88).
+Placed Cl- in mol at (-8.63, 5.30, 45.50).
+0: Placed Na+ in mol at (3.95, -35.95, -29.32).
+Placed Cl- in mol at (-22.44, 26.25, 4.29).
+Total unperturbed charge:   0.000000
+Total perturbed charge:     0.000000
+Checking 'mol'....
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 0.984 angstroms between nonbonded atoms HG21 and HB2
+-------  .R<VAL 33>.A<HG21 12> and .R<LEU 60>.A<HB2 6>
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 1.067 angstroms between nonbonded atoms HG23 and HB3
+-------  .R<VAL 35>.A<HG23 14> and .R<LEU 58>.A<HB3 7>
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 1.353 angstroms between nonbonded atoms HG21 and HD11
+-------  .R<VAL 35>.A<HG21 12> and .R<ILE 41>.A<HD11 15>
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 1.364 angstroms between nonbonded atoms HG23 and O
+-------  .R<VAL 44>.A<HG23 14> and .R<ILE 70>.A<O 19>
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 1.445 angstroms between nonbonded atoms HG22 and HG23
+-------  .R<VAL 44>.A<HG22 13> and .R<ILE 70>.A<HG23 10>
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+Close contact of 1.411 angstroms between nonbonded atoms HG21 and HB
+-------  .R<VAL 44>.A<HG21 12> and .R<ILE 70>.A<HB 6>
+Checking parameters for unit 'mol'.
+Checking for bond parameters.
+Checking for angle parameters.
+check:  Warnings: 6
+Unit is OK.
+Checking Unit.
+Building topology.
+Building atom parameters.
+Building bond parameters.
+Building angle parameters.
+Building proper torsion parameters.
+Building improper torsion parameters.
+ total 975 improper torsions applied
+Building H-Bond parameters.
+Incorporating Non-Bonded adjustments.
+Not Marking per-residue atom chain types.
+Marking per-residue atom chain types.
+  (Residues lacking connect0/connect1 - 
+   these don't have chain types marked:
+
+	res	total affected
+
+	CSER	1
+	NASP	1
+	NGLN	1
+	NPHE	1
+	WAT	23602
+  )
+ (no restraints)
+Writing pdb file: solvated.pdb
+   printing CRYST1 record to PDB file with box info
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+ Converting N-terminal residue name to PDB format: NPHE -> PHE
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+ Converting N-terminal residue name to PDB format: NASP -> ASP
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+ Converting N-terminal residue name to PDB format: NGLN -> GLN
+
+/workspace/scratch/amber/bin/teLeap: Warning!
+ Converting C-terminal residue name to PDB format: CSER -> SER
+	Quit
+
+Exiting LEaP: Errors = 0; Warnings = 10; Notes = 0.
+
+[run_leap_build] p602 CD3-VHH REVIEW  V=839564.890 A^3  Q=-12 e  NaCl=78 pairs (0.154273 M)  WAT=23602 Na+=90 Cl-=78  net=-0.00000 e  SG-SG=5  reviews=13

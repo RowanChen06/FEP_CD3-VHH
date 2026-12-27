@@ -1,0 +1,9 @@
+source,line,severity,code,message
+inspect/inspect.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 119>.A<OXT 12>
+probe/probe.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 119>.A<OXT 12>
+build.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 119>.A<OXT 12>
+build.log,116,REVIEW,CLOSE_CONTACT,Close contact of 1.340 angstroms between nonbonded atoms HD3 and OXT .R<PRO 14>.A<HD3 4> and .R<CSER 119>.A<OXT 12>
+build.log,149,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NGLN -> GLN
+build.log,152,REVIEW,ATOM_OR_RESIDUE,Converting C-terminal residue name to PDB format: CSER -> SER
+topology,,REVIEW,PEPTIDE_LENGTH,H96–H97 C–N 1.1243 Å
+leap.pdb,,REVIEW,ZERO_OCCUPANCY,"保留原坐标 H:1.NE2, H:65.CD, H:65.CE, H:65.NZ, H:87.CG, H:87.CD, H:87.NE, H:87.CZ, H:87.NH1, H:87.NH2, H:112.CG, H:112.CD, H:112.OE1, H:112.NE2"

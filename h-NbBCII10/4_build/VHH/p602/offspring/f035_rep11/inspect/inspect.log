@@ -1,0 +1,179 @@
+-I: Adding /workspace/scratch/amber/dat/leap/prep to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/lib to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/parm to search path.
+-I: Adding /workspace/scratch/amber/dat/leap/cmd to search path.
+-s: Ignoring all leaprc startup files.
+-f: Source inspect/inspect.leap.in.
+
+Welcome to LEaP!
+Sourcing: ./inspect/inspect.leap.in
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.protein.ff14SB done
+Log file: ./leap.log
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/parm10.dat
+Reading title:
+PARM99 + frcmod.ff99SB + frcmod.parmbsc0 + OL3 for RNA
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ff14SB
+Reading force field modification type file (frcmod)
+Reading title:
+ff14SB protein backbone and sidechain parameters
+Loading library: /workspace/scratch/amber/dat/leap/lib/amino12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminoct12.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/aminont12.lib
+----- Source: /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p
+----- Source of /workspace/scratch/amber/dat/leap/cmd/leaprc.water.tip3p done
+Loading library: /workspace/scratch/amber/dat/leap/lib/atomic_ions.lib
+Loading library: /workspace/scratch/amber/dat/leap/lib/solvents.lib
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+This is the additional/replacement parameter set for TIP3P water
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions1lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of monovalent ions for TIP3P water model (12-6 normal usage set)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ionsjc_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Monovalent ion parameters for Ewald and TIP3P water from Joung & Cheatham JPCB (2008)
+Loading parameters: /workspace/scratch/amber/dat/leap/parm/frcmod.ions234lm_126_tip3p
+Reading force field modification type file (frcmod)
+Reading title:
+Li/Merz ion parameters of divalent to tetravalent ions for TIP3P water model (12-6 normal usage set)
+Loading PDB file: ./leap.pdb
+  Added missing heavy atom: .R<CSER 119>.A<OXT 12>
+  total atoms in file: 891
+  Leap added 848 missing atoms according to residue templates:
+       1 Heavy
+       847 H / lone pairs
+UNIT name: default_name
+Head atom: null
+Tail atom: null
+Contents: 
+R<NGLN 1>
+R<VAL 2>
+R<GLN 3>
+R<LEU 4>
+R<VAL 5>
+R<GLU 6>
+R<SER 7>
+R<GLY 8>
+R<GLY 9>
+R<GLY 10>
+R<LEU 11>
+R<VAL 12>
+R<GLN 13>
+R<PRO 14>
+R<GLY 15>
+R<GLY 16>
+R<SER 17>
+R<LEU 18>
+R<ARG 19>
+R<LEU 20>
+R<SER 21>
+R<CYX 22>
+R<ALA 23>
+R<ALA 24>
+R<SER 25>
+R<GLY 26>
+R<GLY 27>
+R<THR 28>
+R<PHE 29>
+R<SER 30>
+R<ASN 31>
+R<TYR 32>
+R<TRP 33>
+R<MET 34>
+R<SER 35>
+R<TRP 36>
+R<PHE 37>
+R<ARG 38>
+R<GLN 39>
+R<ALA 40>
+R<PRO 41>
+R<GLY 42>
+R<GLN 43>
+R<GLY 44>
+R<LEU 45>
+R<GLU 46>
+R<ALA 47>
+R<VAL 48>
+R<ALA 49>
+R<GLY 50>
+R<ILE 51>
+R<SER 52>
+R<GLY 53>
+R<GLY 54>
+R<GLY 55>
+R<GLY 56>
+R<THR 57>
+R<THR 58>
+R<ASN 59>
+R<TYR 60>
+R<ALA 61>
+R<ASP 62>
+R<SER 63>
+R<VAL 64>
+R<LYS 65>
+R<GLY 66>
+R<ARG 67>
+R<PHE 68>
+R<THR 69>
+R<ILE 70>
+R<SER 71>
+R<ARG 72>
+R<ASP 73>
+R<ASN 74>
+R<SER 75>
+R<LYS 76>
+R<ASN 77>
+R<THR 78>
+R<LEU 79>
+R<TYR 80>
+R<LEU 81>
+R<GLN 82>
+R<MET 83>
+R<ASN 84>
+R<SER 85>
+R<LEU 86>
+R<ARG 87>
+R<ALA 88>
+R<GLU 89>
+R<ASP 90>
+R<THR 91>
+R<ALA 92>
+R<VAL 93>
+R<TYR 94>
+R<TYR 95>
+R<CYX 96>
+R<ALA 97>
+R<ARG 98>
+R<GLY 99>
+R<TYR 100>
+R<PHE 101>
+R<SER 102>
+R<LYS 103>
+R<PRO 104>
+R<HIE 105>
+R<THR 106>
+R<ALA 107>
+R<ASP 108>
+R<TYR 109>
+R<TRP 110>
+R<GLY 111>
+R<GLN 112>
+R<GLY 113>
+R<THR 114>
+R<LEU 115>
+R<VAL 116>
+R<THR 117>
+R<VAL 118>
+R<CSER 119>
+Total unperturbed charge:   2.000000
+Total perturbed charge:     2.000000
+ Creating inspected_unit.off
+Building topology.
+Building atom parameters.
+	Quit
+
+Exiting LEaP: Errors = 0; Warnings = 0; Notes = 0.

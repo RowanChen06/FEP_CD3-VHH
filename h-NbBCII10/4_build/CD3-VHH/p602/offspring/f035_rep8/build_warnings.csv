@@ -1,0 +1,22 @@
+source,line,severity,code,message
+inspect/inspect.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+probe/probe.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+build.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 330>.A<OXT 12>
+build.log,234,REVIEW,CLOSE_CONTACT,Close contact of 1.481 angstroms between nonbonded atoms OE2 and HH11 .R<GLU 28>.A<OE2 13> and .R<ARG 63>.A<HH11 18>
+build.log,238,REVIEW,CLOSE_CONTACT,Close contact of 1.392 angstroms between nonbonded atoms HG21 and HB2 .R<VAL 33>.A<HG21 12> and .R<LEU 60>.A<HB2 6>
+build.log,242,REVIEW,CLOSE_CONTACT,Close contact of 1.115 angstroms between nonbonded atoms HG23 and HB3 .R<VAL 35>.A<HG23 14> and .R<LEU 58>.A<HB3 7>
+build.log,246,REVIEW,CLOSE_CONTACT,Close contact of 1.373 angstroms between nonbonded atoms HG21 and HD11 .R<VAL 35>.A<HG21 12> and .R<ILE 41>.A<HD11 15>
+build.log,250,REVIEW,CLOSE_CONTACT,Close contact of 1.452 angstroms between nonbonded atoms HG21 and HB .R<VAL 44>.A<HG21 12> and .R<ILE 70>.A<HB 6>
+build.log,254,REVIEW,CLOSE_CONTACT,Close contact of 1.484 angstroms between nonbonded atoms HD12 and HB3 .R<ILE 70>.A<HD12 16> and .R<PRO 119>.A<HB3 10>
+build.log,258,REVIEW,CLOSE_CONTACT,Close contact of 1.335 angstroms between nonbonded atoms HG23 and HB2 .R<VAL 129>.A<HG23 14> and .R<LEU 168>.A<HB2 6>
+build.log,262,REVIEW,CLOSE_CONTACT,Close contact of 1.163 angstroms between nonbonded atoms HD3 and OXT .R<PRO 225>.A<HD3 4> and .R<CSER 330>.A<OXT 12>
+build.log,297,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NPHE -> PHE
+build.log,300,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NASP -> ASP
+build.log,303,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NGLN -> GLN
+build.log,306,REVIEW,ATOM_OR_RESIDUE,Converting C-terminal residue name to PDB format: CSER -> SER
+topology,,REVIEW,SS_LENGTH,D37–D73 Sγ–Sγ 1.6057 Å
+topology,,REVIEW,SS_LENGTH,D93–D96 Sγ–Sγ 1.7248 Å
+topology,,REVIEW,PEPTIDE_LENGTH,E81–E82 C–N 1.1353 Å
+topology,,REVIEW,HIS_SHORT_CONTACT,D89.CE1–E38.CG2 2.7452 Å
+leap.pdb,,REVIEW,ZERO_OCCUPANCY,"保留原坐标 H:1.NE2, H:65.CD, H:65.CE, H:65.NZ, H:87.CG, H:87.CD, H:87.NE, H:87.CZ, H:87.NH1, H:87.NH2, H:112.CG, H:112.CD, H:112.OE1, H:112.NE2"
+solvated.pdb,,INFO,PDB_NUMBERING,超出传统 PDB 编号范围，使用拓扑和 inpcrd 定位原子

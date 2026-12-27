@@ -1,0 +1,22 @@
+# Template rendered by run_leap_build.py for the box probe and final build.
+
+source leaprc.protein.ff14SB
+source leaprc.water.tip3p
+
+mol = loadPdb "leap.pdb"
+
+# These commands use the residue numbers verified by the inspection run.
+bond mol.22.SG mol.95.SG
+
+charge mol
+solvateOct mol TIP3PBOX 14.0
+
+# For the final run, the driver inserts the neutralizing ions, NaCl,
+# charge and structure checks, saveAmberParm and savePdb here.
+addIonsRand mol Na+ 32 Cl- 32
+charge mol
+check mol
+saveAmberParm mol system.prmtop system.inpcrd
+savePdb mol solvated.pdb
+
+quit

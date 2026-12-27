@@ -1,0 +1,19 @@
+source,line,severity,code,message
+inspect/inspect.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 329>.A<OXT 12>
+probe/probe.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 329>.A<OXT 12>
+build.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 329>.A<OXT 12>
+build.log,225,REVIEW,CLOSE_CONTACT,Close contact of 1.213 angstroms between nonbonded atoms HG21 and HB2 .R<VAL 33>.A<HG21 12> and .R<LEU 60>.A<HB2 6>
+build.log,229,REVIEW,CLOSE_CONTACT,Close contact of 1.137 angstroms between nonbonded atoms HG23 and HB3 .R<VAL 35>.A<HG23 14> and .R<LEU 58>.A<HB3 7>
+build.log,233,REVIEW,CLOSE_CONTACT,Close contact of 1.405 angstroms between nonbonded atoms HG21 and HD11 .R<VAL 35>.A<HG21 12> and .R<ILE 41>.A<HD11 15>
+build.log,237,REVIEW,CLOSE_CONTACT,Close contact of 1.339 angstroms between nonbonded atoms HG22 and HG23 .R<VAL 44>.A<HG22 13> and .R<ILE 70>.A<HG23 10>
+build.log,241,REVIEW,CLOSE_CONTACT,Close contact of 1.339 angstroms between nonbonded atoms HG21 and HB .R<VAL 44>.A<HG21 12> and .R<ILE 70>.A<HB 6>
+build.log,245,REVIEW,CLOSE_CONTACT,Close contact of 1.038 angstroms between nonbonded atoms HD11 and HB3 .R<ILE 115>.A<HD11 15> and .R<ALA 314>.A<HB3 8>
+build.log,249,REVIEW,CLOSE_CONTACT,Close contact of 1.383 angstroms between nonbonded atoms HG23 and HB2 .R<VAL 129>.A<HG23 14> and .R<LEU 168>.A<HB2 6>
+build.log,284,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NPHE -> PHE
+build.log,287,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NASP -> ASP
+build.log,290,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NGLU -> GLU
+build.log,293,REVIEW,ATOM_OR_RESIDUE,Converting C-terminal residue name to PDB format: CSER -> SER
+topology,,REVIEW,SS_LENGTH,D37–D73 Sγ–Sγ 1.7358 Å
+topology,,REVIEW,SS_LENGTH,D93–D96 Sγ–Sγ 1.7363 Å
+topology,,REVIEW,SS_LENGTH,E119–E122 Sγ–Sγ 1.7944 Å
+solvated.pdb,,INFO,PDB_NUMBERING,超出传统 PDB 编号范围，使用拓扑和 inpcrd 定位原子

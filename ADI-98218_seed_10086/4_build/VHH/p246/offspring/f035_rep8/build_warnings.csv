@@ -1,0 +1,7 @@
+source,line,severity,code,message
+inspect/inspect.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 118>.A<OXT 12>
+probe/probe.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 118>.A<OXT 12>
+build.log,44,INFO,C_TERMINAL_OXT,Added missing heavy atom: .R<CSER 118>.A<OXT 12>
+build.log,129,REVIEW,CLOSE_CONTACT,Close contact of 1.487 angstroms between nonbonded atoms OE1 and H .R<GLU 6>.A<OE1 12> and .R<CYX 95>.A<H 2>
+build.log,162,REVIEW,ATOM_OR_RESIDUE,Converting N-terminal residue name to PDB format: NGLU -> GLU
+build.log,165,REVIEW,ATOM_OR_RESIDUE,Converting C-terminal residue name to PDB format: CSER -> SER

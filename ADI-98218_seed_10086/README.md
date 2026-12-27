@@ -2,7 +2,7 @@
 
 [项目总览](../README.md) · [设计清单](design_manifest.csv) · [比较计划](transformation_manifest.csv) · [结构来源](0_initial_CIF/structure_sources.csv)
 
-本组为 P12 / `seed_44_rep0`，父代为 [p246](0_initial_CIF/p246/parent/)，H 链共 118 个残基。36 个子代中保留 22 个，9 个与父代同序列，另有 0 个与已登记子代重复。下表列出 13 个待评估的父子比较，所有任务均为 `planned`，尚未运行模拟。
+本组为 P12 / `seed_44_rep0`，父代为 [p246](0_initial_CIF/p246/parent/)，H 链共 118 个残基。36 个子代中保留 22 个，9 个与父代同序列，另有 0 个与已登记子代重复。下表列出 13 个待评估的父子比较，所有任务均为 `planned`，尚未进行能量最小化、MD 或 FEP。
 
 ## 从父代 p246 出发
 
@@ -49,9 +49,9 @@
 
 [第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [逐结构明细](3_leap_pdb/his_details.csv) · [异常清单](3_leap_pdb/his_exceptions.csv)
 
-**第 1–3 步已完成。** [第 1 步筛选表](1_ecto_CIF/sequence_selection.csv) 选出 14 个设计。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。第 2 步有 [28 份 PDB 及编号表](2_pdb/stage2_handoff.csv)，第 3 步有 [28 份 LEaP 输入及模板记录](3_leap_pdb/stage3_handoff.csv)。
+**第 1–4 步已完成。** [第 1 步筛选表](1_ecto_CIF/sequence_selection.csv) 选出 14 个设计。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。第 2 步有 [28 份 PDB 及编号表](2_pdb/stage2_handoff.csv)，第 3 步有 [28 份 LEaP 输入及模板记录](3_leap_pdb/stage3_handoff.csv)。
 
-本批次的 [18 项二硫键决定](2_pdb/disulfide_review.csv) 和 [5 项 HIS 决定](3_leap_pdb/his_review.csv) 由助手按授权代填。二硫键保留预设连接，HIS 在 pH 7.35 下采用 HIE，见 [S105H 及 CD3 复核依据](3_leap_pdb/HIS_RESULTS.md)。第 4–9 步尚未运行。以下命令仅预览父代 p246 的输入。
+本批次的 [18 项二硫键决定](2_pdb/disulfide_review.csv) 和 [5 项 HIS 决定](3_leap_pdb/his_review.csv) 由助手按授权代填。二硫键保留预设连接，HIS 在 pH 7.35 下采用 HIE，见 [S105H 及 CD3 复核依据](3_leap_pdb/HIS_RESULTS.md)。第 4 步已完成 [28 个体系的显式溶剂建模](4_build/README.md)，可查看[逐结构核验表](4_build/stage4_handoff.csv)和[警告明细](4_build/build_warnings.csv)。尚未运行第 5 步及后续计算。以下命令仅预览父代 p246 的输入。
 
 ```bash
 python 0_initial_CIF/prepare_sources.py --design p246 --dry-run
