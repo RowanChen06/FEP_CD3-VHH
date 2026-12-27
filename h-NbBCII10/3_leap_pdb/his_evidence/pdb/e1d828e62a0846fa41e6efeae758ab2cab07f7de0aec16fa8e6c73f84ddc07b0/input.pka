@@ -1,0 +1,653 @@
+propka3.5.1                                                                                  2026-12-28
+
+-------------------------------------------------------------------------------
+--                                                                           --
+--  PROPKA: A PROTEIN PKA PREDICTOR                                          --
+--                                                                           --
+--  VERSION 1.0,  04/25/2004,  IOWA CITY                                     --
+--  BY HUI LI                                                                --
+--                                                                           --
+--  VERSION 2.0,  11/05/2007, IOWA CITY/COPENHAGEN                           --
+--  BY DELPHINE C. BAS AND DAVID M. ROGERS                                   --
+--                                                                           --
+--  VERSION 3.0,  01/06/2011, COPENHAGEN                                     --
+--  BY MATS H.M. OLSSON AND CHRESTEN R. SONDERGARD                           --
+--                                                                           --
+--  VERSION 3.1,  07/01/2011, COPENHAGEN                                     --
+--  BY CHRESTEN R. SONDERGARD AND MATS H.M. OLSSON                           --
+--                                                                           --
+--  VERSION 3.2,  06/17/2020, PLANET EARTH                                   --
+--  SEE ABOVE FOR AUTHORS                                                    --
+--                                                                           --
+-------------------------------------------------------------------------------
+
+
+-------------------------------------------------------------------------------
+References:
+
+Very Fast Empirical Prediction and Rationalization of Protein pKa Values.
+Hui Li, Andrew D. Robertson and Jan H. Jensen. PROTEINS: Structure, Function,
+and Bioinformatics. 61:704-721 (2005)
+
+Very Fast Prediction and Rationalization of pKa Values for Protein-Ligand
+Complexes.  Delphine C. Bas, David M. Rogers and Jan H. Jensen.  PROTEINS:
+Structure, Function, and Bioinformatics 73:765-783 (2008)
+
+PROPKA3: Consistent Treatment of Internal and Surface Residues in Empirical
+pKa predictions.  Mats H.M. Olsson, Chresten R. Sondergard, Michal Rostkowski,
+and Jan H. Jensen.  Journal of Chemical Theory and Computation, 7(2):525-537
+(2011)
+
+Improved Treatment of Ligands and Coupling Effects in Empirical Calculation
+and Rationalization of pKa Values.  Chresten R. Sondergaard, Mats H.M. Olsson,
+Michal Rostkowski, and Jan H. Jensen.  Journal of Chemical Theory and
+Computation, (2011)
+-------------------------------------------------------------------------------
+
+
+
+---------  -----   ------   ---------------------    --------------    --------------    --------------
+                            DESOLVATION  EFFECTS       SIDECHAIN          BACKBONE        COULOMBIC
+ RESIDUE    pKa    BURIED     REGULAR      RE        HYDROGEN BOND     HYDROGEN BOND      INTERACTION
+---------  -----   ------   ---------   ---------    --------------    --------------    --------------
+
+ASP  31 D   3.42     0 %    0.40  205   0.00    0    0.00 XXX   0 X   -0.34 ASP  31 D   -0.17 ARG  32 D
+ASP  31 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.24 LYS  62 D
+ASP  31 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.08 ARG  63 D
+ASP  31 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP  59 D
+
+ASP  54 D   3.55     0 %    0.32  166   0.00    0    0.00 XXX   0 X   -0.34 ASP  54 D   -0.05 ARG  57 D
+ASP  54 D                                            0.00 XXX   0 X   -0.18 ILE  55 D    0.00 XXX   0 X
+
+ASP  59 D   2.92    16 %    1.06  325   0.09    0   -0.90 ARG  32 D   -0.74 GLY  61 D   -0.39 ARG  32 D
+
+ASP  66 D   4.72    38 %    1.44  387   0.55    0    0.00 XXX   0 X   -0.00 ASP  66 D   -0.33 ARG  68 D
+ASP  66 D                                            0.00 XXX   0 X   -0.82 MET  92 D   -0.10 ARG  91 D
+ASP  66 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG 117 E
+ASP  66 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 GLU 124 E
+
+ASP  77 D   3.98     0 %    0.18  157   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+ASP  81 D   3.99     0 %    0.25  123   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.06 LYS  82 D
+
+ASP 100 D   3.52     0 %    0.33  103   0.00    0   -0.19 THR 103 D   -0.36 ALA 102 D    0.00 XXX   0 X
+ASP 100 D                                            0.00 XXX   0 X   -0.06 THR 103 D    0.00 XXX   0 X
+
+GLU  27 D   4.29    20 %    0.99  336   0.02    0   -0.83 ASN  36 D    0.00 XXX   0 X   -0.40 ARG  57 D
+
+GLU  28 D   3.57    37 %    1.28  386   0.03    0   -0.72 ARG  63 D    0.00 XXX   0 X   -0.06 ARG 117 E
+GLU  28 D                                           -0.56 TYR  90 D    0.00 XXX   0 X   -0.37 ARG  63 D
+GLU  28 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.54 ARG 115 E
+
+GLU  30 D   4.73     0 %    0.11  136   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.03 ARG  32 D
+GLU  30 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.15 ASP  31 D
+
+GLU  45 D   5.30    25 %    0.76  351   0.03    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU  83 D   4.61    12 %    0.59  315   0.03    0   -0.12 ARG  72 D    0.00 XXX   0 X   -0.39 ARG  72 D
+
+GLU  98 D   4.70     0 %    0.15  189   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP 100 D
+GLU  98 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 GLU 120 E
+
+HIS  89 D   3.03    87 %   -2.57  525   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.82 ARG  68 D
+HIS  89 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.08 ARG  91 D
+
+CYS  37 D  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS  73 D  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS  93 D  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS  96 D  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR  71 D  13.11    72 %    3.18  482   0.00    0   -0.07 THR  47 D    0.00 XXX   0 X    0.00 GLU  45 D
+
+TYR  79 D  10.25     0 %    0.25  257   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP  63 E
+TYR  79 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.05 LYS  23 D
+
+TYR  90 D  14.84    73 %    2.72  487   0.00    0    0.27 TYR 113 E    0.00 XXX   0 X   -0.09 ARG  63 D
+TYR  90 D                                            0.56 GLU  28 D    0.00 XXX   0 X    0.00 GLU  89 E
+TYR  90 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.28 ARG 115 E
+TYR  90 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.12 TYR  95 E
+TYR  90 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.85 TYR 113 E
+TYR  90 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.70 GLU  28 D
+
+LYS  23 D  10.99    23 %   -0.86  346   0.00    0    0.85 ASP  63 E    0.00 XXX   0 X    0.05 TYR  79 D
+LYS  23 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.45 ASP  63 E
+
+LYS  62 D  10.50     0 %   -0.14  156   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.24 ASP  31 D
+LYS  62 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.10 ARG  32 D
+
+LYS  80 D  10.44     0 %   -0.06   90   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+LYS  82 D  10.48     0 %   -0.12  171   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP  81 D
+LYS  82 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 ASP 107 E
+
+ARG  32 D  13.65     0 %   -0.33  255   0.00    0    0.90 ASP  59 D    0.00 XXX   0 X    0.03 GLU  30 D
+ARG  32 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.17 ASP  31 D
+ARG  32 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.39 ASP  59 D
+
+ARG  57 D  12.47     0 %   -0.48  261   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.40 GLU  27 D
+ARG  57 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP  54 D
+
+ARG  63 D  13.52     0 %   -0.33  272   0.00    0    0.72 GLU  28 D    0.00 XXX   0 X    0.08 ASP  31 D
+ARG  63 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.09 TYR  90 D
+ARG  63 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.08 GLU  89 E
+ARG  63 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.37 GLU  28 D
+
+ARG  68 D  11.85    52 %   -1.14  427   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.33 ASP  66 D
+ARG  68 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.26 GLU 124 E
+ARG  68 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.09 ARG  91 D
+
+ARG  72 D  12.34    25 %   -0.67  351   0.00    0    0.12 GLU  83 D    0.00 XXX   0 X    0.39 GLU  83 D
+
+ARG  91 D  12.12    37 %   -1.28  386   0.00    0    0.42 GLU 124 E    0.00 XXX   0 X    0.10 ASP  66 D
+ARG  91 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.38 GLU 124 E
+
+N+   22 D   6.89    43 %   -1.09  401   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.04 LYS  23 D
+N+   22 D                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 LYS  82 D
+N+   22 D                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 ASP  63 E
+
+ASP  63 E   3.09    15 %    0.65  322   0.00    0   -0.85 LYS  23 D    0.00 XXX   0 X   -0.04 N+   22 D
+ASP  63 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.01 HIS  61 E
+ASP  63 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.45 LYS  23 D
+
+ASP  69 E   3.94     0 %    0.17  255   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.03 ARG 101 E
+
+ASP  71 E   3.91     0 %    0.09   84   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP  72 E
+
+ASP  72 E   3.52     0 %    0.44  258   0.00    0    0.00 XXX   0 X   -0.70 ASN  74 E   -0.03 LYS  64 E
+
+ASP  78 E   5.59    55 %    1.47  435   0.18    0   -0.12 ASN  59 H   -0.04 GLU  79 E   -0.02 LYS  65 H
+ASP  78 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.45 GLU  79 E
+ASP  78 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP  80 E
+ASP  78 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.18 HIS  81 E
+
+ASP  80 E   3.82    63 %    2.35  457   0.36    0   -0.85 LYS 103 H   -0.38 ASP  80 E   -0.10 LYS  37 E
+ASP  80 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.70 HIS  81 E
+ASP  80 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.66 LYS 103 H
+
+ASP 107 E   3.89     0 %    0.30  224   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.04 LYS  82 D
+ASP 107 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.17 LYS 104 E
+
+ASP 126 E   3.91     0 %    0.11  122   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU  26 E   4.62     0 %    0.12  134   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU  27 E   4.57     0 %    0.07   99   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+GLU  56 E   4.95    57 %    1.93  442   0.01    0   -0.42 ARG 101 E   -0.39 GLY  54 H   -0.16 ARG  72 H
+GLU  56 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP  69 E
+GLU  56 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.55 ARG 101 E
+
+GLU  70 E   4.73     0 %    0.35  278   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.22 LYS  64 E
+GLU  70 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP  71 E
+GLU  70 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 ASP  72 E
+
+GLU  79 E   4.96    62 %    2.34  455   0.00    0   -0.85 SER 102 H   -0.05 PHE 101 H   -0.25 LYS 103 H
+GLU  79 E                                            0.00 XXX   0 X   -0.76 SER 102 H    0.32 ASP  80 E
+GLU  79 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.31 HIS  81 E
+GLU  79 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 GLU 105 H
+
+GLU  86 E   4.54     0 %    0.18  189   0.00    0   -0.17 ASN  74 E    0.00 XXX   0 X   -0.02 LYS  85 E
+GLU  86 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 ASP  72 E
+
+GLU  89 E   4.80    24 %    1.16  348   0.09    0   -0.18 ARG 117 E    0.00 XXX   0 X   -0.08 ARG  63 D
+GLU  89 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.36 ARG 115 E
+GLU  89 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.10 GLU  28 D
+GLU  89 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.43 ARG 117 E
+
+GLU  91 E   4.68     0 %    0.15  214   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP  72 E
+
+GLU 106 E   4.19     0 %    0.36  219   0.00    0    0.00 XXX   0 X   -0.70 GLU 106 E   -0.11 LYS 104 E
+GLU 106 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP  63 E
+GLU 106 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.12 ASP 107 E
+
+GLU 120 E   4.65     0 %    0.12  174   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.03 GLU  86 E
+
+GLU 124 E   4.08    17 %    0.60  330   0.00    0   -0.42 ARG  91 D    0.00 XXX   0 X   -0.26 ARG  68 D
+GLU 124 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 ASP 126 E
+GLU 124 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 ARG  91 D
+
+HIS  61 E   5.52    54 %   -1.69  432   0.00    0    0.00 XXX   0 X    0.78 SER  93 E   -0.04 LYS  23 D
+HIS  61 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.05 LYS  64 E
+HIS  61 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP  63 E
+
+HIS  81 E   5.88    52 %   -1.31  428   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.06 LYS  37 E
+HIS  81 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.44 LYS 103 H
+HIS  81 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.18 ASP  78 E
+HIS  81 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.31 GLU  79 E
+HIS  81 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.70 ASP  80 E
+
+CYS  49 E  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS  98 E  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS 119 E  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS 122 E  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR  36 E  13.60   100 %    3.94  584   0.00    0    0.00 XXX   0 X   -0.82 CYS  98 E    0.33 TYR  52 E
+TYR  36 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.16 TYR 111 E
+
+TYR  52 E  11.24    51 %    1.22  423   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP 107 E
+
+TYR  95 E  12.43    73 %    2.66  485   0.00    0    0.00 XXX   0 X   -0.73 ILE  26 D    0.05 GLU  27 D
+TYR  95 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP  63 E
+TYR  95 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.43 TYR 113 E
+
+TYR  96 E  13.37    83 %    3.37  515   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR  99 E  11.20    36 %    1.28  382   0.00    0   -0.14 GLN  60 E    0.00 XXX   0 X    0.00 GLU  56 E
+TYR  99 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.03 ARG 101 E
+TYR  99 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.08 GLU 106 E
+
+TYR 111 E  11.79    56 %    1.41  439   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.27 ASP  63 E
+TYR 111 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.05 GLU 106 E
+TYR 111 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 TYR  79 D
+TYR 111 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 TYR  99 E
+
+TYR 113 E  11.24    70 %    1.49  477   0.00    0   -0.27 TYR  90 D    0.00 XXX   0 X    0.33 GLU  28 D
+TYR 113 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.31 ARG 115 E
+
+LYS  37 E  10.25     0 %   -0.17  274   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.10 ASP  80 E
+LYS  37 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 GLU 105 H
+LYS  37 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.19 LYS 103 H
+
+LYS  64 E  10.61     0 %   -0.14  222   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.22 GLU  70 E
+LYS  64 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 ASP  72 E
+
+LYS  73 E  10.46     0 %   -0.04   81   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+LYS  85 E  10.37     0 %   -0.15  243   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.02 GLU  86 E
+
+LYS 104 E  10.71     0 %   -0.07   90   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.11 GLU 106 E
+LYS 104 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.17 ASP 107 E
+
+ARG 101 E  13.11    17 %   -0.42  330   0.00    0    0.42 GLU  56 E    0.00 XXX   0 X    0.03 ASP  69 E
+ARG 101 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.03 TYR  99 E
+ARG 101 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.55 GLU  56 E
+
+ARG 115 E  13.00    33 %   -0.83  374   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.28 TYR  90 D
+ARG 115 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.36 GLU  89 E
+ARG 115 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.31 TYR 113 E
+ARG 115 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.16 ARG  63 D
+ARG 115 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.54 GLU  28 D
+
+ARG 117 E  12.53    10 %   -0.40  308   0.00    0    0.18 GLU  89 E    0.00 XXX   0 X    0.06 GLU  28 D
+ARG 117 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP  66 D
+ARG 117 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.15 ARG  63 D
+ARG 117 E                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.11 ARG 115 E
+ARG 117 E                                            0.00 XXX   0 X    0.00 XXX   0 X    0.43 GLU  89 E
+
+N+   23 E   7.90     0 %   -0.10  104   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+ASP  62 H   3.32     0 %    0.16  166   0.00    0   -0.33 LYS  65 H    0.00 XXX   0 X   -0.31 LYS  65 H
+
+ASP  73 H   2.62     0 %    0.49  212   0.00    0   -0.85 SER  75 H   -0.30 SER  75 H   -0.02 ARG  19 H
+ASP  73 H                                            0.00 XXX   0 X   -0.25 LYS  76 H   -0.25 LYS  76 H
+
+ASP  90 H   2.70    44 %    1.71  405   0.33    0   -0.48 ARG  38 H   -0.76 ARG  87 H   -0.20 ARG  87 H
+ASP  90 H                                           -0.72 ARG  67 H    0.00 XXX   0 X   -0.47 ARG  38 H
+ASP  90 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.50 ARG  67 H
+
+ASP 108 H   3.62    41 %    1.65  395   0.28    0   -1.09 ARG  98 H   -0.28 ASP 108 H   -0.06 N+    1 H
+ASP 108 H                                            0.00 XXX   0 X   -0.12 TYR 109 H   -0.57 ARG  98 H
+
+GLU   6 H   4.97    48 %    2.18  415   0.55    0    0.00 XXX   0 X   -0.58 GLU   6 H    0.00 XXX   0 X
+GLU   6 H                                            0.00 XXX   0 X   -0.82 CYS  96 H    0.00 XXX   0 X
+GLU   6 H                                            0.00 XXX   0 X   -0.13 GLN 112 H    0.00 XXX   0 X
+GLU   6 H                                            0.00 XXX   0 X   -0.73 GLY 113 H    0.00 XXX   0 X
+
+GLU  46 H   4.18    31 %    0.79  369   0.12    0   -0.69 ARG  38 H    0.00 XXX   0 X   -0.00 ARG  67 H
+GLU  46 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.07 ASP  90 H
+GLU  46 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.62 ARG  38 H
+
+GLU  89 H   4.34     0 %    0.21  223   0.00    0   -0.15 ARG  87 H    0.00 XXX   0 X   -0.04 ARG  38 H
+GLU  89 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.08 ARG  67 H
+GLU  89 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.24 ARG  87 H
+GLU  89 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 ASP  90 H
+
+GLU 105 H   4.05     0 %    0.40  259   0.00    0    0.00 XXX   0 X   -0.75 GLU 105 H   -0.01 LYS  37 E
+GLU 105 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.09 LYS 103 H
+GLU 105 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP  80 E
+
+CYS  22 H  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+CYS  96 H  99.99     0 %    0.00    0   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.00 XXX   0 X
+
+TYR  32 H   9.85    22 %    0.49  343   0.00    0   -0.40 THR  28 H    0.00 XXX   0 X   -0.38 ARG  98 H
+TYR  32 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 ASP 108 H
+
+TYR  60 H  10.50    45 %    1.67  408   0.00    0   -0.37 THR  58 H   -0.80 ILE  70 H    0.00 XXX   0 X
+
+TYR  80 H  10.06     0 %    0.41  265   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.26 ARG  19 H
+TYR  80 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.21 ASP  73 H
+TYR  80 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.31 LYS  76 H
+
+TYR  94 H  11.96    78 %    3.06  501   0.00    0   -0.77 ARG  38 H    0.00 XXX   0 X   -0.88 ARG  38 H
+TYR  94 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.14 GLU  46 H
+TYR  94 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.10 ARG  67 H
+TYR  94 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.51 ASP  90 H
+
+TYR  95 H  10.50     5 %    0.41  295   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.09 GLU   6 H
+
+TYR 100 H  13.98    79 %    3.20  503   0.00    0    0.00 XXX   0 X   -0.08 GLY  54 E    0.02 GLU  56 E
+TYR 100 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.01 ASP  78 E
+TYR 100 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 GLU  79 E
+TYR 100 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.64 ASP  80 E
+
+TYR 109 H  10.42     0 %    0.41  218   0.00    0    0.00 XXX   0 X   -0.07 VAL   2 H   -0.20 ARG  98 H
+TYR 109 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.23 ASP 108 H
+TYR 109 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.04 TYR  32 H
+
+LYS  65 H  10.92     0 %   -0.24  217   0.00    0    0.33 ASP  62 H    0.00 XXX   0 X    0.02 ASP  78 E
+LYS  65 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.31 ASP  62 H
+
+LYS  76 H  10.85     0 %   -0.14  150   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.07 ARG  19 H
+LYS  76 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.25 ASP  73 H
+LYS  76 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.31 TYR  80 H
+
+LYS 103 H  10.96    40 %   -1.40  394   0.00    0    0.85 ASP  80 E    0.00 XXX   0 X    0.25 GLU  79 E
+LYS 103 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.09 GLU 105 H
+LYS 103 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.66 ASP  80 E
+
+ARG  19 H  12.42     0 %   -0.36  258   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.02 ASP  73 H
+ARG  19 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.26 TYR  80 H
+
+ARG  38 H  14.73    62 %   -1.72  454   0.00    0    0.77 TYR  94 H    0.00 XXX   0 X    0.04 GLU  89 H
+ARG  38 H                                            0.69 GLU  46 H    0.00 XXX   0 X    0.88 TYR  94 H
+ARG  38 H                                            0.48 ASP  90 H    0.00 XXX   0 X    0.62 GLU  46 H
+ARG  38 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.47 ASP  90 H
+
+ARG  67 H  12.84    16 %   -0.92  327   0.00    0    0.72 ASP  90 H    0.00 XXX   0 X    0.00 GLU  46 H
+ARG  67 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.08 GLU  89 H
+ARG  67 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.10 TYR  94 H
+ARG  67 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.15 ARG  38 H
+ARG  67 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.50 ASP  90 H
+
+ARG  72 H  10.01    74 %   -2.63  489   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X    0.16 GLU  56 E
+ARG  72 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG 101 E
+
+ARG  87 H  12.37     0 %   -0.31  235   0.00    0    0.15 GLU  89 H    0.00 XXX   0 X    0.24 GLU  89 H
+ARG  87 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 ASP  90 H
+ARG  87 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.02 ARG  38 H
+ARG  87 H                                            0.00 XXX   0 X    0.00 XXX   0 X   -0.38 ARG  67 H
+
+ARG  98 H  13.16    40 %   -1.58  393   0.00    0    1.09 ASP 108 H    0.00 XXX   0 X    0.38 TYR  32 H
+ARG  98 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.20 TYR 109 H
+ARG  98 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.57 ASP 108 H
+
+N+    1 H   7.53     0 %   -0.47  171   0.00    0    0.00 XXX   0 X    0.00 XXX   0 X   -0.06 ARG  98 H
+N+    1 H                                            0.00 XXX   0 X    0.00 XXX   0 X    0.06 ASP 108 H
+
+--------------------------------------------------------------------------------------------------------
+SUMMARY OF THIS PREDICTION
+       Group      pKa  model-pKa   ligand atom-type
+   ASP  31 D     3.42       3.80                      
+   ASP  54 D     3.55       3.80                      
+   ASP  59 D     2.92       3.80                      
+   ASP  66 D     4.72       3.80                      
+   ASP  77 D     3.98       3.80                      
+   ASP  81 D     3.99       3.80                      
+   ASP 100 D     3.52       3.80                      
+   ASP  63 E     3.09       3.80                      
+   ASP  69 E     3.94       3.80                      
+   ASP  71 E     3.91       3.80                      
+   ASP  72 E     3.52       3.80                      
+   ASP  78 E     5.59       3.80                      
+   ASP  80 E     3.82       3.80                      
+   ASP 107 E     3.89       3.80                      
+   ASP 126 E     3.91       3.80                      
+   ASP  62 H     3.32       3.80                      
+   ASP  73 H     2.62       3.80                      
+   ASP  90 H     2.70       3.80                      
+   ASP 108 H     3.62       3.80                      
+   GLU  27 D     4.29       4.50                      
+   GLU  28 D     3.57       4.50                      
+   GLU  30 D     4.73       4.50                      
+   GLU  45 D     5.30       4.50                      
+   GLU  83 D     4.61       4.50                      
+   GLU  98 D     4.70       4.50                      
+   GLU  26 E     4.62       4.50                      
+   GLU  27 E     4.57       4.50                      
+   GLU  56 E     4.95       4.50                      
+   GLU  70 E     4.73       4.50                      
+   GLU  79 E     4.96       4.50                      
+   GLU  86 E     4.54       4.50                      
+   GLU  89 E     4.80       4.50                      
+   GLU  91 E     4.68       4.50                      
+   GLU 106 E     4.19       4.50                      
+   GLU 120 E     4.65       4.50                      
+   GLU 124 E     4.08       4.50                      
+   GLU   6 H     4.97       4.50                      
+   GLU  46 H     4.18       4.50                      
+   GLU  89 H     4.34       4.50                      
+   GLU 105 H     4.05       4.50                      
+   HIS  89 D     3.03       6.50                      
+   HIS  61 E     5.52       6.50                      
+   HIS  81 E     5.88       6.50                      
+   CYS  37 D    99.99       9.00                      
+   CYS  73 D    99.99       9.00                      
+   CYS  93 D    99.99       9.00                      
+   CYS  96 D    99.99       9.00                      
+   CYS  49 E    99.99       9.00                      
+   CYS  98 E    99.99       9.00                      
+   CYS 119 E    99.99       9.00                      
+   CYS 122 E    99.99       9.00                      
+   CYS  22 H    99.99       9.00                      
+   CYS  96 H    99.99       9.00                      
+   TYR  71 D    13.11      10.00                      
+   TYR  79 D    10.25      10.00                      
+   TYR  90 D    14.84      10.00                      
+   TYR  36 E    13.60      10.00                      
+   TYR  52 E    11.24      10.00                      
+   TYR  95 E    12.43      10.00                      
+   TYR  96 E    13.37      10.00                      
+   TYR  99 E    11.20      10.00                      
+   TYR 111 E    11.79      10.00                      
+   TYR 113 E    11.24      10.00                      
+   TYR  32 H     9.85      10.00                      
+   TYR  60 H    10.50      10.00                      
+   TYR  80 H    10.06      10.00                      
+   TYR  94 H    11.96      10.00                      
+   TYR  95 H    10.50      10.00                      
+   TYR 100 H    13.98      10.00                      
+   TYR 109 H    10.42      10.00                      
+   LYS  23 D    10.99      10.50                      
+   LYS  62 D    10.50      10.50                      
+   LYS  80 D    10.44      10.50                      
+   LYS  82 D    10.48      10.50                      
+   LYS  37 E    10.25      10.50                      
+   LYS  64 E    10.61      10.50                      
+   LYS  73 E    10.46      10.50                      
+   LYS  85 E    10.37      10.50                      
+   LYS 104 E    10.71      10.50                      
+   LYS  65 H    10.92      10.50                      
+   LYS  76 H    10.85      10.50                      
+   LYS 103 H    10.96      10.50                      
+   ARG  32 D    13.65      12.50                      
+   ARG  57 D    12.47      12.50                      
+   ARG  63 D    13.52      12.50                      
+   ARG  68 D    11.85      12.50                      
+   ARG  72 D    12.34      12.50                      
+   ARG  91 D    12.12      12.50                      
+   ARG 101 E    13.11      12.50                      
+   ARG 115 E    13.00      12.50                      
+   ARG 117 E    12.53      12.50                      
+   ARG  19 H    12.42      12.50                      
+   ARG  38 H    14.73      12.50                      
+   ARG  67 H    12.84      12.50                      
+   ARG  72 H    10.01      12.50                      
+   ARG  87 H    12.37      12.50                      
+   ARG  98 H    13.16      12.50                      
+   N+   22 D     6.89       8.00                      
+   N+   23 E     7.90       8.00                      
+   N+    1 H     7.53       8.00                      
+--------------------------------------------------------------------------------------------------------
+--------------------------------------------------------------------------------------------------------
+Free energy of   folding (kcal/mol) as a function of pH (using neutral reference)
+  0.00     24.13
+  1.00     24.09
+  2.00     23.73
+  3.00     21.59
+  4.00     17.88
+  5.00     17.63
+  6.00     17.30
+  7.00     15.60
+  8.00     14.26
+  9.00     14.28
+ 10.00     18.54
+ 11.00     29.79
+ 12.00     40.50
+ 13.00     49.72
+ 14.00     56.81
+
+The pH of optimum stability is  8.5 for which the free energy is   14.0 kcal/mol at 298K
+Could not determine pH values where the free energy is within 80 % of minimum
+Could not determine the pH-range where the free energy is negative
+
+Protein charge of folded and unfolded state as a function of pH
+    pH  unfolded  folded
+  0.00     33.00   32.99
+  0.10     33.00   32.99
+  0.20     32.99   32.98
+  0.30     32.99   32.98
+  0.40     32.99   32.97
+  0.50     32.99   32.96
+  0.60     32.98   32.96
+  0.70     32.98   32.94
+  0.80     32.98   32.93
+  0.90     32.97   32.91
+  1.00     32.96   32.89
+  1.10     32.95   32.86
+  1.20     32.94   32.82
+  1.30     32.92   32.78
+  1.40     32.90   32.73
+  1.50     32.88   32.66
+  1.60     32.85   32.57
+  1.70     32.81   32.47
+  1.80     32.76   32.34
+  1.90     32.70   32.18
+  2.00     32.62   31.99
+  2.10     32.53   31.76
+  2.20     32.41   31.48
+  2.30     32.26   31.15
+  2.40     32.07   30.77
+  2.50     31.84   30.32
+  2.60     31.55   29.80
+  2.70     31.20   29.21
+  2.80     30.77   28.53
+  2.90     30.25   27.78
+  3.00     29.62   26.94
+  3.10     28.87   26.01
+  3.20     27.98   24.99
+  3.30     26.95   23.88
+  3.40     25.76   22.68
+  3.50     24.41   21.39
+  3.60     22.91   20.03
+  3.70     21.27   18.59
+  3.80     19.50   17.09
+  3.90     17.63   15.54
+  4.00     15.68   13.94
+  4.10     13.69   12.32
+  4.20     11.67   10.68
+  4.30      9.66    9.05
+  4.40      7.69    7.43
+  4.50      5.80    5.83
+  4.60      3.99    4.28
+  4.70      2.31    2.78
+  4.80      0.77    1.35
+  4.90     -0.62   -0.01
+  5.00     -1.86   -1.28
+  5.10     -2.95   -2.46
+  5.20     -3.89   -3.54
+  5.30     -4.70   -4.53
+  5.40     -5.39   -5.42
+  5.50     -5.98   -6.22
+  5.60     -6.49   -6.94
+  5.70     -6.93   -7.58
+  5.80     -7.32   -8.15
+  5.90     -7.67   -8.65
+  6.00     -7.98   -9.10
+  6.10     -8.28   -9.48
+  6.20     -8.56   -9.83
+  6.30     -8.83  -10.13
+  6.40     -9.10  -10.41
+  6.50     -9.35  -10.65
+  6.60     -9.60  -10.88
+  6.70     -9.84  -11.09
+  6.80    -10.06  -11.28
+  6.90    -10.28  -11.47
+  7.00    -10.49  -11.65
+  7.10    -10.70  -11.83
+  7.20    -10.89  -12.01
+  7.30    -11.09  -12.18
+  7.40    -11.29  -12.35
+  7.50    -11.49  -12.51
+  7.60    -11.70  -12.68
+  7.70    -11.91  -12.84
+  7.80    -12.14  -12.99
+  7.90    -12.37  -13.14
+  8.00    -12.61  -13.29
+  8.10    -12.85  -13.43
+  8.20    -13.10  -13.56
+  8.30    -13.36  -13.68
+  8.40    -13.62  -13.81
+  8.50    -13.89  -13.93
+  8.60    -14.17  -14.05
+  8.70    -14.48  -14.18
+  8.80    -14.82  -14.33
+  8.90    -15.20  -14.49
+  9.00    -15.64  -14.67
+  9.10    -16.14  -14.88
+  9.20    -16.72  -15.13
+  9.30    -17.40  -15.42
+  9.40    -18.19  -15.77
+  9.50    -19.09  -16.18
+  9.60    -20.13  -16.65
+  9.70    -21.28  -17.20
+  9.80    -22.55  -17.84
+  9.90    -23.93  -18.55
+ 10.00    -25.40  -19.35
+ 10.10    -26.93  -20.23
+ 10.20    -28.48  -21.19
+ 10.30    -30.05  -22.21
+ 10.40    -31.58  -23.28
+ 10.50    -33.05  -24.39
+ 10.60    -34.45  -25.52
+ 10.70    -35.76  -26.66
+ 10.80    -36.96  -27.80
+ 10.90    -38.05  -28.91
+ 11.00    -39.03  -30.00
+ 11.10    -39.91  -31.06
+ 11.20    -40.71  -32.07
+ 11.30    -41.44  -33.05
+ 11.40    -42.11  -34.00
+ 11.50    -42.75  -34.91
+ 11.60    -43.38  -35.80
+ 11.70    -44.01  -36.67
+ 11.80    -44.66  -37.53
+ 11.90    -45.34  -38.38
+ 12.00    -46.07  -39.23
+ 12.10    -46.84  -40.08
+ 12.20    -47.67  -40.94
+ 12.30    -48.53  -41.80
+ 12.40    -49.42  -42.67
+ 12.50    -50.33  -43.53
+ 12.60    -51.22  -44.39
+ 12.70    -52.09  -45.23
+ 12.80    -52.91  -46.07
+ 12.90    -53.66  -46.90
+ 13.00    -54.34  -47.70
+ 13.10    -54.95  -48.49
+ 13.20    -55.47  -49.24
+ 13.30    -55.92  -49.98
+ 13.40    -56.30  -50.67
+ 13.50    -56.62  -51.34
+ 13.60    -56.88  -51.96
+ 13.70    -57.10  -52.54
+ 13.80    -57.28  -53.09
+ 13.90    -57.42  -53.59
+ 14.00    -57.53  -54.04
+The pI is  4.90 (folded) and  4.85 (unfolded)

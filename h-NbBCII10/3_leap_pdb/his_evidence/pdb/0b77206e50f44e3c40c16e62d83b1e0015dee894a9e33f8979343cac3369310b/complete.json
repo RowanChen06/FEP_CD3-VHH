@@ -1,0 +1,54 @@
+{
+  "commands": [
+    [
+      "/workspace/.venv/bin/propka3",
+      "--pH",
+      "7.35",
+      "input.pdb"
+    ],
+    [
+      "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+      "-BUILD",
+      "-DB",
+      "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+      "input.pdb"
+    ]
+  ],
+  "metadata": {
+    "identity": [
+      "p602_f035_rep8",
+      "CD3-VHH"
+    ],
+    "input_sha256": "f60aebcc745f3c9fa19d2db04fc1a785ed431c08221f812ce46800ef8ade40b1",
+    "parser": "6316cfa80f5111cc4f00bd93ba98bef5424db560bc942ed607aed21bec59f12c",
+    "ph": 7.35,
+    "runner": "b4a0e20974714b53dff38abed9da6fdb1f3fcc15c754b1c37b5a3f5843830ac5",
+    "tools": {
+      "files": {
+        "dictionary": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+          "sha256": "0da5ec87a909bb0eb8df480c42ce74bef92e710ff939764f960a62b0d9b38ab9"
+        },
+        "propka": {
+          "path": "/workspace/.venv/bin/propka3",
+          "sha256": "9bfa2d8ae4f92f7f1d856a314e17695d3f4219261c0a5d2deb557f9c4aca9107"
+        },
+        "reduce": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+          "sha256": "150dc659bb1b9222bdaaa8b1e612de26e8e0131033b6a65bf9b2b0cead3087eb"
+        }
+      },
+      "tag": "PROPKA 3.5.1, Reduce 4.17 (6749e64)",
+      "timeout": 600
+    }
+  },
+  "outputs": {
+    "analysis.json": "1725e81d18b49f1bc0fac0f18fdf849afb3d82578695404c06af1ddefcd40aec",
+    "input.pdb": "f60aebcc745f3c9fa19d2db04fc1a785ed431c08221f812ce46800ef8ade40b1",
+    "input.pka": "2fb89ae20eafb3aafb040a2841874f34be4891ff11decfb03dbad481d52576b3",
+    "propka.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "propka.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reduce.err": "52651f7f644cb894a87e19cab40c0bedb7c0e09f3e3a9951ba1997000e6032c8",
+    "reduce.pdb": "385cec71bc9d246c7fe4e064708cb0da71731c3dbe42334a8ba4c3c8030307da"
+  }
+}

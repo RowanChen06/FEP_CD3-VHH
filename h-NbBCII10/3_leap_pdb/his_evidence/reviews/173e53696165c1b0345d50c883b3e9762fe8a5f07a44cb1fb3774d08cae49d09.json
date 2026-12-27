@@ -1,0 +1,164 @@
+{
+  "ph": 7.35,
+  "rows": [
+    {
+      "ND1_contacts": "",
+      "NE2_contacts": "D:ARG68.NE 3.32A",
+      "chain": "D",
+      "confirmed": "",
+      "delta_pka_bound_free": "",
+      "evidence_id": "851685824ed98e3d57380d91480fe8535d8eeb41ac6495fe68da9d13c03ceb81",
+      "flags": "REDUCE_RING_MOVED",
+      "hip_fraction": "0.00005",
+      "manual_state": "",
+      "note": "",
+      "pH": "7.35",
+      "partner_pka": "",
+      "partner_suggestion": "",
+      "partner_system": "",
+      "pdb_resseq": "89",
+      "pdb_sha256": "179569b945914fd32551f60c3d1cea5947e4508c781bdad54f1a81fe24c76c24",
+      "pka": "3.03",
+      "reduce_state": "HIE",
+      "review_id": "",
+      "sample": "p602_f035_rep11",
+      "site_label": "",
+      "suggested_state": "",
+      "system": "CD3-VHH"
+    },
+    {
+      "ND1_contacts": "",
+      "NE2_contacts": "E:SER93.O 3.04A donor? 170deg | E:ASN62.ND2 3.30A | E:GLN92.O 3.46A",
+      "chain": "E",
+      "confirmed": "",
+      "delta_pka_bound_free": "",
+      "evidence_id": "851685824ed98e3d57380d91480fe8535d8eeb41ac6495fe68da9d13c03ceb81",
+      "flags": "",
+      "hip_fraction": "0.01331",
+      "manual_state": "",
+      "note": "",
+      "pH": "7.35",
+      "partner_pka": "",
+      "partner_suggestion": "",
+      "partner_system": "",
+      "pdb_resseq": "61",
+      "pdb_sha256": "179569b945914fd32551f60c3d1cea5947e4508c781bdad54f1a81fe24c76c24",
+      "pka": "5.48",
+      "reduce_state": "HIE",
+      "review_id": "",
+      "sample": "p602_f035_rep11",
+      "site_label": "",
+      "suggested_state": "HIE",
+      "system": "CD3-VHH"
+    },
+    {
+      "ND1_contacts": "E:THR48.OG1 2.92A acceptor? 173deg",
+      "NE2_contacts": "E:ASP80.OD2 3.08A",
+      "chain": "E",
+      "confirmed": "",
+      "delta_pka_bound_free": "",
+      "evidence_id": "851685824ed98e3d57380d91480fe8535d8eeb41ac6495fe68da9d13c03ceb81",
+      "flags": "",
+      "hip_fraction": "0.02396",
+      "manual_state": "",
+      "note": "",
+      "pH": "7.35",
+      "partner_pka": "",
+      "partner_suggestion": "",
+      "partner_system": "",
+      "pdb_resseq": "81",
+      "pdb_sha256": "179569b945914fd32551f60c3d1cea5947e4508c781bdad54f1a81fe24c76c24",
+      "pka": "5.74",
+      "reduce_state": "HIE",
+      "review_id": "",
+      "sample": "p602_f035_rep11",
+      "site_label": "",
+      "suggested_state": "HIE",
+      "system": "CD3-VHH"
+    },
+    {
+      "ND1_contacts": "",
+      "NE2_contacts": "",
+      "chain": "H",
+      "confirmed": "",
+      "delta_pka_bound_free": "-0.05",
+      "evidence_id": "851685824ed98e3d57380d91480fe8535d8eeb41ac6495fe68da9d13c03ceb81",
+      "flags": "",
+      "hip_fraction": "0.05209",
+      "manual_state": "",
+      "note": "",
+      "pH": "7.35",
+      "partner_pka": "6.14",
+      "partner_suggestion": "HIE",
+      "partner_system": "VHH",
+      "pdb_resseq": "105",
+      "pdb_sha256": "179569b945914fd32551f60c3d1cea5947e4508c781bdad54f1a81fe24c76c24",
+      "pka": "6.09",
+      "reduce_state": "HIE",
+      "review_id": "",
+      "sample": "p602_f035_rep11",
+      "site_label": "E105H",
+      "suggested_state": "HIE",
+      "system": "CD3-VHH"
+    },
+    {
+      "ND1_contacts": "",
+      "NE2_contacts": "",
+      "chain": "H",
+      "confirmed": "",
+      "delta_pka_bound_free": "-0.05",
+      "evidence_id": "ab50799435366aff46c3666c9dcff74db24167a6a3e0565b1df17505336b07c7",
+      "flags": "",
+      "hip_fraction": "0.05808",
+      "manual_state": "",
+      "note": "",
+      "pH": "7.35",
+      "partner_pka": "6.09",
+      "partner_suggestion": "HIE",
+      "partner_system": "CD3-VHH",
+      "pdb_resseq": "105",
+      "pdb_sha256": "c2182917b55d85f069601940df59db1e92ef4d851e1b2d52098c7bd395d2386e",
+      "pka": "6.14",
+      "reduce_state": "HIE",
+      "review_id": "",
+      "sample": "p602_f035_rep11",
+      "site_label": "E105H",
+      "suggested_state": "HIE",
+      "system": "VHH"
+    }
+  ],
+  "sources": [
+    {
+      "chains": [
+        "H"
+      ],
+      "labels": [
+        [
+          "H",
+          105,
+          "E105H"
+        ]
+      ],
+      "role": "bound",
+      "sample": "p602_f035_rep11",
+      "sha256": "179569b945914fd32551f60c3d1cea5947e4508c781bdad54f1a81fe24c76c24",
+      "system": "CD3-VHH"
+    },
+    {
+      "chains": [
+        "H"
+      ],
+      "labels": [
+        [
+          "H",
+          105,
+          "E105H"
+        ]
+      ],
+      "role": "free",
+      "sample": "p602_f035_rep11",
+      "sha256": "c2182917b55d85f069601940df59db1e92ef4d851e1b2d52098c7bd395d2386e",
+      "system": "VHH"
+    }
+  ]
+}

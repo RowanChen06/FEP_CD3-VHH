@@ -1,0 +1,54 @@
+{
+  "commands": [
+    [
+      "/workspace/.venv/bin/propka3",
+      "--pH",
+      "7.35",
+      "input.pdb"
+    ],
+    [
+      "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+      "-BUILD",
+      "-DB",
+      "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+      "input.pdb"
+    ]
+  ],
+  "metadata": {
+    "identity": [
+      "p602_f025_rep8",
+      "CD3-VHH"
+    ],
+    "input_sha256": "d4ff78c87464a3807effb812bff575bd040296e876121a76db4ccb856f591ea6",
+    "parser": "6316cfa80f5111cc4f00bd93ba98bef5424db560bc942ed607aed21bec59f12c",
+    "ph": 7.35,
+    "runner": "b4a0e20974714b53dff38abed9da6fdb1f3fcc15c754b1c37b5a3f5843830ac5",
+    "tools": {
+      "files": {
+        "dictionary": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_wwPDB_het_dict.txt",
+          "sha256": "0da5ec87a909bb0eb8df480c42ce74bef92e710ff939764f960a62b0d9b38ab9"
+        },
+        "propka": {
+          "path": "/workspace/.venv/bin/propka3",
+          "sha256": "9bfa2d8ae4f92f7f1d856a314e17695d3f4219261c0a5d2deb557f9c4aca9107"
+        },
+        "reduce": {
+          "path": "/workspace/scratch/adi-his3/reduce-source/reduce_src/reduce",
+          "sha256": "150dc659bb1b9222bdaaa8b1e612de26e8e0131033b6a65bf9b2b0cead3087eb"
+        }
+      },
+      "tag": "PROPKA 3.5.1, Reduce 4.17 (6749e64)",
+      "timeout": 600
+    }
+  },
+  "outputs": {
+    "analysis.json": "a153ee00bdebdb9a617d95249183a083772512572478fc9e0958371d17b2af09",
+    "input.pdb": "d4ff78c87464a3807effb812bff575bd040296e876121a76db4ccb856f591ea6",
+    "input.pka": "0a30fa87d3196a63422fc1bb5e881b3329abf345fd363ceb1dd0e072e42dcbb3",
+    "propka.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "propka.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reduce.err": "7e6630f50fb1761298bc04c41ac4de505477197e145be21ac8cc01e2eb0fb604",
+    "reduce.pdb": "750047649b9c304eaedf4979393e735597af20a193739a315758661c1c3a2c3a"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "sample": "p602_f035_rep11",
+  "system": "VHH",
+  "ph": 7.35,
+  "review_id": "173e53696165c1b0345d50c883b3e9762fe8a5f07a44cb1fb3774d08cae49d09",
+  "decision_ids": [
+    "ab73075f1566bb55cc5a3f88c3a267143557b26e8130b28426e0bf1dd26408f8"
+  ],
+  "pdb_sha256": "c2182917b55d85f069601940df59db1e92ef4d851e1b2d52098c7bd395d2386e",
+  "states": [
+    {
+      "chain": "H",
+      "pdb_resseq": 105,
+      "state": "HIE"
+    }
+  ]
+}

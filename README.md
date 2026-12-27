@@ -7,9 +7,16 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 36 | 22 | 9 | 0 | [13](ADI-98218_seed_10086/transformation_manifest.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 36 | 33 | 22 | 2 | [9](h-NbBCII10/transformation_manifest.csv) |
 
-**当前待办**　先查看 ADI [二硫键确认表](ADI-98218_seed_10086/2_pdb/disulfide_review.csv) 和 [29 条距离提醒](ADI-98218_seed_10086/2_pdb/disulfide_exceptions.csv)。4 个 CD3 配对和 14 个 VHH 设计共 18 项待确认。完整测量见 [84 条逐结构明细](ADI-98218_seed_10086/2_pdb/disulfide_details.csv)。
+## 第 1–3 步已完成
 
-**当前进度**　第 0–9 步脚本已就绪。第 0 步保存原始结构，第 1 步保存复合物和游离态 CIF，[ADI 第 2 步](ADI-98218_seed_10086/2_pdb/) 的 28 份 PDB 及编号表已生成并校验。ADI 第 3 步的 [HIS 建议表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv) 已生成，正等待人工确认，见 [S105H 复核结果](ADI-98218_seed_10086/3_leap_pdb/HIS_RESULTS.md)。尚未生成 LEaP PDB。ADI 第 4–9 步及 h-NbBCII10 第 2–9 步尚未执行。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
+24 个设计各有复合物和游离态。48 份第 1 步 CIF、48 份第 2 步 PDB 和 48 份第 3 步 LEaP 输入 PDB 均通过文件校验。第 3 步保留了第 2 步全部重原子坐标。尚未执行第 4 步建模、能量最小化、MD 或 FEP，当前结果不能用于亲和力排序。
+
+| Framework | 第 2 步 | 二硫键确认 | HIS 确认，pH 7.35 | 第 3 步输出 |
+|---|---|---|---|---|
+| ADI-98218_seed_10086 | [28 份 PDB](ADI-98218_seed_10086/2_pdb/stage2_handoff.csv) | [18 项](ADI-98218_seed_10086/2_pdb/disulfide_review.csv) · [29 条提醒](ADI-98218_seed_10086/2_pdb/disulfide_exceptions.csv) | [5 项](ADI-98218_seed_10086/3_leap_pdb/his_review.csv) · [S105H](ADI-98218_seed_10086/3_leap_pdb/HIS_RESULTS.md) | [28 份 LEaP PDB 索引](ADI-98218_seed_10086/3_leap_pdb/stage3_handoff.csv) |
+| h-NbBCII10 | [20 份 PDB](h-NbBCII10/2_pdb/stage2_handoff.csv) | [14 项](h-NbBCII10/2_pdb/disulfide_review.csv) · [20 条提醒](h-NbBCII10/2_pdb/disulfide_exceptions.csv) | [5 项](h-NbBCII10/3_leap_pdb/his_review.csv) · [E105H](h-NbBCII10/3_leap_pdb/HIS_RESULTS.md) | [20 份 LEaP PDB 索引](h-NbBCII10/3_leap_pdb/stage3_handoff.csv) |
+
+本轮由助手按授权代填四张主表的 G–I 列。`YES` 表示本批次采用这套建模选择，理由见各行备注。二硫键沿用预设配对。两个框架共评估 76 条 HIS 记录，其中 ADI 有 44 条，h-NbBCII10 有 32 条，均采用中性 HIE。D89 的碰撞、49 处 Sγ–Sγ 偏短和 [h-NbBCII10 的零占有率记录](h-NbBCII10/2_pdb/README.md) 仍需在后续建模中复查。E105H 相对常规 GLU⁻ 模板的侧链电荷变化为 +1 e。
 
 第 1 步的筛选明细可查看 [ADI 逐个设计的去向](ADI-98218_seed_10086/1_ecto_CIF/sequence_selection.csv) 和 [h-NbBCII10 逐个设计的去向](h-NbBCII10/1_ecto_CIF/sequence_selection.csv)。`selected=1` 的设计各生成两支结构，`reason` 说明去留原因，`canonical_id` 指向同序列代表。第 2 步沿用这套筛选规则。
 
@@ -25,7 +32,7 @@
 
 [ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 和 [h-NbBCII10 的第 3 步](h-NbBCII10/3_leap_pdb/README.md) 均调用根目录的 [his_protonation](his_protonation/)。默认 pH 7.35，PROPKA 和 Reduce 分别评估每份含 HIS 的 PDB。在各自的 Framework 内，CD3 按链和位点统一确认，VHH 按设计和体系分别确认。复制项目时请保留同级的 `disulfide_review/` 和 `his_protonation/`。
 
-ADI 的 HIS 复核另有 [5 行主表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv)。[异常清单](ADI-98218_seed_10086/3_leap_pdb/his_exceptions.csv) 和 [逐结构明细](ADI-98218_seed_10086/3_leap_pdb/his_details.csv) 只供复核。`--suggest` 生成建议，`--check-review` 只读检查，确认完成后才可另行使用 `--run`。
+各项目第 3 步的 `his_details.csv` 和 `his_exceptions.csv` 保留逐结构证据和提示。`--check-review` 可只读检查确认表，`--status --verify-all` 可复核已生成的文件。无需重跑 `--suggest`。
 
 | 父代 | 第 0 步 RFD4 复合物原件 | 第 1 步复合物 | 第 1 步游离态 |
 |---|---|---|---|

@@ -1,0 +1,29 @@
+{
+  "sample": "p602_f035_rep8",
+  "system": "CD3-VHH",
+  "ph": 7.35,
+  "review_id": "067dbfc576fbd9215f2b05941a450a61a3de6f03486bdd59cda097744b15bc26",
+  "decision_ids": [
+    "3acfc83607d5ebf74442084cf075243761273b1213edb63bd73f3ea5e15ed6e0",
+    "ab707461628ba1260a100c09b18b0cc3592bf0d3f5cf31c0ade386cb36e60acf",
+    "e19c61e4d5dac92de3178b58a2c143314ad6b450e695a588ae3a0d1c6372e90d"
+  ],
+  "pdb_sha256": "f60aebcc745f3c9fa19d2db04fc1a785ed431c08221f812ce46800ef8ade40b1",
+  "states": [
+    {
+      "chain": "D",
+      "pdb_resseq": 89,
+      "state": "HIE"
+    },
+    {
+      "chain": "E",
+      "pdb_resseq": 61,
+      "state": "HIE"
+    },
+    {
+      "chain": "E",
+      "pdb_resseq": 81,
+      "state": "HIE"
+    }
+  ]
+}

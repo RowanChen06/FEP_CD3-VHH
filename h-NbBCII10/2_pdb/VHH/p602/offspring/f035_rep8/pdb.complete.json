@@ -1,0 +1,24 @@
+{
+  "identity": {
+    "design_id": "p602_f035_rep8",
+    "endpoint_subdir": "p602/offspring/f035_rep8",
+    "generated_sha256": "2d826e491efb2768d57f3964c3b0b782d30caf55f462e78fff126039ee507591",
+    "h_sequence_sha256": "2920eb0bbae38505c934df0e75efcf3e42ab73a87a49f7615b0b39aba164efd3",
+    "mutations": "F101Y T106Q A107S",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "VHH"
+  },
+  "inputs": {
+    "1_ecto_CIF/VHH/p602/offspring/f035_rep8/ecto.complete.json": "3deedf601649e0c8f25142d6e484171ab9223e8db00234ae5ad4f178c967c707",
+    "1_ecto_CIF/VHH/p602/offspring/f035_rep8/structure.cif": "6b73f8cc07ffeeec8e944a298b27802e40b4d98a8f0d27764bb1b1a59c924240",
+    "2_pdb/cif_to_pdb.py": "fb9bf3c6655a7fc2ecfdec3586d16fceaa43cbf33dbb40bca31833b936c1591b",
+    "2_pdb/review_disulfides.py": "061a0719b95ada2ee64910348858aa3a1a60facdc7dcb71fec2d115b3feec862",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "pdb",
+  "outputs": {
+    "residue_map.csv": "f2fb74c04bf630f8fe2659c747b19cfc03aaa1091c110d50e305dbeadb4506fe",
+    "system.pdb": "a70be981a1b801d1885f3f0a87ad12ac6729be33678aa4b84119df70875d1b3a"
+  },
+  "stage": 2
+}

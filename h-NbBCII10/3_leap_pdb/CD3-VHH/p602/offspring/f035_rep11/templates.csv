@@ -1,0 +1,17 @@
+chain,pdb_resseq,resname,template,operation
+D,37,CYS,CYX,template
+D,73,CYS,CYX,template
+D,89,HIS,HIE,template
+D,93,CYS,CYX,template
+D,96,CYS,CYX,template
+D,106,NME,NME,CH3 to C
+E,49,CYS,CYX,template
+E,61,HIS,HIE,template
+E,81,HIS,HIE,template
+E,98,CYS,CYX,template
+E,119,CYS,CYX,template
+E,122,CYS,CYX,template
+E,127,NME,NME,CH3 to C
+H,22,CYS,CYX,template
+H,96,CYS,CYX,template
+H,105,HIS,HIE,template

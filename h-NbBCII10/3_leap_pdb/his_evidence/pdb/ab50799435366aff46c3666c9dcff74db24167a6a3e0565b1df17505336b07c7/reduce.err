@@ -1,0 +1,107 @@
+Processing file: "input.pdb"
+Building His ring NH Hydrogens.
+Building or keeping OH & SH Hydrogens.
+Rotating existing OH & SH Hydrogens
+VDW dot density = 16/A^2
+Orientation penalty scale = 1 (100%)
+Eliminate contacts within 3 bonds.
+Ignore atoms with |occupancy| <= 0.01 during adjustments.
+Waters ignored if B-Factor >= 40 or |occupancy| < 0.66
+Aromatic rings in amino acids accept hydrogen bonds.
+Flipping Asn, Gln and His groups.
+For each flip state, bumps where gap is more than 0.4A are indicated with '!'.
+Rotating NH3 Hydrogens.
+Not processing Met methyls.
+ Singles(size 40): H   1 GLN     : H   3 GLN     : H  13 GLN     : H  25 SER OG  
+  : H  28 THR OG1 : H  30 SER OG  : H  31 ASN     : H  32 TYR OH  : H  35 SER OG  
+  : H  39 GLN     : H  43 GLN     : H  52 SER OG  : H  57 THR OG1 : H  58 THR OG1 
+  : H  59 ASN     : H  60 TYR OH  : H  63 SER OG  : H  65 LYS NZ  : H  69 THR OG1 
+  : H  71 SER OG  : H  74 ASN     : H  75 SER OG  : H  76 LYS NZ  : H  77 ASN     
+  : H  78 THR OG1 : H  80 TYR OH  : H  82 GLN     : H  85 SER OG  : H  91 THR OG1 
+  : H  94 TYR OH  : H  95 TYR OH  : H 100 TYR OH  : H 102 SER OG  : H 103 LYS NZ  
+  : H 105 HIS     : H 106 THR OG1 : H 112 GLN     : H 114 THR OG1 : H 117 THR OG1 
+  : H 119 SER OG  
+ Set 1 (size 2): H   1 GLN N   : H 109 TYR OH  
+ Set 2 (size 2): H  17 SER OG  : H  84 ASN     
+ Set 3 (size 2): H   7 SER OG  : H  21 SER OG  
+ orientation 1: H   1 GLN     :      amide: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H   3 GLN     :      amide: bump=-0.004, HB=0.000, total=-0.004
+ orientation 1: H  13 GLN     :      amide: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  25 SER OG  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  28 THR OG1 :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  30 SER OG  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  31 ASN     :      amide: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  32 TYR OH  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 2: H  35 SER OG  :   rot   98: bump=0.000, HB=0.632, total=0.632
+ orientation 1: H  39 GLN     :      amide: bump=0.000, HB=0.130, total=0.130
+ orientation 1: H  43 GLN     :      amide: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  52 SER OG  :   rot  170: bump=0.000, HB=0.307, total=0.307
+ orientation 1: H  57 THR OG1 :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  58 THR OG1 :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  59 ASN     :      amide: bump=-0.025, HB=0.000, total=-0.024
+ orientation 4: H  60 TYR OH  :   rot   90: bump=-0.959, HB=0.220, total=-0.739
+ orientation 1: H  63 SER OG  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  65 LYS NZ  :NH3+    180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  69 THR OG1 :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  71 SER OG  :   rot  180: bump=-0.031, HB=0.000, total=-0.031
+ orientation 1: H  74 ASN     :      amide: bump=-0.086, HB=0.073, total=-0.013
+ orientation 2: H  75 SER OG  :   rot  -23: bump=-0.000, HB=1.287, total=1.286
+ orientation 1: H  76 LYS NZ  :NH3+    180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  77 ASN     :      amide: bump=-0.001, HB=0.000, total=-0.001
+ orientation 2: H  78 THR OG1 :   rot   57: bump=-0.078, HB=0.300, total=0.222
+ orientation 1: H  80 TYR OH  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  82 GLN     :      amide: bump=-0.246, HB=0.000, total=-0.246
+ orientation 1: H  85 SER OG  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H  91 THR OG1 :   rot  180: bump=0.000, HB=0.755, total=0.755
+ orientation 8: H  94 TYR OH  :   rot  -18: bump=0.000, HB=1.374, total=1.374
+ orientation 1: H  95 TYR OH  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H 100 TYR OH  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H 102 SER OG  :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H 103 LYS NZ  :NH3+    180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H 105 HIS     :     no HD1: bump=-0.485, HB=0.023, total=-0.462
+ orientation 4: H 106 THR OG1 :   rot  -54: bump=0.000, HB=1.260, total=1.260
+ orientation 1: H 112 GLN     :      amide: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H 114 THR OG1 :   rot  140: bump=-0.010, HB=0.000, total=-0.010
+ orientation 1: H 117 THR OG1 :   rot  180: bump=0.000, HB=0.000, total=0.000
+ orientation 1: H 119 SER OG  :   rot  180: bump=0.000, HB=0.000, total=0.000
+
+ Processing set: H   1 GLN N   [4]: H 109 TYR OH  [11]
+ permutations: 44
+ Computing dot scores
+ Num optimizations problems to be solved for this clique: 1
+ Beginning Optimization
+ Dynamic programming succeeded to fully optimize hypergraph
+ Optimal score following low resolution optimization: 0.760
+> : 0.760       > : 0.776       > : 0.776       > : 0.841       > : 0.841       > : 0.854       > : 0.854       > : 0.866       > : 0.866       > : 0.873       > : 0.873       > : 0.957       > : 0.957       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       > : 0.965       
+ Optimal score following high resolution, local optimization: 0.965
+
+ Processing set: H  17 SER OG  [2]: H  84 ASN     [2]
+ permutations: 4
+ Computing dot scores
+ Num optimizations problems to be solved for this clique: 3
+ Beginning Optimization
+ Dynamic programming succeeded to fully optimize hypergraph
+ Beginning Optimization
+ Dynamic programming succeeded to fully optimize hypergraph
+ Optimal score following low resolution optimization: 1.043
+ Beginning Optimization
+ Dynamic programming succeeded to fully optimize hypergraph
+> : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       > : 1.043       
+ Optimal score following high resolution, local optimization: 1.043
+
+ Processing set: H   7 SER OG  [4]: H  21 SER OG  [5]
+ permutations: 20
+ Computing dot scores
+ Num optimizations problems to be solved for this clique: 1
+ Beginning Optimization
+ Dynamic programming succeeded to fully optimize hypergraph
+ Optimal score following low resolution optimization: 0.284
+> : 0.284       > : 0.287       > : 0.287       > : 0.302       > : 0.302       > : 0.303       > : 0.303       > : 0.304       > : 0.304       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       > : 0.310       
+ Optimal score following high resolution, local optimization: 0.310
+Found 0 hydrogens (0 hets)
+Standardized 0 hydrogens (0 hets)
+Added 848 hydrogens (0 hets)
+Adjusted 30 group(s)
+If you publish work which uses reduce, please cite:
+Word, et. al. (1999) J. Mol. Biol. 285, 1735-1747.
+For more information see http://kinemage.biochem.duke.edu

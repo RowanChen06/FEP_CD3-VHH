@@ -48,7 +48,9 @@
 
 [第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [第 3 步分组规则](3_leap_pdb/README.md)
 
-已放入第 0 步全部原件和第 1 步两支 CIF。第 2–9 步只含脚本和模板，尚未运行本项目的建模、MD 或 FEP。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。可在本目录用下列命令预览父代的两支输入。
+**第 1–3 步已完成。** [第 1 步筛选表](1_ecto_CIF/sequence_selection.csv) 选出 10 个设计。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。第 2 步有 [20 份 PDB 及编号表](2_pdb/stage2_handoff.csv)，第 3 步有 [20 份 LEaP 输入及模板记录](3_leap_pdb/stage3_handoff.csv)。
+
+本批次的 [14 项二硫键决定](2_pdb/disulfide_review.csv) 和 [5 项 HIS 决定](3_leap_pdb/his_review.csv) 由助手按授权代填。二硫键保留预设连接，HIS 在 pH 7.35 下采用 HIE，见 [E105H 及 CD3 复核依据](3_leap_pdb/HIS_RESULTS.md)。第 4–9 步尚未运行。以下命令仅预览父代 p602 的输入。
 
 ```bash
 python 0_initial_CIF/prepare_sources.py --design p602 --dry-run

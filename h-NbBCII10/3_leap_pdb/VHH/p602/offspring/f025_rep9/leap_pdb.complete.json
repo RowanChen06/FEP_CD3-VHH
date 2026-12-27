@@ -1,0 +1,26 @@
+{
+  "identity": {
+    "design_id": "p602_f025_rep9",
+    "endpoint_subdir": "p602/offspring/f025_rep9",
+    "generated_sha256": "0b9f29b8b81e97325548e2cf5ac7c5d77311bf4e17ce1048f91c9ce64e38ca99",
+    "h_sequence_sha256": "6eef6e4e8510c79c3a1de103088a6efd2c174d087881c957fb490690f2479d8d",
+    "mutations": "S30N S35A",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "VHH"
+  },
+  "inputs": {
+    "2_pdb/VHH/p602/offspring/f025_rep9/pdb.complete.json": "ee5cc0e0320001e0b700b0aa994659305695692fc067fa0327ec17fac5e097b2",
+    "2_pdb/VHH/p602/offspring/f025_rep9/residue_map.csv": "eb8ca6fa5c580ff40857ad68954d3cab11638f37f63855d4e4517920771328f6",
+    "2_pdb/VHH/p602/offspring/f025_rep9/system.pdb": "e087f2ec0994cc6fcee3694bb3cdf2c19a3199b466a22f8e35d1ae74feafe88d",
+    "3_leap_pdb/prepare_leap_pdb.py": "b0edbb1686c357a26290154cce2370462a17d02064b64d4e06aafb0ef01ed9d7",
+    "3_leap_pdb/review_his.py": "fa420bba19be19206304fa4052740fdd00ee69aabe3036c7c0816ba0b2c2cc9e",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "leap_pdb",
+  "outputs": {
+    "his_decisions.json": "5d0987854f363919dc141923749de2b083a273e84e0aae29377406a2fde8158f",
+    "leap.pdb": "720e440f24903e42444581b43a6d920a0275326c1f9f460e6d6283d1582913a8",
+    "templates.csv": "539415b0e735f65c8c8b9870b7174379548a79ba9ccf251c35d01d946cb2be23"
+  },
+  "stage": 3
+}

@@ -2,3 +2,4 @@
 system.pdb -text whitespace=-blank-at-eol
 residue_map.csv text eol=lf
 disulfide_*.csv text eol=lf
+stage2_handoff.csv text eol=lf

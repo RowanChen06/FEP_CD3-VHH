@@ -1,0 +1,35 @@
+[
+  {
+    "ND1_contacts": "",
+    "NE2_contacts": "",
+    "chain": "D",
+    "flags": "REDUCE_RING_MOVED",
+    "hip_fraction": "0.00006",
+    "pdb_resseq": "89",
+    "pka": "3.11",
+    "reduce_state": "HIE",
+    "suggested_state": ""
+  },
+  {
+    "ND1_contacts": "",
+    "NE2_contacts": "E:SER93.O 2.92A donor? 168deg | E:ASN62.ND2 3.29A",
+    "chain": "E",
+    "flags": "",
+    "hip_fraction": "0.01525",
+    "pdb_resseq": "61",
+    "pka": "5.54",
+    "reduce_state": "HIE",
+    "suggested_state": "HIE"
+  },
+  {
+    "ND1_contacts": "E:THR48.OG1 2.78A acceptor? 156deg",
+    "NE2_contacts": "E:ASP80.OD2 3.06A",
+    "chain": "E",
+    "flags": "",
+    "hip_fraction": "0.02563",
+    "pdb_resseq": "81",
+    "pka": "5.77",
+    "reduce_state": "HIE",
+    "suggested_state": "HIE"
+  }
+]

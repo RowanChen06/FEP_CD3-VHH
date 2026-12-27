@@ -2,7 +2,7 @@
 
 [编辑主表](his_review.csv) · [逐结构明细](his_details.csv) · [异常与提示](his_exceptions.csv) · [操作说明](README.md) · [主计算证据](his_evidence/pdb/) · [对照结果与原始记录摘录](his_evidence/controls.json)
 
-**当前停在人工确认。** 14 个设计共 28 份 PDB，15 份含 HIS，另 13 份游离态标为 `NO_HIS`。44 条 HIS 记录包括 CD3 的 42 条和 VHH 的 2 条。逐结构计算给出了 31 条 HIE 候选，13 条因咪唑环移动而留空。主表共 5 项，3 个 CD3 位点分别统一确认，S105H 两支独立确认。当前全部为 `PENDING`。`manual_state`、`note` 均未填写。尚未生成 LEaP PDB。
+**本轮已完成 [28 份 LEaP 输入 PDB](stage3_handoff.csv)。** 14 个设计共 28 份 PDB，15 份含 HIS，另 13 份游离态标为 `NO_HIS`。44 条 HIS 记录包括 CD3 的 42 条和 VHH 的 2 条。逐结构计算给出了 31 条 HIE 候选，13 条因咪唑环移动而留空。主表共 5 项，3 个 CD3 位点分别统一确认，S105H 两支独立确认。5 项均由助手按授权在 `manual_state` 填入 `HIE`，`confirmed` 为 `YES`。逐行理由见 `note`。
 
 ## S105H 的两支如何选择
 
@@ -34,21 +34,19 @@
 
 | CD3 位点 | 14 个复合物的 pKa 范围 | 建议复核方式 |
 |---|---|---|
-| D89 | 3.04–3.23 | **只确认一次，G2 必填。** Reduce 将两种朝向标记为有碰撞（C）。其中 13 个体系翻环，建议栏留空。仅 `p246_f035_rep9` 未翻环并给出 HIE，同样有碰撞。禁止翻环时 14 个体系都给出 HIE，但碰撞仍在。建议先查看局部几何，再决定原坐标上的模板。 |
+| D89 | 3.04–3.23 | **G2 已填 HIE。** Reduce 将两种朝向标记为有碰撞（C）。其中 13 个体系翻环，建议栏留空。仅 `p246_f035_rep9` 未翻环并给出 HIE，同样有碰撞。禁止翻环时 14 个体系都给出 HIE，但碰撞仍在。原始环与 E 链 Val38 的 CG2 最近可到 2.57 Å，选定模板不会消除该接触。 |
 | E61 | 5.48–5.62 | 14 行均建议 HIE，Reduce 标记 K，保留原朝向。 |
-| E81 | 6.53–6.63 | 14 行均建议 HIE 且带 `NEAR_PH`。估算 HIP 占比约 13%–16%，请跨设计一起复查。 |
+| E81 | 6.53–6.63 | 14 行均建议 HIE 且带 `NEAR_PH`。估算 HIP 占比约 13%–16%，本轮统一采用 HIE，微观态选择仍有不确定性。 |
 
 [异常与提示](his_exceptions.csv) 共 30 行。第 1 条数据是 `p246_f035_rep9` 的 D89，属于唯一的 `STRUCTURE_EXCEPTION`。另有 27 条 `SITE_WARNING`（其余 13 条 D89 和 14 条 E81）及 2 条 `INDIVIDUAL_REVIEW`（两支 H105）。这 30 行不需要额外填写。异常结构也受这个 CD3 位点的统一决定约束。
 
-## 如何确认
+## 本轮写入结果
 
-按[主表](his_review.csv)原顺序，G2 手填 D89 的统一模板。其余 G3–G6 接受候选时留空，覆盖候选时填写 `HID`、`HIE` 或 `HIP`。H2–H6 分别在复核后填 `YES`，I 列可写理由。若排序，请以链、编号、样本和体系为准。13 个无 HIS 的游离态只在明细中保留。
-
-同一设计两支 H105 的最终模板需要一致。S105H 采用 HIP 会相对 Ser 增加一个单位正电荷，需另外考虑带电转化。复核后可执行[只读验表](README.md#只读验表)，该操作不生成 PDB。
+[主表](his_review.csv) 的 G2–G6 和 H2–H6 记录实际采用的模板及确认状态。3 项 CD3 决定用于 14 个复合物，S105H 的两支各有独立决定，均采用中性 HIE。`p246_f025_rep11` 的 S56T 和 S105H 按这套模板合计侧链电荷变化为 0。[复合物](CD3-VHH/p246/offspring/f025_rep11/leap.pdb)与[游离态](VHH/p246/offspring/f025_rep11/leap.pdb)都保留原始重原子坐标。
 
 ## 计算与证据
 
 - 第 2 步输入来自 [8b4a346](https://github.com/RowanChen06/FEP_CD3-VHH/commit/8b4a3462f5839ca7745382c7bc9142391ab0c268)。第 3 步调用 `--all --suggest --ph 7.35 --verify-all --jobs 4`。Python 3.12.14、PROPKA 3.5.1、[Reduce 4.17（6749e64）](https://github.com/rlabduke/reduce/commit/6749e64de95fd37bc552014c03a0ababba8a8ef3)。主表只使用正常退出且通过校验的结果。
 - 首次试算时 AmberTools 提供的 Reduce 4.10 在复合物返回非零退出码。4.17 修复了相关的退出码判断，本次在云工作区用该版官方源码编译并统一重跑。4.10 的试算未纳入表格。两版默认探针半径不同，已在 4.17 上单独对照。未更改服务器全局配置。
-- `his_evidence/pdb/<evidence_id>/` 保留主计算的输入、输出、命令行和校验值。`his_evidence/reviews/<review_id>.json` 是读表时的只读参照。`controls.json` 保留额外对照的选项、摘要、关键原始行和文件哈希。所有 Reduce 坐标只用于检查。第 3 步正式写出时将使用第 2 步的原始重原子坐标。
+- `his_evidence/pdb/<evidence_id>/` 保留主计算的输入、输出、命令行和校验值。`his_evidence/reviews/<review_id>.json` 是读表时的只读参照。`controls.json` 保留额外对照的选项、摘要、关键原始行和文件哈希。所有 Reduce 坐标只用于检查。第 3 步正式输出使用第 2 步的原始重原子坐标。
 - 已有确认表可以直接复核，当前不需要重复运行 `--suggest`。上述估算依赖模型、氢键取向和程序对端基的识别。真实溶液占比、结合自由能与亲和力仍需另行评估。

@@ -1,6 +1,6 @@
 # 第 0–9 步操作说明
 
-第 2 步复核使用同级的 [disulfide_review](../disulfide_review/)，第 3 步及下游校验使用 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。这里没有自动串联 0–9 的命令。第 0 步原件和第 1 步两支 CIF 均已就位。第 2–9 步尚未执行。第 2 步已接入[二硫键复核](2_pdb/README.md)，第 3 步已接入[分组复核](3_leap_pdb/README.md)，完成第 2 步后可按本项目清单独立生成建议。
+第 2 步复核使用同级的 [disulfide_review](../disulfide_review/)，第 3 步及下游校验使用 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。各阶段单独调用。第 1–3 步已完成，共 20 个体系。可直接检查[二硫键决定](2_pdb/disulfide_review.csv)、[HIS 决定](3_leap_pdb/his_review.csv)和[第 3 步索引](3_leap_pdb/stage3_handoff.csv)。第 4–9 步尚未执行。
 
 ## 选择样本
 

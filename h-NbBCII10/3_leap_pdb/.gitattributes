@@ -5,3 +5,7 @@ his_evidence/**/*.pdb -text whitespace=-blank-at-eol
 his_evidence/**/*.pka -text whitespace=-blank-at-eol,-blank-at-eof
 his_evidence/**/*.err -text whitespace=-blank-at-eol,-blank-at-eof
 his_evidence/**/*.log -text whitespace=-blank-at-eol,-blank-at-eof
+# LEaP 输入使用 PDB 定宽记录，保留行末空白及文件摘要。
+leap.pdb -text whitespace=-blank-at-eol
+templates.csv text eol=lf
+stage3_handoff.csv text eol=lf

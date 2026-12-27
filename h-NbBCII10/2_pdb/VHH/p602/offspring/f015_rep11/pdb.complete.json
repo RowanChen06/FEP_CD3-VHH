@@ -1,0 +1,24 @@
+{
+  "identity": {
+    "design_id": "p602_f015_rep11",
+    "endpoint_subdir": "p602/offspring/f015_rep11",
+    "generated_sha256": "232235550ccb6b165a7146b1a0a77335659f3f8299742626156e44a6f48935cb",
+    "h_sequence_sha256": "8d5b0f3cf0dca9226be9c574cc3ea466fb2a258b31e98d5d1cb23cebcd8824af",
+    "mutations": "S30T Y32F",
+    "parent_sha256": "639fb28ff79eb11a2c09b360e1f6758868024c0b1c67e513463b74d42e093ef7",
+    "system": "VHH"
+  },
+  "inputs": {
+    "1_ecto_CIF/VHH/p602/offspring/f015_rep11/ecto.complete.json": "79734a84de4c1ef67c70be4ac19d1ae08fabb458c929ca643c828913c93909fc",
+    "1_ecto_CIF/VHH/p602/offspring/f015_rep11/structure.cif": "d0b88350071130547a9b08e41a2b8fbd3e8f77b2529da8b89e2dfb54b55e1548",
+    "2_pdb/cif_to_pdb.py": "fb9bf3c6655a7fc2ecfdec3586d16fceaa43cbf33dbb40bca31833b936c1591b",
+    "2_pdb/review_disulfides.py": "061a0719b95ada2ee64910348858aa3a1a60facdc7dcb71fec2d115b3feec862",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "pdb",
+  "outputs": {
+    "residue_map.csv": "47c9c3f50279926ae059543d07f5583aa30c56c705f85c7c4799d9a8dbe9c1d9",
+    "system.pdb": "2347fbc340db5bf2865ea485864190dc5fe55466092f2081740f49d3afe7dae0"
+  },
+  "stage": 2
+}

@@ -1,0 +1,4 @@
+chain,pdb_resseq,resname,template,operation
+H,22,CYS,CYX,template
+H,95,CYS,CYX,template
+H,105,HIS,HIE,template

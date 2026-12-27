@@ -49,11 +49,9 @@
 
 [第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [逐结构明细](3_leap_pdb/his_details.csv) · [异常清单](3_leap_pdb/his_exceptions.csv)
 
-**先复核第 2 步的 [18 项二硫键决定](2_pdb/disulfide_review.csv)**，参阅 [距离异常](2_pdb/disulfide_exceptions.csv) 和 [逐结构几何](2_pdb/disulfide_details.csv)。现有 PDB 和 HIS 数据均可保留。
+**第 1–3 步已完成。** [第 1 步筛选表](1_ecto_CIF/sequence_selection.csv) 选出 14 个设计。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。第 2 步有 [28 份 PDB 及编号表](2_pdb/stage2_handoff.csv)，第 3 步有 [28 份 LEaP 输入及模板记录](3_leap_pdb/stage3_handoff.csv)。
 
-第 3 步已逐份评估两支 PDB。请直接检查 [HIS 确认表](3_leap_pdb/his_review.csv) 和 [S105H 对照结果](3_leap_pdb/HIS_RESULTS.md)。共 44 条 HIS 记录。CD3 的 D89、E61、E81 各统一确认一次，VHH 的 H105 分两支确认，主表共 5 行待确认。
-
-已放入第 0 步全部原件和第 1 步两支 CIF。[第 2 步](2_pdb/) 的 28 份 PDB 及编号表已生成并校验，见[逐文件检查表](2_pdb/stage2_handoff.csv)。第 3 步尚未写出 LEaP PDB，第 4–9 步尚未执行，未运行 MD 或 FEP。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。可在本目录用下列命令预览父代的两支输入。
+本批次的 [18 项二硫键决定](2_pdb/disulfide_review.csv) 和 [5 项 HIS 决定](3_leap_pdb/his_review.csv) 由助手按授权代填。二硫键保留预设连接，HIS 在 pH 7.35 下采用 HIE，见 [S105H 及 CD3 复核依据](3_leap_pdb/HIS_RESULTS.md)。第 4–9 步尚未运行。以下命令仅预览父代 p246 的输入。
 
 ```bash
 python 0_initial_CIF/prepare_sources.py --design p246 --dry-run
