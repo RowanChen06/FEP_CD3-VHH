@@ -1,0 +1,15 @@
+# p246_f015_rep2
+
+保留，H 链序列与父代相同。
+
+原设计 `design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2`。
+
+端点索引为 `p246`。
+
+与 p246 的 H 链序列差异为 `无`。
+
+原始结构保存在 RFD4 仓库，以下链接固定到归档版本。
+
+- [generated.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/refine_output/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046/f015/inference_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2_generated.cif)
+- [af3_ppi_refolded.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/eval_output/evaluation_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2_generated_8fbf5e85/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2_generated_8fbf5e85_af3_ppi_refolded.cif)
+- [af3_apo_refolded.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/eval_output/evaluation_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2_generated_8fbf5e85/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep2_generated_8fbf5e85_apo_af3_apo_refolded.cif)

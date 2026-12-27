@@ -1,0 +1,15 @@
+# p602_f035_rep0
+
+保留，作为独立序列代表。
+
+原设计 `design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0`。
+
+端点索引为 `p602_f035_rep0`。
+
+与 p602 的 H 链序列差异为 `S30T`。
+
+原始结构保存在 RFD4 仓库，以下链接固定到归档版本。
+
+- [generated.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/refine_output/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002/f035/inference_samples/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0_generated.cif)
+- [af3_ppi_refolded.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/eval_output/evaluation_samples/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0_generated_3a51147f/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0_generated_3a51147f_af3_ppi_refolded.cif)
+- [af3_apo_refolded.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/eval_output/evaluation_samples/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0_generated_3a51147f/design_P123_h-NbBCII10_seed_45_rep4_s51_rep002__f035_rep0_generated_3a51147f_apo_af3_apo_refolded.cif)
