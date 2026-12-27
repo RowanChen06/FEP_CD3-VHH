@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 读取仓库根目录的服务器配置，检查软件，或在本机启动指定 Framework 的单个阶段。
-# 第 3 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
+# 第 2、3 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
 set -eo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 config="${FEP_CONFIG:-$root/server.env}"
@@ -14,6 +14,8 @@ usage() {
   ./run_fep.sh <Framework目录名> <0-9> --design ID [--system VHH] --dry-run
   ./run_fep.sh <Framework目录名> <0-9> --all --dry-run
   ./run_fep.sh <Framework目录名> 1 --all --select-only
+  ./run_fep.sh <Framework目录名> 2 --all --suggest
+  ./run_fep.sh <Framework目录名> 2 --all --check-review
   ./run_fep.sh <Framework目录名> 3 --all --suggest [--ph 7.35]
   ./run_fep.sh <Framework目录名> 3 --all --check-review [--ph 7.35]
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
@@ -40,7 +42,8 @@ else
     shift 2
     for arg in "$@"; do
         if [[ $arg == --run || $arg == --check-only || $arg == --select-only ]]; then mode=execute; fi
-        if [[ $arg == --suggest ]]; then mode=suggest; fi
+        if [[ $arg == --suggest && $stage == 3 ]]; then mode=suggest; fi
+        if [[ $stage == 2 && ( $arg == --suggest || $arg == --check-review ) ]]; then mode=execute; fi
     done
 fi
 

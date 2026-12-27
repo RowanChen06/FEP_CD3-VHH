@@ -263,6 +263,63 @@ class ToyTests(unittest.TestCase):
         self.assertNotIn("gpu-query-must-not-run", result.stderr)
         self.assertFalse((self.root / "locks").exists())
 
+    def approve_disulfides(self):
+        self.stage(2, mode="--suggest")
+        table = self.root / "2_pdb/disulfide_review.csv"
+        rows = read_csv(table)
+        for row in rows:
+            row["confirmed"] = "YES"
+        write_csv(table, rows)
+        return table, rows
+
+    def prepare_initial_pair(self):
+        self.stage(0)
+        self.stage(1)
+        self.approve_disulfides()
+        self.stage(2)
+
+    def test_disulfide_gate_before_pdb_and_his(self):
+        self.stage(0)
+        self.stage(1)
+        self.assertIn("先执行第 2 步", self.stage(2, expected=2).stderr)
+        self.stage(2, mode="--suggest", extra=["--system", "VHH"])
+        base = self.root / "2_pdb"
+        review = base / "disulfide_review.csv"
+        self.assertEqual([r["pair"] for r in read_csv(review)], ["D23-D24", "E24-E25", "H2-H3"])
+        self.assertEqual(len(read_csv(base / "disulfide_details.csv")), 4)
+        self.assertFalse(list(base.rglob("system.pdb")))
+        self.assertIn("尚未确认", self.stage(2, mode="--check-review", expected=2).stderr)
+        self.assertIn("尚未确认", self.stage(2, expected=2).stderr)
+        table, rows = self.approve_disulfides()
+        rows[-1]["manual_decision"] = "HOLD"
+        write_csv(table, rows)
+        self.assertIn("HOLD", self.stage(2, expected=2).stderr)
+        self.assertFalse(list(base.rglob("system.pdb")))
+        rows[-1].update(manual_decision="KEEP", note="仅限测试")
+        write_csv(table, rows)
+        self.stage(2, mode="--check-review", extra=["--verify-all"])
+        self.assertFalse(list(base.rglob("system.pdb")))
+        self.stage(2)
+        pdbs = list(base.rglob("system.pdb"))
+        self.assertEqual(len(pdbs), 2)
+        originals = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in pdbs}
+        self.assertIn("2 verified and skipped", self.stage(2).stdout)
+        rows[0]["confirmed"] = "PENDING"
+        write_csv(table, rows)
+        self.stage(2, mode="--suggest")
+        self.assertEqual(read_csv(table), rows)
+        self.assertIn("尚未确认", self.stage(2, expected=2).stderr)
+        self.assertIn("尚未确认", self.stage(3, mode="--suggest", expected=2).stderr)
+        self.assertIn("尚未确认", self.stage(3, expected=2).stderr)
+        self.assertIn("尚未确认", self.stage(4, expected=2).stderr)
+        self.assertFalse((self.root / "calls.log").exists())
+        self.assertFalse(self.review.exists())
+        self.assertFalse(list(self.root.rglob("leap.pdb")))
+        self.assertEqual(originals, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in pdbs})
+        pdbs[0].write_bytes(b"changed")
+        self.assertIn("Changed outputs", self.stage(2, mode="--suggest", expected=2).stderr)
+        self.assertEqual(read_csv(table), rows)
+
     def approve(self):
         self.stage(3, mode="--suggest")
         rows = read_csv(self.review)
@@ -272,8 +329,7 @@ class ToyTests(unittest.TestCase):
         return rows
 
     def test_check_review_never_writes_pdb(self):
-        for stage in range(3):
-            self.stage(stage)
+        self.prepare_initial_pair()
         self.stage(3, mode="--suggest")
         self.assertIn("尚未确认", self.stage(3, mode="--check-review", expected=2).stderr)
         rows = self.approve()
@@ -294,8 +350,7 @@ class ToyTests(unittest.TestCase):
                 self.assertFalse((self.output(3, bound) / filename).exists())
 
     def test_approval_gate_and_template_selection(self):
-        for stage in range(3):
-            self.stage(stage)
+        self.prepare_initial_pair()
         self.assertIn("先生成建议", self.stage(3, expected=2).stderr)
         self.stage(3, mode="--suggest")
         self.assertEqual(len(read_csv(self.review)), 4)
@@ -347,8 +402,7 @@ class ToyTests(unittest.TestCase):
         self.assertIn("不符", self.stage(3, mode="--status", expected=1).stderr)
 
     def test_coordinates_mapping_and_stale_output(self):
-        for stage in range(3):
-            self.stage(stage)
+        self.prepare_initial_pair()
         self.approve()
         self.stage(3)
         self.assertIn("SKIP verified", self.stage(3).stdout)
@@ -379,6 +433,8 @@ class ToyTests(unittest.TestCase):
     )
     def test_toy_handoff_without_md(self):
         for stage in range(10):
+            if stage == 2:
+                self.approve_disulfides()
             if stage == 3:
                 self.approve()
             self.stage(stage)

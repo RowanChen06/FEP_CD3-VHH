@@ -31,7 +31,7 @@
 |---|---|
 | [0_initial_CIF](0_initial_CIF/) | 原始结构与来源索引 |
 | [1_ecto_CIF](1_ecto_CIF/) | [逐个设计的筛选结果](1_ecto_CIF/sequence_selection.csv) 和 [筛选脚本](1_ecto_CIF/prepare_ecto.py)，随后生成复合物与游离 VHH 结构 |
-| [2_pdb](2_pdb/) | PDB 与残基编号映射 |
+| [2_pdb](2_pdb/) | [二硫键复核](2_pdb/README.md)、PDB 与残基编号映射 |
 | [3_leap_pdb](3_leap_pdb/) | [HIS 建议与人工确认](3_leap_pdb/README.md)，按最终选择生成 LEaP PDB |
 | [4_build](4_build/) | 体系拓扑与初始坐标 |
 | [5_constrained_minimization](5_constrained_minimization/) | 约束最小化 |
@@ -46,7 +46,7 @@
 
 ### 0–9　同一个端点可供不同任务引用
 
-[第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用 HIS 子程序](../his_protonation/) · [第 3 步分组规则](3_leap_pdb/README.md)
+[第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [第 3 步分组规则](3_leap_pdb/README.md)
 
 已放入第 0 步全部原件和第 1 步两支 CIF。第 2–9 步只含脚本和模板，尚未运行本项目的建模、MD 或 FEP。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。可在本目录用下列命令预览父代的两支输入。
 

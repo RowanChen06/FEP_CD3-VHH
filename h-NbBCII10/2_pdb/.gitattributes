@@ -1,0 +1,4 @@
+# PDB 为定宽记录，保留行尾填充和原始字节。完成记录按文件的 SHA-256 核对。
+system.pdb -text whitespace=-blank-at-eol
+residue_map.csv text eol=lf
+disulfide_*.csv text eol=lf

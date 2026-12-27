@@ -32,7 +32,7 @@
 |---|---|
 | [0_initial_CIF](0_initial_CIF/) | 原始结构与来源索引 |
 | [1_ecto_CIF](1_ecto_CIF/) | [逐个设计的筛选结果](1_ecto_CIF/sequence_selection.csv) 和 [筛选脚本](1_ecto_CIF/prepare_ecto.py)，随后生成复合物与游离 VHH 结构 |
-| [2_pdb](2_pdb/) | PDB 与残基编号映射 |
+| [2_pdb](2_pdb/) | [二硫键复核](2_pdb/README.md)、PDB 与残基编号映射 |
 | [3_leap_pdb](3_leap_pdb/) | [HIS 建议与人工确认](3_leap_pdb/README.md)，按最终选择生成 LEaP PDB |
 | [4_build](4_build/) | 体系拓扑与初始坐标 |
 | [5_constrained_minimization](5_constrained_minimization/) | 约束最小化 |
@@ -47,7 +47,9 @@
 
 ### 0–9　同一个端点可供不同任务引用
 
-[第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用 HIS 子程序](../his_protonation/) · [逐结构明细](3_leap_pdb/his_details.csv) · [异常清单](3_leap_pdb/his_exceptions.csv)
+[第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [逐结构明细](3_leap_pdb/his_details.csv) · [异常清单](3_leap_pdb/his_exceptions.csv)
+
+**先复核第 2 步的 [18 项二硫键决定](2_pdb/disulfide_review.csv)**，参阅 [距离异常](2_pdb/disulfide_exceptions.csv) 和 [逐结构几何](2_pdb/disulfide_details.csv)。现有 PDB 和 HIS 数据均可保留。
 
 第 3 步已逐份评估两支 PDB。请直接检查 [HIS 确认表](3_leap_pdb/his_review.csv) 和 [S105H 对照结果](3_leap_pdb/HIS_RESULTS.md)。共 44 条 HIS 记录。CD3 的 D89、E61、E81 各统一确认一次，VHH 的 H105 分两支确认，主表共 5 行待确认。
 

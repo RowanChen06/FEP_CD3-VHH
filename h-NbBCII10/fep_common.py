@@ -21,6 +21,7 @@ from pathlib import Path
 from local_runtime import GPU_STAGES, dispatch, engine, ids, workers
 
 STRICT_VERIFY = False
+SS_REVIEW = None
 ROOT = Path(__file__).resolve().parent
 STAGES = (
     "0_initial_CIF",
@@ -125,6 +126,12 @@ class Case:
             mutations=self.row["mutations"],
             endpoint_subdir=self.row["endpoint_subdir"],
         )
+
+
+@lru_cache(maxsize=1)
+def disulfide_review():
+    """在第 2 步入口加载二硫键复核，也供已有 PDB 进入后续建模前检查。"""
+    return import_module("2_pdb.review_disulfides")
 
 
 @lru_cache(maxsize=1)
@@ -259,6 +266,8 @@ def main(stage, action, description, summarize=None, *, selector=None):
             mode.add_argument(
                 "--status", action="store_true", help="只读核查本阶段的完成记录，不调用计算程序"
             )
+    if stage == 2:
+        disulfide_review().configure(mode)
     if stage == 3:
         his_review().configure(parser, mode)
     if stage in GPU_STAGES:
@@ -269,7 +278,8 @@ def main(stage, action, description, summarize=None, *, selector=None):
         parser.error("--select-only 用于整个 Framework，请使用 --all 并保留默认的双体系")
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs 必须为正整数")
-    global STRICT_VERIFY
+    global STRICT_VERIFY, SS_REVIEW
+    SS_REVIEW = None
     STRICT_VERIFY = getattr(args, "verify_all", False)
     try:
         if stage in GPU_STAGES and args.gpus:
@@ -277,6 +287,17 @@ def main(stage, action, description, summarize=None, *, selector=None):
         selected = cases(args, stage, selector=selector)
         if stage == 1 and args.select_only:
             return 0
+        if stage == 2 and args.dry_run:
+            print("二硫键先用 --suggest 生成建议，人工填写后 --check-review 验表，再 --run。")
+        if stage == 2 and args.status:
+            print("仅核对已有 PDB 完成记录。人工决定请另用 --check-review 检查。")
+        if stage == 2 and (args.suggest or args.check_review or args.run):
+            SS_REVIEW = disulfide_review().preflight(selected, args, stage=stage)
+            if not args.run:
+                return 0
+        # 已有第 2 步文件同样受人工复核约束。只读查看 HIS、状态和计划不触发新计算。
+        if (stage == 3 and (args.suggest or args.run)) or (stage == 4 and args.run):
+            SS_REVIEW = disulfide_review().preflight(selected, args, stage=stage)
         if stage == 3:
             his_review().preflight(selected, args)
             if args.suggest or args.check_review:
@@ -423,6 +444,8 @@ def publish(case, stage, label, inputs, outputs):
             yield work
             for name in outputs:
                 require((work / name).stat().st_size > 0, f"Empty output: {name}")
+            if SS_REVIEW is not None and stage in (2, 3, 4):
+                SS_REVIEW.check_unchanged()
             require(
                 fingerprints == {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs},
                 f"Input changed during {label}",

@@ -137,6 +137,7 @@ def make_project(template, root):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
     shutil.copytree(template.parent / "his_protonation", root.parent / "his_protonation")
+    shutil.copytree(template.parent / "disulfide_review", root.parent / "disulfide_review")
     csv_file(
         root / "transformation_manifest.csv",
         dict(endpoint_a="toy", endpoint_b="toy", status="planned"),
@@ -179,5 +180,5 @@ def entry(root, number):
     return next(
         p
         for p in Path(root).glob(f"{number}_*/*.py")
-        if p.stem not in {"fill_amber_resseq", "review_his"}
+        if p.stem not in {"fill_amber_resseq", "review_his", "review_disulfides"}
     )

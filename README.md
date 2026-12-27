@@ -7,6 +7,8 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 36 | 22 | 9 | 0 | [13](ADI-98218_seed_10086/transformation_manifest.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 36 | 33 | 22 | 2 | [9](h-NbBCII10/transformation_manifest.csv) |
 
+**当前待办**　先查看 ADI [二硫键确认表](ADI-98218_seed_10086/2_pdb/disulfide_review.csv) 和 [29 条距离提醒](ADI-98218_seed_10086/2_pdb/disulfide_exceptions.csv)。4 个 CD3 配对和 14 个 VHH 设计共 18 项待确认。完整测量见 [84 条逐结构明细](ADI-98218_seed_10086/2_pdb/disulfide_details.csv)。
+
 **当前进度**　第 0–9 步脚本已就绪。第 0 步保存原始结构，第 1 步保存复合物和游离态 CIF，[ADI 第 2 步](ADI-98218_seed_10086/2_pdb/) 的 28 份 PDB 及编号表已生成并校验。ADI 第 3 步的 [HIS 建议表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv) 已生成，正等待人工确认，见 [S105H 复核结果](ADI-98218_seed_10086/3_leap_pdb/HIS_RESULTS.md)。尚未生成 LEaP PDB。ADI 第 4–9 步及 h-NbBCII10 第 2–9 步尚未执行。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
 
 第 1 步的筛选明细可查看 [ADI 逐个设计的去向](ADI-98218_seed_10086/1_ecto_CIF/sequence_selection.csv) 和 [h-NbBCII10 逐个设计的去向](h-NbBCII10/1_ecto_CIF/sequence_selection.csv)。`selected=1` 的设计各生成两支结构，`reason` 说明去留原因，`canonical_id` 指向同序列代表。第 2 步沿用这套筛选规则。
@@ -19,9 +21,11 @@
 
 两支起始坐标均来自各设计的 RFD4 `generated.cif`。复合物保留 D/E/H，游离态只提取同一文件的 H。AF3 仅供追溯。按现有清单共 24 个代表设计、48 个体系端点。脚本按步骤手动调用，不会自动提交作业。
 
-[ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 和 [h-NbBCII10 的第 3 步](h-NbBCII10/3_leap_pdb/README.md) 均调用根目录的 [his_protonation](his_protonation/)。默认 pH 7.35，PROPKA 和 Reduce 分别评估每份含 HIS 的 PDB。在各自的 Framework 内，CD3 按链和位点统一确认，VHH 按设计和体系分别确认。复制项目时请保留同级的 `his_protonation/`。
+[ADI 的第 2 步](ADI-98218_seed_10086/2_pdb/README.md) 和 [h-NbBCII10 的第 2 步](h-NbBCII10/2_pdb/README.md) 均调用 [disulfide_review](disulfide_review/)。复合物和游离态独立测量，每个框架内的 CD3 按每对键统一确认，VHH 按设计和配对确认。`--suggest` 只生成三张复核表，`--check-review` 只读验表。确认通过后 `--run` 复用已有且核验一致的 PDB。
 
-ADI 只需填写 [5 行主表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv)。[异常清单](ADI-98218_seed_10086/3_leap_pdb/his_exceptions.csv) 和 [逐结构明细](ADI-98218_seed_10086/3_leap_pdb/his_details.csv) 只供复核。`--suggest` 生成建议，`--check-review` 只读检查，确认完成后才可另行使用 `--run`。
+[ADI 的第 3 步](ADI-98218_seed_10086/3_leap_pdb/README.md) 和 [h-NbBCII10 的第 3 步](h-NbBCII10/3_leap_pdb/README.md) 均调用根目录的 [his_protonation](his_protonation/)。默认 pH 7.35，PROPKA 和 Reduce 分别评估每份含 HIS 的 PDB。在各自的 Framework 内，CD3 按链和位点统一确认，VHH 按设计和体系分别确认。复制项目时请保留同级的 `disulfide_review/` 和 `his_protonation/`。
+
+ADI 的 HIS 复核另有 [5 行主表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv)。[异常清单](ADI-98218_seed_10086/3_leap_pdb/his_exceptions.csv) 和 [逐结构明细](ADI-98218_seed_10086/3_leap_pdb/his_details.csv) 只供复核。`--suggest` 生成建议，`--check-review` 只读检查，确认完成后才可另行使用 `--run`。
 
 | 父代 | 第 0 步 RFD4 复合物原件 | 第 1 步复合物 | 第 1 步游离态 |
 |---|---|---|---|
