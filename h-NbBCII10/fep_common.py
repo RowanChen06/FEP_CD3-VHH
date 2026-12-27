@@ -15,6 +15,7 @@ from copy import copy
 from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import sha256
+from importlib import import_module
 from pathlib import Path
 
 from local_runtime import GPU_STAGES, dispatch, engine, ids, workers
@@ -35,6 +36,10 @@ STAGES = (
 )
 SYSTEMS = ("CD3-VHH", "VHH")
 REFERENCE = ROOT / STAGES[0] / "CD3" / "CD3_ecto_D22-105_E23-126.cif"
+
+
+class SelectionError(RuntimeError):
+    """已选定框架，但第 0 步原件或第 1 步筛选表未通过检查。"""
 
 
 def require(ok, message):
@@ -122,7 +127,7 @@ class Case:
         )
 
 
-def cases(args, stage):
+def cases(args, stage, selector=None):
     rows = read_csv(ROOT / "design_manifest.csv")
     designs = {row["design_id"]: row for row in rows}
     require(len(designs) == len(rows), "Duplicate design_id")
@@ -144,6 +149,11 @@ def cases(args, stage):
             f"Source mismatch: {name}",
         )
         sources[name] = item
+    if stage in (1, 2):
+        # 在 --all / --design 和两支展开之前，统一按第 1 步规则确定哪些设计有独立端点。
+        if selector is None:
+            selector = import_module("1_ecto_CIF.prepare_ecto").select_sequences
+        designs = selector(designs, sources, args, stage)
     canonical = {}
     destinations = set()
     for name, row in designs.items():
@@ -208,7 +218,7 @@ def already_done(case, stage):
     return True
 
 
-def main(stage, action, description, summarize=None):
+def main(stage, action, description, summarize=None, *, selector=None):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--design", action="append", metavar="ID", help="按清单编号指定，可多次使用")
@@ -216,6 +226,12 @@ def main(stage, action, description, summarize=None):
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="只预览，按体系和长度各显示一次模板")
     mode.add_argument("--run", action="store_true", help="执行这一步，跳过已核验的端点")
+    if stage == 1:
+        mode.add_argument(
+            "--select-only",
+            action="store_true",
+            help="配合 --all 核查所有原始 H 链，写筛选表，不生成 CIF 或 PDB",
+        )
     if stage == 0:
         group.add_argument("--kept", action="store_true", help="包含所有父代及保留子代，含同序列样本")
         mode.add_argument("--check-only", action="store_true", help="只读校验原始结构及序列")
@@ -235,6 +251,8 @@ def main(stage, action, description, summarize=None):
         parser.add_argument("--gpus", help="在可用卡中指定子集，例如 0,2,4")
     parser.add_argument("--jobs", type=int, help="本次最大并发，GPU 每卡最多一个端点")
     args = parser.parse_args()
+    if stage == 1 and args.select_only and (not args.all or args.system != "both"):
+        parser.error("--select-only 用于整个 Framework，请使用 --all 并保留默认的双体系")
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs 必须为正整数")
     global STRICT_VERIFY
@@ -242,7 +260,12 @@ def main(stage, action, description, summarize=None):
     try:
         if stage in GPU_STAGES and args.gpus:
             ids(args.gpus)
-        selected = cases(args, stage)
+        selected = cases(args, stage, selector=selector)
+        if stage == 1 and args.select_only:
+            return 0
+    except SelectionError as exc:
+        print(f"FAILED {exc}", file=sys.stderr)
+        return 1
     except ERRORS as exc:
         parser.error(str(exc))
 

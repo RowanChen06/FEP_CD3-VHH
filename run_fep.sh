@@ -13,6 +13,7 @@ usage() {
   ./run_fep.sh doctor
   ./run_fep.sh <Framework目录名> <0-9> --design ID [--system VHH] --dry-run
   ./run_fep.sh <Framework目录名> <0-9> --all --dry-run
+  ./run_fep.sh <Framework目录名> 1 --all --select-only
   ./run_fep.sh ADI-98218_seed_10086 3 --all --suggest [--ph 7.35]
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
 每次只运行指定步骤。用 --help 查看每步的参数。
@@ -37,7 +38,7 @@ else
     entry="$framework/${entries[$stage]}"
     shift 2
     for arg in "$@"; do
-        if [[ $arg == --run || $arg == --check-only ]]; then mode=execute; fi
+        if [[ $arg == --run || $arg == --check-only || $arg == --select-only ]]; then mode=execute; fi
         if [[ $arg == --suggest ]]; then mode=suggest; fi
     done
 fi

@@ -161,6 +161,7 @@ def make_project(template, root):
         dict(
             design_id="toy",
             parent_id="toy",
+            generation="parent",
             keep="",
             canonical_id="toy",
             role="parent",

@@ -9,7 +9,7 @@
     "system": "CD3-VHH"
   },
   "inputs": {
-    "1_ecto_CIF/CD3-VHH/p246/offspring/f025_rep8/ecto.complete.json": "acf1f79f13af6434b7bcfcc67e0fd71cecb9ccc1d6ec66da57d8132adcd77940",
+    "1_ecto_CIF/CD3-VHH/p246/offspring/f025_rep8/ecto.complete.json": "f579c1b9a470b7248fb9e5d8007c270fd05ec94d11b308b4462daac98ee57b19",
     "1_ecto_CIF/CD3-VHH/p246/offspring/f025_rep8/structure.cif": "1e6cbd260e65072984ec0037afb1f88527158749dad505118830735a5f417094",
     "2_pdb/cif_to_pdb.py": "fb9bf3c6655a7fc2ecfdec3586d16fceaa43cbf33dbb40bca31833b936c1591b",
     "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"

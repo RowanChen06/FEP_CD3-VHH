@@ -11,7 +11,7 @@
   "inputs": {
     "0_initial_CIF/CD3/CD3_ecto_D22-105_E23-126.cif": "10478f395a9668ea0dd80fa0c7f7db7b8a48b15bb610b7c87b1a5592b587d583",
     "0_initial_CIF/p246/offspring/f035_rep11/generated.cif": "090e467b043e615f811b88c082e8bbeeb0905704333c99a8baa73dd7b8f1994c",
-    "1_ecto_CIF/prepare_ecto.py": "d77c26c85d03ef64ec071b9672fb30d7559414f7c3a813bf1b49fe5d7134d08b",
+    "1_ecto_CIF/prepare_ecto.py": "3957d7e5e97f9d387ed766b02a0fb486b25b0cd091bcf06ce5f2e29545446e6b",
     "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344",
     "rfd4.py": "b2ed56bffbf9f532f609a0ac421eef9069b3b658f01d45deab4d66dd2cf308c8"
   },

@@ -9,6 +9,32 @@
 - 第 1–9 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
 - 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录。[第 3 步](3_leap_pdb/README.md) 先用 `--suggest` 生成确认表和证据。`--run` 执行所选阶段。第 5、7、8 步的 `--run` 会实际调用计算程序。
 
+### 从第 0 步到第 2 步，哪些子代进入计算
+
+在 [prepare_ecto.py](1_ecto_CIF/prepare_ecto.py) 中，`sequence_plan` 先按 `parent_id` 分组，父代优先。子代按第 0 步的 `ftag` 和数字 `replicate` 升序处理，`rep2` 排在 `rep10` 前。顺序与清单行号无关。
+
+| 条件 | 筛选表中的 role | 独立生成两支结构 |
+|---|---|---|
+| 每个父代 | `parent` | 是 |
+| 子代在 RFD4 上游标记为 `keep=0` | `not_kept` | 否，仅归档 |
+| `keep=1`，完整 H 链与本父代相同 | `same_as_parent` | 否，复用父代 |
+| `keep=1`，与父代不同，同序列首次出现 | `representative` | 是 |
+| `keep=1`，与本父代下已选子代同序列 | `duplicate` | 否，复用先选的子代 |
+
+打开 [逐个设计的筛选表](1_ecto_CIF/sequence_selection.csv)，看 `selected` 判断是否进入第 1 步，看 `reason` 和 `canonical_id` 追溯原因和代表。未通过的子代也可能与某个代表同序列，此时仍保留 `selected=0`。代表的选择只为复用同一序列，不评价构象质量和亲和力。
+
+```bash
+# 在当前 Framework 目录执行
+python 1_ecto_CIF/prepare_ecto.py --all --dry-run       # 按清单预览，无文件写入
+python 1_ecto_CIF/prepare_ecto.py --all --select-only   # 从原件核对 H 链，只更新筛选表
+python 2_pdb/cif_to_pdb.py --all --dry-run              # 查看第 2 步接收的设计和体系
+```
+
+- RFD4 的 `keep` 已登记在 `design_manifest.csv`。第 1 步不重算上游评分。分组键为父代编号和完整 H 链序列的 SHA-256，不以文件名、CIF 字节或突变数判断序列相同。
+- `--all --select-only` 逐份读取第 0 步的 `generated.cif`，核对文件校验值、H 链序列、长度和父子突变。未登记的父代或子代原件会触发错误。第 0 步原件和两份清单均保持不变。
+- `--all --run` 自动执行筛选并写表，无需先运行 `--select-only`。校验值与既有筛选记录均未改变时可复用序列核查结果。用 `--all --status --verify-all` 可从原件复核并比对已有筛选表，不写文件。
+- 第 1、2 步都会重算代表并核对设计清单的 `role`、`canonical_id`、`endpoint_subdir`。新批次可以先用 `--all --select-only` 独立算出这三列，脚本列出差异并输出筛选表，不修改设计清单。两份名单有冲突时，结构生成和转换会停止，避免把原有比较指向其他结构。`--design` 也不能绕过去重。
+
 ## 环境
 
 建议使用 Python 3.10–3.12。第 0–2 步读写结构需 [Gemmi 0.7.x](requirements.txt)，第 3 步生成建议还需 [PROPKA 3.5](../his_protonation/requirements.txt) 与 Reduce，读表和默认文本重启使用 Python 标准库。读取额外的 NetCDF 重启文件时才需要 netCDF4 或可读取该格式的 SciPy。
@@ -63,7 +89,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 
 | 阶段入口 | 主要文件与检查 |
 |---|---|
-| [1 · prepare_ecto.py](1_ecto_CIF/prepare_ecto.py) | `structure.cif`、`source.json`。核对原始坐标来源、异常几何和占有率记录。|
+| [1 · prepare_ecto.py](1_ecto_CIF/prepare_ecto.py) | [筛选表](1_ecto_CIF/sequence_selection.csv)、`structure.cif`、`source.json`。核对代表编号、坐标来源、异常几何和占有率记录。|
 | [2 · cif_to_pdb.py](2_pdb/cif_to_pdb.py) | `system.pdb`、`residue_map.csv`。检查链、TER、SSBOND、原始序号和 PDB 编号。此时 Amber 编号留空。|
 | [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | [review_his.py](3_leap_pdb/review_his.py) 生成 `his_review.csv`。逐位确认 HID/HIE/HIP 后，写出 `leap.pdb`、`templates.csv`、`his_decisions.json`。保留 CYX 配对和 NME、VAL/LEU 的处理。详见[第 3 步操作](3_leap_pdb/README.md)。|
 | [4 · run_leap_build.py](4_build/run_leap_build.py) | 检查 `inspect/disulfide_map.csv`、`probe/probe.log`、`build.log` 和最终拓扑、坐标。自动调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py)，将 `leap_resseq`、`amber_resseq` 和模板名写入本步的 `residue_map.csv`。|

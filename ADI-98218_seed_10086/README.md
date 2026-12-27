@@ -31,7 +31,7 @@
 | 入口 | 用途 |
 |---|---|
 | [0_initial_CIF](0_initial_CIF/) | 原始结构与来源索引 |
-| [1_ecto_CIF](1_ecto_CIF/) | 胞外区和游离 VHH 结构 |
+| [1_ecto_CIF](1_ecto_CIF/) | [逐个设计的筛选结果](1_ecto_CIF/sequence_selection.csv) 和 [筛选脚本](1_ecto_CIF/prepare_ecto.py)，随后生成复合物与游离 VHH 结构 |
 | [2_pdb](2_pdb/) | PDB 与残基编号映射 |
 | [3_leap_pdb](3_leap_pdb/) | [HIS 建议与人工确认](3_leap_pdb/README.md)，按最终选择生成 LEaP PDB |
 | [4_build](4_build/) | 体系拓扑与初始坐标 |

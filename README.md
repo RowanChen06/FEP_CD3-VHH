@@ -9,6 +9,10 @@
 
 **当前进度**　第 0–9 步脚本已就绪。第 0 步保存原始结构，第 1 步保存复合物和游离态 CIF，[ADI 第 2 步](ADI-98218_seed_10086/2_pdb/) 的 28 份 PDB 及编号表已生成并校验。ADI 第 3 步的 [HIS 建议表](ADI-98218_seed_10086/3_leap_pdb/his_review.csv) 已生成，正等待人工确认，见 [S105H 复核结果](ADI-98218_seed_10086/3_leap_pdb/HIS_RESULTS.md)。尚未生成 LEaP PDB。ADI 第 4–9 步及 h-NbBCII10 第 2–9 步尚未执行。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
 
+第 1 步的筛选明细可查看 [ADI 逐个设计的去向](ADI-98218_seed_10086/1_ecto_CIF/sequence_selection.csv) 和 [h-NbBCII10 逐个设计的去向](h-NbBCII10/1_ecto_CIF/sequence_selection.csv)。`selected=1` 的设计各生成两支结构，`reason` 说明去留原因，`canonical_id` 指向同序列代表。第 2 步沿用这套筛选规则。
+
+在仓库根目录运行 `./run_fep.sh ADI-98218_seed_10086 1 --all --select-only` 可从原件重查全部 H 链，只更新筛选表。将框架名换成 `h-NbBCII10` 即可检查另一组。
+
 ## 第 0–9 步脚本
 
 [ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
