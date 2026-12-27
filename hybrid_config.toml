@@ -1,0 +1,22 @@
+# 第 10 步专用。A 为 λ=0，B 为 λ=1。两种体系分别沿用各自 A 端的 NPT 末态盒子。
+# 仅用于混合拓扑构建和结构验收，不改变第 4–9 步输入。
+[hybrid]
+pair_beta_carbon = true           # 两端都有 CB 且不涉及 PRO 时按 CB 定位侧链
+clash_review_angstrom = 2.0       # 软核重原子与非排除重原子
+bond_review_angstrom = 0.30       # 新移植侧链与骨架连接键偏离平衡长度时复核
+multi_site_review_from = 3        # 大范围直接转换需复核是否拆成中间态
+
+[charge]
+# coion 在 A 浴中找与 ΔQ 同号的单价离子，随 A 端一起去耦。reject 禁止变电荷。
+mode = "coion"
+min_solute_angstrom = 12.0        # 对 A 和投影 B 的全部溶质重原子均须满足
+min_site_angstrom = 20.0          # 到突变位置
+min_ion_separation_angstrom = 12.0 # 多个参与去耦的离子之间
+
+[validation]
+# 总是核查两端物理投影、非键排除和 1–4。可选单点只在显式 --run 时执行。
+single_point = "off"             # off、openmm 或 sander
+cutoff_angstrom = 10.0
+energy_tolerance_kcal_mol = 0.05
+force_tolerance_kcal_mol_A = 0.05
+charge_tolerance_e = 0.0001

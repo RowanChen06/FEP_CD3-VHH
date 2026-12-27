@@ -31,9 +31,9 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/4_build/) | 14 + 14 | [28 份](ADI-98218_seed_10086/4_build/stage4_handoff.csv) | [汇总](ADI-98218_seed_10086/4_build/build_summary.csv) · [警告](ADI-98218_seed_10086/4_build/build_warnings.csv) | [短接触](ADI-98218_seed_10086/4_build/contact_review.csv) · [离子](ADI-98218_seed_10086/4_build/ion_review.csv) | 8 |
 | [h-NbBCII10](h-NbBCII10/4_build/) | 10 + 10 | [20 份](h-NbBCII10/4_build/stage4_handoff.csv) | [汇总](h-NbBCII10/4_build/build_summary.csv) · [警告](h-NbBCII10/4_build/build_warnings.csv) | [短接触](h-NbBCII10/4_build/contact_review.csv) · [离子](h-NbBCII10/4_build/ion_review.csv) | 2 |
 
-48 对拓扑和坐标均通过完整校验及 ParmEd 独立读回。`REVIEW` 表示有需要查看的警告，包括 PDB 末端改名、短接触和部分偏短的二硫键。两个框架的结果页分别列出了编号和距离。各子代在复合物与游离态中相对父本的电荷变化量一致。进行净电荷改变的 FEP 转化前，仍需确定电荷处理方案。
+48 对拓扑和坐标均通过完整校验及 ParmEd 独立读回。`REVIEW` 表示有需要查看的警告，包括 PDB 末端改名、短接触和部分偏短的二硫键。两个框架的结果页分别列出了编号和距离。各子代在复合物与游离态中相对父本的电荷变化量一致。第 10 步默认预选体相离子来补偿电荷，净电荷改变的比较一律列入人工复核。
 
-## 第 0–9 步脚本
+## 第 0–10 步脚本
 
 [ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
 
@@ -56,6 +56,12 @@
 
 两套 Framework 使用同一套 [MD 脚本与复核说明](md_workflow/README.md)，科学参数统一读取 [simulation_config.toml](simulation_config.toml)。第 5 步依次使用 10 和 2 kcal/(mol·Å²) 的主链约束，每轮最多 5000 步。第 6 步比较建模初态及两轮末态，复核表只列出异常端点。后续保持 200 ps 升温与 2 ns 分段 NPT，末态检查核对每一段的完成记录。当前仓库只提供这些阶段的脚本和模板。
 
+## 第 10 步混合拓扑
+
+[共用构建与验收逻辑](hybrid_topology/README.md) · [第 10 步参数](hybrid_config.toml) · [ADI 入口](ADI-98218_seed_10086/10_hybrid_topology/) · [h-NbBCII10 入口](h-NbBCII10/10_hybrid_topology/)
+
+从本框架的 `transformation_manifest.csv` 选取比较。当前 22 条 A → B 转换对应 44 个构建任务，其中 10 条转换改变净电荷。预览可用现有第 4 步文件，正式构建须等待两端的第 9 步检查通过。每个任务沿用本支 A 的周期盒与溶剂，按实际突变生成配对和软核掩码，回读拓扑后分别核对两个物理端点。第 10 步尚未生成项目混合拓扑或运行窗口。
+
 ## 在服务器上逐步检查
 
 仓库根目录的 [server.env](server.env) 统一管理主机信息、Amber、Python、程序路径、显卡和 CPU 并发。[run_fep.sh](run_fep.sh) 每次只调用一个 Framework 的一个阶段，直接在本机运行。以下例子均不启动模拟。
@@ -66,12 +72,14 @@
 ./run_fep.sh h-NbBCII10 1 --all --status --verify-all
 ./run_fep.sh ADI-98218_seed_10086 2 --design p246_f015_rep3 --dry-run
 ./run_fep.sh h-NbBCII10 5 --all --gpus 0,2,4,6 --jobs 4 --dry-run
+./run_fep.sh ADI-98218_seed_10086 10 --comparison p246__to__p246_f025_rep11 --dry-run
+./run_fep.sh h-NbBCII10 10 --all --dry-run
 ```
 
 - 在新机器上复制 `server.env` 为 `server.local.env`，只修改本地副本。也可用 `FEP_CONFIG=/path/to/custom.env` 指定整份配置。三者优先级为显式路径、本地副本、仓库默认值。环境变量可覆盖默认值。
-- 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。核验轨迹需要 netCDF4 或支持经典 NetCDF 的 SciPy。若环境缺少依赖，依照各项目的 `requirements.txt` 安装。
+- 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi、NumPy、ParmEd 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。核验轨迹需要 netCDF4 或支持经典 NetCDF 的 SciPy。若环境缺少依赖，依照各项目的 `requirements.txt` 安装。
 - 第 5、7、8 步使用 CUDA。默认按可见 GPU 自动识别卡数，可以用 `FEP_GPU_IDS` 限定卡号。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
-- 第 3 步的 `--suggest` 以及第 4、6、9 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–9 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
+- 第 3 步的 `--suggest` 以及第 4、6、9 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。第 10 步按 A 端和支路分组，`FEP_HYBRID_JOBS` 默认为 1。其他 CPU 阶段默认顺序处理。第 1–10 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
 
 ## 检查一个设计
 

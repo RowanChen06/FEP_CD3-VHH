@@ -1,0 +1,183 @@
+"""阶段 10 的依赖和断点保护。复核两端完整重启链与末态报告后才允许构建。
+所有文件定位均相对于当前仓库。只在专属转换目录写入，最后发布完成记录。
+"""
+
+import fcntl
+import json
+import os
+import tempfile
+from contextlib import contextmanager
+from dataclasses import asdict
+from pathlib import Path
+from types import SimpleNamespace
+
+from fep_common import ROOT, digest, read_csv, require
+
+from md_workflow import endpoints
+
+from .config import load, runtime
+from .plan import HERE, MANIFEST, edges
+
+VERSION = 1
+MANIFEST_NAME = "build_manifest.json"
+REQUIRED = {
+    "hybrid.prmtop",
+    "hybrid.rst7",
+    "atom_mapping.csv",
+    "masks.json",
+    "mutations.csv",
+    "coions.json",
+    "validation/endpoint_validation.csv",
+    "validation/cross_endpoint_14.json",
+    "validation/geometry_review.csv",
+    "validation/lambda0.in",
+    "validation/lambda1.in",
+}
+RESERVED = {p.split("/")[0] for p in REQUIRED} | {MANIFEST_NAME}
+
+
+def check_destination(dest):
+    for name in sorted(RESERVED):
+        require(not os.path.lexists(dest / name), f"已有未登记产物，拒绝覆盖 {dest / name}")
+
+
+def endpoint_paths(case):
+    build = case.directory(4)
+    npt = case.directory(8)
+    return (
+        build / "build.complete.json",
+        build / "system.prmtop",
+        build / "residue_map.csv",
+        build / "build_metrics.json",
+        npt / "npt3.complete.json",
+        npt / "npt3.rst7",
+        case.directory(9) / "endpoint_check.csv",
+    )
+
+
+def verify_endpoint(case):
+    """第 9 步表需与当前重启、参数及拓扑相符。只读复核不改写原表。"""
+    report = endpoint_paths(case)[-1]
+    require(report.is_file(), f"缺少第 9 步末态报告 {report.relative_to(ROOT)}")
+    rows = read_csv(report)
+    require(
+        len(rows) == 1 and rows[0]["status"] == "PASS", f"第 9 步尚未通过 {report.relative_to(ROOT)}"
+    )
+    args = SimpleNamespace(status=True, dry_run=False)
+    endpoints.prepare(args)
+    current = endpoints.check(case, args)
+    require(current["status"] == "PASS", f"当前端点检查未通过 {case.name} {current['notes']}")
+    for field in endpoints.FIELDS:
+        require(
+            str(current.get(field, "")) == rows[0][field],
+            f"第 9 步 {case.name} {case.system} 的 {field} 已失效，请核对末态报告",
+        )
+
+
+def fingerprints(plan):
+    repo = ROOT.parent
+    scripts = sorted((repo / "hybrid_topology").glob("*.py"))
+    paths = [
+        HERE / "build_hybrid.py",
+        *scripts,
+        ROOT / "amber_io.py",
+        ROOT / "residues.py",
+        ROOT / "fep_common.py",
+        repo / "md_workflow/endpoints.py",
+        *endpoint_paths(plan.a),
+        *endpoint_paths(plan.b),
+    ]
+    return {p.relative_to(repo).as_posix(): digest(p) for p in paths}
+
+
+def identity(plan, cfg):
+    return dict(
+        version=VERSION,
+        edge=asdict(plan.edge),
+        task=plan.identity,
+        settings=cfg,
+        required_reviews=list(plan.flags),
+        inputs=fingerprints(plan),
+    )
+
+
+def verify_result(dest, expected):
+    require(not (dest / MANIFEST_NAME).is_symlink(), "混合拓扑完成记录不能是符号链接")
+    manifest = json.loads((dest / MANIFEST_NAME).read_text(encoding="utf-8"))
+    require(
+        all(manifest.get(k) == v for k, v in expected.items()),
+        f"已保存的转换定义、输入、参数或脚本不一致 {dest}",
+    )
+    outputs = manifest["outputs"]
+    require(REQUIRED <= outputs.keys(), "混合拓扑完成记录缺少必需文件")
+    for name, sha in outputs.items():
+        path = dest / name
+        require(
+            path.resolve().is_relative_to(dest.resolve())
+            and not path.is_symlink()
+            and path.is_file()
+            and digest(path) == sha,
+            f"混合拓扑产物发生变化 {path}",
+        )
+    result = manifest["result"]
+    codes = set(filter(None, result["review_codes"].split("|")))
+    require(
+        set(expected["required_reviews"]) <= codes
+        and result["quality"] == ("REVIEW" if codes else "PASS"),
+        f"混合拓扑验收状态与复核项不一致 {dest}",
+    )
+    require(result["coion_count"] == abs(expected["task"]["delta_charge_e"]), "电荷补偿离子数量不一致")
+    require(
+        result["numerical_status"]
+        == ("NOT_RUN" if expected["settings"]["single_point"] == "off" else "PASS"),
+        "数值校验状态与参数不一致",
+    )
+    return result
+
+
+@contextmanager
+def publication(plan, expected):
+    dest = plan.directory
+    dest.mkdir(parents=True, exist_ok=True)
+    fd = os.open(dest, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if (dest / MANIFEST_NAME).is_file():
+            yield None, verify_result(dest, expected)
+            return
+        check_destination(dest)
+        versions = runtime(expected["settings"]["single_point"])
+        work = Path(tempfile.mkdtemp(dir=dest, prefix=".hybrid-"))
+        result = {}
+        try:
+            yield work, result
+            require(result.get("quality") in {"PASS", "REVIEW"}, "验收未完成")
+            require(
+                load() == expected["settings"]
+                and plan.edge in edges(read_csv(MANIFEST), [plan.edge.comparison])
+                and fingerprints(plan) == expected["inputs"],
+                "构建期间输入、参数、代码或转换清单发生变化",
+            )
+            files = {
+                p.relative_to(work).as_posix(): digest(p)
+                for p in work.rglob("*")
+                if p.is_file() and not p.is_symlink() and p.stat().st_size > 0
+            }
+            require(REQUIRED <= files.keys(), f"缺少产物 {sorted(REQUIRED - files.keys())}")
+            data = dict(expected, outputs=files, result=result, environment=versions)
+            done = work / MANIFEST_NAME
+            done.write_text(
+                json.dumps(data, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            items = [p for p in work.iterdir() if p != done] + [done]
+            for path in items:
+                require(not os.path.lexists(dest / path.name), f"拒绝覆盖 {dest / path.name}")
+            for path in items:
+                path.rename(dest / path.name)
+            work.rmdir()
+        except BaseException:
+            print(f"  构建未完成，排错目录 {work}", flush=True)
+            raise
+    finally:
+        os.close(fd)

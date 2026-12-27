@@ -21,6 +21,8 @@ usage() {
   ./run_fep.sh <Framework目录名> 4 --all --dry-run  # 读取 simulation_config.toml
   ./run_fep.sh <Framework目录名> <1-9> --all --status --verify-all
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
+  ./run_fep.sh <Framework目录名> 10 --all --dry-run
+  ./run_fep.sh <Framework目录名> 10 --comparison ID --check-inputs
 每次只运行指定步骤。用 --help 查看每步的参数。
 EOF
 }
@@ -37,8 +39,9 @@ else
     entries=(0_initial_CIF/prepare_sources.py 1_ecto_CIF/prepare_ecto.py
              2_pdb/cif_to_pdb.py 3_leap_pdb/prepare_leap_pdb.py 4_build/run_leap_build.py
              5_constrained_minimization/minimize.py 6_min_check/check_min.py 7_heating/heat.py
-             8_npt_equilibration/equilibrate.py 9_endpoint_check/check_endpoint.py)
-    [[ ${2:-} =~ ^[0-9]$ ]] || { usage; exit 2; }
+             8_npt_equilibration/equilibrate.py 9_endpoint_check/check_endpoint.py
+             10_hybrid_topology/build_hybrid.py)
+    [[ ${2:-} =~ ^([0-9]|10)$ ]] || { usage; exit 2; }
     stage=$2
     entry="$framework/${entries[$stage]}"
     shift 2
@@ -49,11 +52,11 @@ else
     done
 fi
 
-if [[ $mode == doctor || $mode == suggest || ( $mode == execute && $stage -ge 4 && $stage -le 8 ) ]]; then
+if [[ $mode == doctor || $mode == suggest || ( $mode == execute && ( ( $stage -ge 4 && $stage -le 8 ) || $stage == 10 ) ) ]]; then
     if [[ -n $AMBER_ENV && -r $AMBER_ENV ]]; then
         # shellcheck disable=SC1090
         source "$AMBER_ENV"
-    elif [[ -n $AMBER_ENV && $mode == execute ]]; then
+    elif [[ -n $AMBER_ENV && $mode == execute && $stage != 10 ]]; then
         echo "找不到 $AMBER_ENV，请检查 server.env 或显式设置 AMBER_ENV 为空。" >&2
         exit 2
     fi
@@ -97,6 +100,7 @@ sys.path.insert(0, sys.argv[1])
 from leap_build.config import load_config
 from md_workflow.config import dynamics, endpoint, review, rounds
 from md_workflow.trajectory import reader
+from hybrid_topology.config import load as hybrid_config, runtime
 
 steps = rounds()
 checks = review()
@@ -108,6 +112,13 @@ print(f"第 6 步 GMAX 复核阈值 {checks['gmax_review']:g}，第 7–8 步累
 cfg = load_config()
 print(f"第 4 步 {cfg.solvation}，中和后添加 {cfg.salt_molarity:g} M {cfg.salt}")
 missing = False
+hybrid = hybrid_config()
+print(f"第 10 步净电荷策略 {hybrid['mode']}，物理投影单点 {hybrid['single_point']}，并发 {os.environ.get('FEP_HYBRID_JOBS','1')}")
+try:
+    print("第 10 步依赖", runtime(hybrid["single_point"]))
+except RuntimeError as exc:
+    print(exc, file=sys.stderr)
+    missing = True
 for name in cfg.sources:
     path = Path(sys.argv[2]) / "leap" / "cmd" / name
     if not (path.is_file() and os.access(path, os.R_OK)):

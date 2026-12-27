@@ -1,12 +1,13 @@
-# 第 0–9 步操作说明
+# 第 0–10 步操作说明
 
-第 2 步复核使用同级的 [disulfide_review](../disulfide_review/)，第 3 步及下游校验使用 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。各阶段单独调用。第 1–4 步已完成，共 28 个体系。可直接检查[二硫键决定](2_pdb/disulfide_review.csv)、[HIS 决定](3_leap_pdb/his_review.csv)和[第 3 步索引](3_leap_pdb/stage3_handoff.csv)。[第 4 步结果和复核要点](4_build/README.md)包含正式拓扑、初始坐标和[逐体系核验](4_build/stage4_handoff.csv)。尚未执行第 5–9 步。
+第 2 步复核使用同级的 [disulfide_review](../disulfide_review/)，第 3 步及下游校验使用 [his_protonation](../his_protonation/)。复制项目时保留相对位置。脚本根据本目录的 [设计清单](design_manifest.csv) 和 [结构索引](0_initial_CIF/structure_sources.csv) 找到输入和端点。各阶段单独调用。第 1–4 步已完成，共 28 个体系。可直接检查[二硫键决定](2_pdb/disulfide_review.csv)、[HIS 决定](3_leap_pdb/his_review.csv)和[第 3 步索引](3_leap_pdb/stage3_handoff.csv)。[第 4 步结果和复核要点](4_build/README.md)包含正式拓扑、初始坐标和[逐体系核验](4_build/stage4_handoff.csv)。尚未执行第 5–10 步的正式计算。
 
 ## 选择样本
 
-- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3–9 步的 `--all` 从转化清单读取去重的比较端点，忽略已取消或禁用的比较。
+- 第 0–9 步用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3–9 步的 `--all` 从转化清单读取并去重比较端点和已登记的中间端点，忽略已取消或禁用的比较。
+- 第 10 步用 `--comparison ID` 选择一条比较，可重复指定。也可用 `--all` 选择所有启用的比较。
 - 第 0 步另外支持 `--kept`，包含所有父代与保留子代，保留同序列设计的原始文件。也可以用 `--design` 单独核查未保留样本。
-- 第 1–9 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
+- 第 1–10 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
 - 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录，第 9 步用它只读复查末态。[第 2 步](2_pdb/README.md) 和 [第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8 步会调用 PMEMD。
 
 ### 从第 0 步到第 2 步，哪些子代进入计算
@@ -83,9 +84,9 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 
 若缺失 RFD4 原件，可在第 0 步指定 `--rfd4-root /path/to/rfd4-CD3-VHH` 或 `--fetch`，前者使用本地归档，后者仅在缺少文件时联网读取固定版本。只有改用 `--run` 才写入缺失原件。文件与清单不符时拒绝覆盖。第 1 步只使用本地原件。
 
-### 第 1–9 步
+### 第 1–10 步文件速查
 
-每步脚本在阶段根目录。实际输出位于 `<阶段>/<体系>/<endpoint_subdir>/`。同一父代的端点可被多组比较引用。第 2 步起的文件名为后续运行约定。
+每步脚本在阶段根目录。第 1–9 步的输出位于 `<阶段>/<体系>/<endpoint_subdir>/`。同一父代的端点可被多组比较引用。第 10 步改按 `<relative_dir>/<体系>/` 保存每条转换，显式分段时追加转换编号。
 
 | 阶段入口 | 主要文件与检查 |
 |---|---|
@@ -98,12 +99,24 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [7 · heat.py](7_heating/heat.py) | 从最小化后的坐标升温。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
 | [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。每段分别核验后再继续。|
 | [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。`--all --run` 另在阶段根目录写 `endpoint_summary_<体系选项>.csv`，按本次检查覆盖同名报告。单独复查某个设计后，如需最新总表应重新汇总。|
+| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
+
+### 第 10 步
+
+在本 Framework 根目录先只读查看突变与电荷，再核验输入。
+
+```bash
+python 10_hybrid_topology/build_hybrid.py --comparison p246__to__p246_f025_rep11 --dry-run
+python 10_hybrid_topology/build_hybrid.py --all --check-inputs
+```
+
+共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。正式构建使用 NumPy 和 ParmEd，按 [requirements.txt](requirements.txt) 检查环境。
 
 ## 本机并发
 
 - 第 5、7、8 步可用 `--gpus 0,2,4` 缩小选卡范围，`--jobs 2` 限制同时运行的端点数。默认每张合格的空闲卡运行一个端点。第 8 步的三段 NPT 在同一张卡上按顺序运行。正在使用的卡自动跳过，任务由其余可用卡动态领取。
 - 同一用户同时运行两个 Framework 时，默认共享按 GPU UUID 命名的文件锁。调度在本批启动时查询一次显卡，不会接管其他用户的任务。跨账号或其他软件不受这些锁约束，应预先划定可用卡号。
-- 第 3 步的 `--suggest` 和第 4、6、9 步默认并发上限由 `FEP_CPU_JOBS` 给出。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
+- 第 3 步的 `--suggest` 和第 4、6、9 步默认并发上限由 `FEP_CPU_JOBS` 给出。第 10 步按 A 端与支路复用输入，`FEP_HYBRID_JOBS` 默认为 1。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
 - `--dry-run` 不探测显卡。批量预览只展开每种体系、每种 H 链长度的首份相同模板。所有目标路径仍会列出。
 
 ## 验收和重试

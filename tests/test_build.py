@@ -117,8 +117,12 @@ class ConfigTests(Temporary):
             dict(status="planned", endpoint_a=keep[0], endpoint_b=keep[1]),
             dict(status="planned", endpoint_a=keep[1], endpoint_b=keep[0]),
         ]
-        with patch.object(common.his_review(), "read_csv", return_value=rows):
+        manifest = common.ROOT / "transformation_manifest.csv"
+        with patch.object(
+            common, "read_csv", side_effect=lambda path: rows if path == manifest else read_csv(path)
+        ) as reader:
             cases = common.cases(SimpleNamespace(all=True, design=None, system="both"), 4)
+        self.assertEqual(sum(call.args == (manifest,) for call in reader.call_args_list), 1)
         self.assertEqual(
             [(c.name, c.system) for c in cases], [(k, s) for k in keep for s in common.SYSTEMS]
         )

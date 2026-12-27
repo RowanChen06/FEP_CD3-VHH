@@ -187,7 +187,15 @@ def cases(args, stage, selector=None):
 
     names = args.design or list(canonical)
     if stage >= 3 and getattr(args, "all", False):
-        names = his_review().planned_designs()
+        # 显式多段转换还需要中间端点。只遍历一次清单，保持首次出现顺序。
+        names = []
+        for edge in read_csv(ROOT / "transformation_manifest.csv"):
+            if edge["status"].strip().lower() in {"cancelled", "canceled", "excluded", "disabled"}:
+                continue
+            require(edge["endpoint_a"] and edge["endpoint_b"], "转化清单中的端点不能为空")
+            names.extend((edge["endpoint_a"], edge["endpoint_b"]))
+            names.extend(edge[key] for key in ("step_from", "step_to") if edge.get(key))
+        require(names, "转化清单中没有可选的端点")
     if stage == 0 and args.kept:
         names = [key for key, r in designs.items() if r["role"] == "parent" or r["keep"] == "1"]
     systems = ("source",) if stage == 0 else (SYSTEMS if args.system == "both" else (args.system,))

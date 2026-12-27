@@ -6,7 +6,7 @@
 
 ## 从父代 p602 出发
 
-点击子代可查原始结构。突变使用 H 链从 1 开始的序列位置，未换算为 Amber 或抗体专用编号。第 1 步列直接打开 CIF，第 9 步和比较阶段仍为预留目录。
+点击子代可查原始结构。突变使用 H 链从 1 开始的序列位置，未换算为 Amber 或抗体专用编号。第 1 步列直接打开 CIF，第 9 步和比较阶段的结果目录尚未写入计算产物。
 
 父代 p602 的第 1 步结构　[复合物](1_ecto_CIF/CD3-VHH/p602/parent/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/parent/structure.cif)
 
@@ -46,7 +46,7 @@
 
 ### 0–9　同一个端点可供不同任务引用
 
-[第 0–9 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [第 3 步分组规则](3_leap_pdb/README.md)
+[第 0–10 步脚本与操作说明](SCRIPTS.md) · [通用二硫键子程序](../disulfide_review/) · [通用 HIS 子程序](../his_protonation/) · [第 3 步分组规则](3_leap_pdb/README.md)
 
 **第 1–4 步已完成。** [第 1 步筛选表](1_ecto_CIF/sequence_selection.csv) 选出 10 个设计。复合物保留 RFD4 的 D/E/H，游离态从同一文件提取 H。第 2 步有 [20 份 PDB 及编号表](2_pdb/stage2_handoff.csv)，第 3 步有 [20 份 LEaP 输入及模板记录](3_leap_pdb/stage3_handoff.csv)。
 
@@ -66,7 +66,8 @@ python 5_constrained_minimization/minimize.py --design p602 --dry-run
 ### 10–13　比较目标与实际转换分开登记
 
 - `parent_vs_parent/A__to__B/` 用于父代间比较。父子代使用 `parent_vs_offspring/<父代>/A__to__B/`。子代间使用 `offspring_vs_offspring/A__to__B/`。每个任务下分别保留 `CD3-VHH/` 与 `VHH/`。
-- `comparison_id` 指研究问题，方向固定为 `endpoint_a` → `endpoint_b`。当前仅预留比较，`transformation_id`、`step_from`、`step_to` 暂空。确认转换路径后，每段实际转换各占一行，共用原比较编号。多段任务可在各体系目录下按转换编号分开存放。
+- `comparison_id` 指研究问题，方向固定为 `endpoint_a` → `endpoint_b`。`transformation_id`、`step_from`、`step_to` 同时留空时按一段直接转换处理。明确拆分路径时，每段各占一行，填齐三列，共用原比较编号。
+- [第 10 步](10_hybrid_topology/README.md) 调用[共享程序](../hybrid_topology/README.md)，统一读取 [hybrid_config.toml](../hybrid_config.toml)。预览只需第 4 步映射及摘要，正式构建会核对两端的第 9 步报告。
 - [第 13 步](13_results_summary/) 按比较类别汇总，并保留 `free_energy_network/` 和 `figures/`。仅在有合格结果时填写 ΔΔG，方向为 B 的结合自由能减去 A 的结合自由能。
 
 ## 结构追溯
