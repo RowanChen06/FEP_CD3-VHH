@@ -1,16 +1,16 @@
-# 说明 第 7 步 NVT 升温 150 ps 后保持 300 K 共 50 ps。
-@SYSTEM@ NVT heating from 10 to 300 K and 50 ps hold
+# 说明 第 7 步，按根目录配置升温并在目标温度维持，起始坐标为第二轮最小化末态。
+@SYSTEM@ NVT heating from @INITIAL@ to @TARGET@ K
 &cntrl
   imin = 0, irest = 0, ntx = 1, ntxo = 1,
-  nstlim = 200000, dt = 0.001,
-  ntb = 1, ntp = 0, igb = 0, cut = 10.0,
-  tempi = 10.0, temp0 = 300.0, ntt = 3, gamma_ln = 1.0, ig = -1,
+  nstlim = @STEPS@, dt = @DT@,
+  ntb = 1, ntp = 0, igb = 0, cut = @CUTOFF@,
+  tempi = @INITIAL@, temp0 = @TARGET@, ntt = 3, gamma_ln = @GAMMA@, ig = -1,
   ntc = 2, ntf = 2, tol = 0.00001, nscm = 0,
-  ntr = 1, restraint_wt = 2.0,
+  ntr = 1, restraint_wt = @WEIGHT@,
   restraintmask = '@BACKBONE@',
   nmropt = 1,
-  ntpr = 1000, ntwx = 5000, ntwr = 50000, ntwe = 0, ioutfm = 1,
+  ntpr = @NTPR@, ntwx = @NTWX@, ntwr = @NTWR@, ntwe = 0, ioutfm = 1,
 /
-&wt TYPE='TEMP0', istep1=0, istep2=150000, value1=10.0, value2=300.0, /
-&wt TYPE='TEMP0', istep1=150001, istep2=200000, value1=300.0, value2=300.0, /
+&wt TYPE='TEMP0', istep1=0, istep2=@RAMP@, value1=@INITIAL@, value2=@TARGET@, /
+&wt TYPE='TEMP0', istep1=@HOLD@, istep2=@STEPS@, value1=@TARGET@, value2=@TARGET@, /
 &wt TYPE='END', /

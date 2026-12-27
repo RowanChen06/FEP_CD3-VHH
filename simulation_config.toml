@@ -1,4 +1,4 @@
-# 两个 Framework 共用的第 4 步科学参数。距离使用 Å，浓度使用 mol/L。
+# 两个 Framework 共用的第 4–9 步参数。距离使用 Å，浓度使用 mol/L。
 # 服务器路径、CPU 并发和线程数在 server.env。第 2 步决定二硫键，
 # 第 3 步决定 HIS 模板和 pH。保留 CD3 的 NME 封端与 VHH 的标准自由端。
 
@@ -20,3 +20,68 @@ ion_solute_min_angstrom = 2.0        # 离子到蛋白质重原子
 ion_ion_min_angstrom = 2.5
 interface_radius_angstrom = 5.0      # 同时距 CD3、VHH 重原子不超过此值
 his_contact_min_angstrom = 2.8       # HIS 咪唑环与其他链的重原子，提示短接触
+
+# 第 5 步。两轮的约束参考都取自第 4 步 system.inpcrd。
+# 仅约束蛋白主链，排除 NME、氢、侧链和溶剂。力常数单位 kcal/(mol·Å²)。
+[minimization]
+restraint_atoms = ["N", "CA", "C", "O", "OXT"]
+cutoff_angstrom = 10.0
+ntmin = 1                           # 先最速下降，再共轭梯度
+ntpr = 100                          # 能量记录间隔
+ntwr = 5000                         # 重启文件写出间隔
+
+[minimization.min1]
+restraint_wt = 10.0
+maxcyc = 5000
+ncyc = 1000                         # 计入 maxcyc
+drms = 0.01                         # RMS 梯度收敛目标，kcal/(mol·Å)
+
+[minimization.min2]
+restraint_wt = 2.0
+maxcyc = 5000
+ncyc = 500
+drms = 0.001
+
+# 第 6 步。以下是复核提示阈值，不参与建模或能量计算。
+# HIS 与初始界面离子沿用 [checks] 的判定距离。
+[min_check]
+peptide_range_angstrom = [1.15, 1.60]
+disulfide_range_angstrom = [1.80, 2.30]
+cb_sg_sg_range_deg = [90.0, 120.0]
+chi3_deviation_deg = 30.0            # |χ3| 偏离 90° 的允许范围
+leap_contact_min_angstrom = 1.5      # 跟踪第 4 步报告的原子对，含氢
+heavy_contact_min_angstrom = 2.0     # 非键合溶质重原子
+interface_cutoff_angstrom = 4.0
+gmax_review = 1.0                    # 仅提示末轮最大梯度，kcal/(mol·Å)
+
+# 第 7–8 步。保留原来的时长、温度及压力设置，时间单位 ps。
+# 各段累计时间和输出帧数由程序推算。NPT 的参考结构仍为第二轮最小化末态。
+[dynamics]
+temperature_K = 300.0
+cutoff_angstrom = 10.0
+gamma_ln = 1.0
+
+[dynamics.heat]
+initial_temperature_K = 10.0
+ramp_steps = 150000
+nstlim = 200000
+dt_ps = 0.001
+restraint_wt = 2.0
+ntpr = 1000
+ntwx = 5000
+ntwr = 50000
+
+[dynamics.npt]
+pressure_bar = 1.0
+nstlim = [250000, 250000, 500000]
+dt_ps = 0.002
+restraint_wt = [2.0, 0.5, 0.0]
+ntpr = 500
+ntwx = 2500
+ntwr = 25000
+
+# 第 9 步。复合物按周期性边界检查界面，两种体系均检查重原子键偏差。
+[endpoint_check]
+interface_cutoff_angstrom = 4.0
+short_contact_angstrom = 2.4
+bond_deviation_angstrom = 0.5

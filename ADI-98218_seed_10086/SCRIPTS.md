@@ -4,10 +4,10 @@
 
 ## 选择样本
 
-- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3、4 步的 `--all` 从转化清单读取去重的比较端点，忽略已取消或禁用的比较。
+- 用 `--design ID` 选单个设计，可重复指定。用 `--all` 选择本 Framework 的父代和保留子代中的序列代表。两者互斥。第 3–9 步的 `--all` 从转化清单读取去重的比较端点，忽略已取消或禁用的比较。
 - 第 0 步另外支持 `--kept`，包含所有父代与保留子代，保留同序列设计的原始文件。也可以用 `--design` 单独核查未保留样本。
 - 第 1–9 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
-- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录。[第 2 步](2_pdb/README.md) 和 [第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8 步会调用 PMEMD。
+- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录，第 9 步用它只读复查末态。[第 2 步](2_pdb/README.md) 和 [第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8 步会调用 PMEMD。
 
 ### 从第 0 步到第 2 步，哪些子代进入计算
 
@@ -52,7 +52,7 @@ source "$AMBER_ENV"
 export PATH="$FEP_CONDA_PREFIX/bin:$FEP_AMBER_BIN:$PATH"
 ```
 
-第 4 和 6 步分别调用 `TLEAP` 和 `CPPTRAJ`。第 5 步使用 `PMEMD_MIN`，第 7、8 步使用 `PMEMD`。第 0–3、9 步不需要 GPU。更换机器的操作见[根目录说明](../README.md)。
+第 5–9 步需要根目录的 [md_workflow](../md_workflow/README.md) 与 [simulation_config.toml](../simulation_config.toml)。第 4 和 6 步分别调用 `TLEAP` 和 `CPPTRAJ`。第 5 步使用 `PMEMD_MIN`，第 7、8 步使用 `PMEMD`。第 0–3、9 步不需要 GPU。更换机器的操作见[根目录说明](../README.md)。
 
 ## 先预览
 
@@ -93,8 +93,8 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [2 · cif_to_pdb.py](2_pdb/cif_to_pdb.py) | [review_disulfides.py](2_pdb/review_disulfides.py) 生成 `disulfide_review.csv`、`disulfide_details.csv`、`disulfide_exceptions.csv`。仅在相关决定为 KEEP 且已确认时才写入或复用 `system.pdb`、`residue_map.csv`。Amber 编号暂留空。详见[复核流程](2_pdb/README.md)。|
 | [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | [review_his.py](3_leap_pdb/review_his.py) 生成主表 `his_review.csv`、明细 `his_details.csv` 与异常清单 `his_exceptions.csv`。CD3 每个位点统一确认，VHH 按设计和体系分别确认。只在 `--run` 时写出 `leap.pdb`、`templates.csv`、`his_decisions.json`。保留 CYX 配对和 NME、VAL/LEU 的处理。详见[第 3 步操作](3_leap_pdb/README.md)。|
 | [4 · run_leap_build.py](4_build/run_leap_build.py) | 读取[共享建模参数](../simulation_config.toml)，核对 LEaP 编号、封端、HIS、二硫键、拓扑、水盒与离子。调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py) 回填编号。正式运行后查看 `build_summary.csv` 和 `build_warnings.csv`，详见[建模说明](4_build/README.md)。|
-| [5 · minimize.py](5_constrained_minimization/minimize.py) | `min.in`、`min.out`、`min.rst7`、`min.mdinfo`。检查 FINAL RESULTS、能量和梯度。|
-| [6 · check_min.py](6_min_check/check_min.py) | `min_log.tsv`、`link_geometry.csv`、`backbone_rmsd.dat`、短接触报告。另对复合物输出界面接触与界面 Cα RMSD。检查后再决定是否升温。|
+| [5 · minimize.py](5_constrained_minimization/minimize.py) | 两轮主链约束 10 → 2，各最多 5000 步。`min1.rst7` → `min.rst7`，两轮均参考 `system.inpcrd`。查看 `min_summary.csv`。|
+| [6 · check_min.py](6_min_check/check_min.py) | 对比初态和两轮末态，检查 `min_check_summary.csv` 及 `min_review.csv`。逐项追踪二硫键、肽键、原始含氢短接触、跨链 HIS 及复合物界面。|
 | [7 · heat.py](7_heating/heat.py) | 从最小化后的坐标升温。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
 | [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。每段分别核验后再继续。|
 | [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。`--all --run` 另在阶段根目录写 `endpoint_summary_<体系选项>.csv`，按本次检查覆盖同名报告。单独复查某个设计后，如需最新总表应重新汇总。|
@@ -103,12 +103,12 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 
 - 第 5、7、8 步可用 `--gpus 0,2,4` 缩小选卡范围，`--jobs 2` 限制同时运行的端点数。默认每张合格的空闲卡运行一个端点。第 8 步的三段 NPT 在同一张卡上按顺序运行。正在使用的卡自动跳过，任务由其余可用卡动态领取。
 - 同一用户同时运行两个 Framework 时，默认共享按 GPU UUID 命名的文件锁。调度在本批启动时查询一次显卡，不会接管其他用户的任务。跨账号或其他软件不受这些锁约束，应预先划定可用卡号。
-- 第 3 步的 `--suggest` 和第 4、6 步默认并发上限由 `FEP_CPU_JOBS` 给出。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
+- 第 3 步的 `--suggest` 和第 4、6、9 步默认并发上限由 `FEP_CPU_JOBS` 给出。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
 - `--dry-run` 不探测显卡。批量预览只展开每种体系、每种 H 链长度的首份相同模板。所有目标路径仍会列出。
 
 ## 验收和重试
 
-- 第 1–8 步使用临时目录和 `*.complete.json`，记录主要脚本、输入和产物的 SHA-256。第 4 步起，对至少 1 MiB 且大小和修改时间均未变的文件使用快速核对。`--verify-all` 强制按内容校验。匹配的阶段会跳过。未登记的同名文件、输入变化和被改动的产物会阻止覆盖。第 8 步分段记录，可以从未完成的段继续。
+- 第 1–8 步使用临时目录和 `*.complete.json`，记录主要脚本、输入和产物的 SHA-256。第 4 步起，对至少 1 MiB 且大小和修改时间均未变的文件使用快速核对。`--verify-all` 强制按内容校验。匹配的阶段会跳过。未登记的同名文件、输入变化和被改动的产物会阻止覆盖。第 5、8 步分段记录，可以从未完成的段继续。
 - 写入端点时使用系统文件锁，进程退出会释放。失败时查看日志中打印的临时目录。因修改参数而需要重做时，先将对应端点的旧产物和完成记录一起移到备份目录，保留依赖的历史文件。脚本不自动删除结果。
-- 第 6 步的完成标记说明分析程序执行成功。短接触、键长、能量与梯度仍需人工审阅。
+- 第 6 步只放行 `PASS` 或 `APPROVED` 端点。异常需在 `6_min_check/min_review.csv` 将 `decision` 填为 `APPROVE` 并填写 `reason`，详见[复核说明](../md_workflow/README.md)。
 - 第 9 步 `PASS` 代表所列格式和几何检查通过。`REVIEW` 代表有需人工判断的接触或键长异常。`FAIL` 代表文件缺失、数据不一致或检查失败。只要存在 `REVIEW` 或 `FAIL` 就返回非零退出码。这些状态不能证明平衡充分，也不代表结合能排序。

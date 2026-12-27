@@ -23,6 +23,7 @@ from local_runtime import GPU_STAGES, dispatch, engine, ids, workers
 STRICT_VERIFY = False
 SS_REVIEW = None
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(1, str(ROOT.parent))
 STAGES = (
     "0_initial_CIF",
     "1_ecto_CIF",
@@ -185,7 +186,7 @@ def cases(args, stage, selector=None):
         destinations.add(subdir)
 
     names = args.design or list(canonical)
-    if stage in (3, 4) and getattr(args, "all", False):
+    if stage >= 3 and getattr(args, "all", False):
         names = his_review().planned_designs()
     if stage == 0 and args.kept:
         names = [key for key, r in designs.items() if r["role"] == "parent" or r["keep"] == "1"]
@@ -211,26 +212,31 @@ LABELS = {
     2: ("pdb",),
     3: ("leap_pdb",),
     4: ("build",),
-    5: ("min",),
+    5: ("min1", "min"),
     6: ("check",),
     7: ("heat",),
     8: ("npt1", "npt2", "npt3"),
 }
-GPU_INPUTS = {
-    5: ((4, "build"),),
-    7: ((4, "build"), (5, "min"), (6, "check")),
-    8: ((4, "build"), (5, "min"), (6, "check"), (7, "heat")),
+# 依赖按实际交接顺序核验。缺失中间一段时不允许从孤立的末段记录继续。
+PREVIOUS = {
+    (5, "min1"): (4, "build"),
+    (5, "min"): (5, "min1"),
+    (6, "check"): (5, "min"),
+    (7, "heat"): (6, "check"),
+    (8, "npt1"): (7, "heat"),
+    (8, "npt2"): (8, "npt1"),
+    (8, "npt3"): (8, "npt2"),
 }
 ERRORS = (OSError, ValueError, RuntimeError, KeyError, ImportError, IndexError)
 
 
 def already_done(case, stage):
     labels = LABELS[stage]
-    for label in labels:
-        if not receipt(case, stage, label).exists():
-            return False
-        verify(case, stage, label)
-    return True
+    for label in reversed(labels):
+        if receipt(case, stage, label).exists():
+            verify(case, stage, label)
+            return label == labels[-1]
+    return False
 
 
 def main(
@@ -242,7 +248,7 @@ def main(
     group.add_argument(
         "--all",
         action="store_true",
-        help="转化清单中的去重端点" if stage in (3, 4) else "所有父代及保留子代中的序列代表",
+        help="转化清单中的去重端点" if stage >= 3 else "所有父代及保留子代中的序列代表",
     )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="只预览，按体系和长度各显示一次模板")
@@ -264,9 +270,11 @@ def main(
     else:
         parser.add_argument("--system", choices=(*SYSTEMS, "both"), default="both")
         parser.add_argument("--verify-all", action="store_true", help="复核记录时对大文件也重算 SHA-256")
-        if stage in LABELS:
+        if stage in LABELS or stage == 9:
             mode.add_argument(
-                "--status", action="store_true", help="只读核查本阶段的完成记录，不调用计算程序"
+                "--status",
+                action="store_true",
+                help="只读核查本阶段，阶段 9 只读复核末态，不调用外部程序",
             )
     if stage == 2:
         disulfide_review().configure(mode)
@@ -331,16 +339,35 @@ def main(
         if stage in LABELS and not args.dry_run:
             try:
                 if already_done(case, stage):
-                    print(f"{label}  SKIP verified {LABELS[stage][-1]}")
-                    outcomes[case.name, case.system] = {"status": "SKIP"}
+                    quality = ""
+                    if stage == 6:
+                        from md_workflow.review import disposition
+
+                        quality = disposition(case)
+                        failures += int(quality == "REVIEW")
+                    print(f"{label}  SKIP verified {LABELS[stage][-1]} {quality}".rstrip())
+                    outcomes[case.name, case.system] = {"status": "SKIP", "quality": quality}
                     skipped += 1
                     continue
                 if args.status:
-                    print(f"{label}  PENDING")
+                    partial = [k for k in LABELS[stage] if receipt(case, stage, k).is_file()]
+                    print(f"{label}  PENDING" + (f" (verified {','.join(partial)})" if partial else ""))
                     continue
-                for previous, name in GPU_INPUTS.get(stage, ()):
+                if stage >= 5:
+                    for part in LABELS[stage]:
+                        if receipt(case, stage, part).is_file():
+                            continue
+                        for ext in ("in", "out", "mdinfo", "rst7", "nc"):
+                            output = path / f"{part}.{ext}"
+                            require(not os.path.lexists(output), f"Untracked output exists: {output}")
+                    previous, name = PREVIOUS[stage, LABELS[stage][0]]
                     required = receipt(case, previous, name)
                     require(required.is_file(), f"缺少第 {previous} 步的完成记录 {required}")
+                    verify(case, previous, name)
+                    if stage == 7:
+                        from md_workflow.review import require_ready
+
+                        require_ready(case)
             except ERRORS as error:
                 print(f"{label}  FAILED {error}", file=sys.stderr)
                 outcomes[case.name, case.system] = {"status": "FAIL", "error": str(error)}
@@ -355,6 +382,12 @@ def main(
     results = []
     if pending:
         try:
+            if args.run and stage in (5, 6, 7, 8):
+                SS_REVIEW = disulfide_review().preflight(pending, args, stage=stage)
+            if args.run and stage in (7, 8):
+                from md_workflow.trajectory import reader
+
+                reader()
             args.executable = engine(stage, preview=args.dry_run)
             if args.dry_run:
                 results = dispatch(pending, [None], execute)
@@ -402,6 +435,53 @@ def shared_build_inputs():
     return {p.relative_to(repo).as_posix(): digest(p) for p in sources}
 
 
+# 仅这两处读配置和合并表格的修改兼容已有建模记录。按修改前、后哈希成对核对，
+# 不豁免文件，也不改写旧收据。其他代码、模板、建模字段和所有输出仍逐一校验。
+BUILD_COMPAT = {
+    "leap_build/config.py": (
+        "d41049bc57931f4b368bbd345830acc06601b1b4b3db9a0e7cc51b2d7f0d1ed2",
+        "9c40f6b3f2cc31495efc2cf4a896830d693f2cf5f45e9f6c5c48f38a686e2166",
+    ),
+    "leap_build/report.py": (
+        "0765b715f8a8de6b368b0605b89894441e93f98ae7cc995b12f43de23388d243",
+        "7d1db34a69ad73c1155c2788f197ec3e5afe5628e98f1bae195ea67312569d7c",
+    ),
+}
+
+
+def build_matches(info, directory):
+    from leap_build.config import load_config, matches_snapshot
+
+    saved = info.get("project_inputs", {})
+    current = shared_build_inputs()
+    config = "simulation_config.toml"
+    if saved.keys() != current.keys() or saved[config] != info["outputs"].get(config):
+        return False
+    for name in current.keys() - {config}:
+        pair = (saved[name], current[name])
+        if pair[0] != pair[1] and pair != BUILD_COMPAT.get(name):
+            return False
+    return matches_snapshot(directory / config, saved[config], load_config(ROOT.parent / config))
+
+
+def protocol_inputs(stage, label):
+    """软件按实际阶段记录，参数按轮次记录。下游阈值变化不触发上游重算。"""
+    from md_workflow.config import parameters
+
+    repo = ROOT.parent
+    modules = {
+        5: ("engine", "logs"),
+        6: ("diagnostics", "geometry", "review"),
+        7: ("engine", "logs", "trajectory"),
+        8: ("engine", "logs", "trajectory"),
+    }
+    files = [repo / "md_workflow" / (name + ".py") for name in ("__init__", "config", *modules[stage])]
+    return {
+        "parameters": parameters(stage, label, repo / "simulation_config.toml"),
+        "code": {p.relative_to(repo).as_posix(): digest(p) for p in files},
+    }
+
+
 def input_template(path):
     """只剥离模板头的中文阅读说明，保证实际交给 Amber 的内容是纯 ASCII。"""
     text = path.read_text(encoding="utf-8")
@@ -425,9 +505,20 @@ def verify(case, stage, label):
     )
     if stage == 4:
         require(
-            info.get("project_inputs") == shared_build_inputs(),
+            build_matches(info, path.parent),
             f"第 4 步共享参数或代码已改变，请先归档旧建模结果和下游产物：{path}",
         )
+    if stage in (5, 6, 7, 8):
+        require(
+            info.get("project_inputs") == protocol_inputs(stage, label),
+            f"第 {stage} 步 {label} 参数或共享程序不匹配，请先归档受影响的输出和后续阶段 {path}",
+        )
+        previous = verify(case, *PREVIOUS[stage, label])
+        require(previous.relative_to(ROOT).as_posix() in info["inputs"], f"缺少前序记录 {previous}")
+        if stage == 7:
+            from md_workflow.review import require_ready
+
+            require_ready(case)
     for base, group in ((path.parent, "outputs"), (ROOT, "inputs")):
         require(info[group], f"Empty {group}: {path}")
         for name, expected in info[group].items():
@@ -437,13 +528,13 @@ def verify(case, stage, label):
             if cached and not STRICT_VERIFY and list(stamp(target)[:2]) == cached:
                 continue
             require(digest(target) == expected, f"Changed {group}: {target}")
-    if stage >= 3:
+    if stage in (3, 4):
         his_review().approved_states(case)
     return path
 
 
 @contextmanager
-def publish(case, stage, label, inputs, outputs):
+def publish(case, stage, label, inputs, outputs, *, settings=None):
     """Preserve failed scratch directories for diagnosis. Publish the receipt last."""
     path = receipt(case, stage, label)
     dest = path.parent
@@ -456,6 +547,10 @@ def publish(case, stage, label, inputs, outputs):
             raise RuntimeError(f"另一个进程正在写入 {dest}") from exc
         inputs = [*inputs, *stage_code(stage)]
         project_inputs = shared_build_inputs() if stage == 4 else None
+        if stage in (5, 6, 7, 8):
+            project_inputs = protocol_inputs(stage, label)
+            require(settings == project_inputs["parameters"], f"批次启动后 {label} 参数有变化")
+            require(receipt(case, *PREVIOUS[stage, label]) in inputs, f"{label} 缺少交接记录")
         fingerprints = {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs}
         if path.exists():
             verify(case, stage, label)
@@ -474,7 +569,7 @@ def publish(case, stage, label, inputs, outputs):
             yield work
             for name in outputs:
                 require((work / name).stat().st_size > 0, f"Empty output: {name}")
-            if SS_REVIEW is not None and stage in (2, 3, 4):
+            if SS_REVIEW is not None and stage >= 2:
                 SS_REVIEW.check_unchanged()
             require(
                 fingerprints == {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs},
@@ -493,6 +588,11 @@ def publish(case, stage, label, inputs, outputs):
                 require(
                     files.get("simulation_config.toml") == project_inputs["simulation_config.toml"],
                     "建模配置快照不一致",
+                )
+                meta["project_inputs"] = project_inputs
+            if stage in (5, 6, 7, 8):
+                require(
+                    project_inputs == protocol_inputs(stage, label), f"{label} 运行期间参数或程序已变化"
                 )
                 meta["project_inputs"] = project_inputs
             if stage >= 4:

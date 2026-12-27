@@ -92,9 +92,7 @@ class ManifestTests(unittest.TestCase):
             rows = read_csv(fw / "design_manifest.csv")
             for role in {r["role"] for r in rows} - {"parent", "representative"}:
                 name = next(r["design_id"] for r in rows if r["role"] == role)
-                output = invoke(
-                    sys.executable, entry(fw, 1), "--design", name, "--dry-run", expected=2
-                )
+                output = invoke(sys.executable, entry(fw, 1), "--design", name, "--dry-run", expected=2)
                 self.assertIn("no independent endpoint", output.stderr)
             invoke(sys.executable, entry(fw, 5), "--design", rows[0]["design_id"], expected=2)
 
@@ -198,6 +196,7 @@ class ToyTests(unittest.TestCase):
         stub = self.root / "engine_stub"
         shutil.copyfile(Path(__file__).with_name("mock_engine.py"), stub)
         stub.chmod(0o700)
+        shutil.copyfile(Path(__file__).with_name("synthetic_nc.py"), self.root / "synthetic_nc.py")
         smi = self.root / "fake_gpu_query"
         smi.write_text("#!/bin/sh\necho '0, GPU-a0, 0, 0'\necho '1, GPU-a1, 0, 0'\n")
         smi.chmod(0o700)
@@ -365,9 +364,7 @@ class ToyTests(unittest.TestCase):
         self.assertFalse((self.output(3) / "leap.pdb").exists())
         rows[-1].update(confirmed="YES", manual_state="HID")
         write_csv(self.review, rows)
-        self.assertIn(
-            "两支最终状态不一致", self.stage(3, expected=2, extra=["--system", "VHH"]).stderr
-        )
+        self.assertIn("两支最终状态不一致", self.stage(3, expected=2, extra=["--system", "VHH"]).stderr)
         for row in rows:
             row["manual_state"] = {"D": "HIP", "H": "HID"}.get(row["chain"], "")
         write_csv(self.review, rows)
@@ -437,7 +434,17 @@ class ToyTests(unittest.TestCase):
                 self.approve_disulfides()
             if stage == 3:
                 self.approve()
-            self.stage(stage)
+            if stage == 6:
+                # 临时夹具保留原坐标，故意存在短接触，显式验证复核后才能继续。
+                self.stage(6, expected=1)
+                path = self.root / "6_min_check/min_review.csv"
+                rows = read_csv(path)
+                self.assertTrue(rows)
+                for row in rows:
+                    row.update(decision="APPROVE", reason="synthetic fixture")
+                write_csv(path, rows)
+            else:
+                self.stage(stage)
         for bound in (True, False):
             report = read_csv(self.output(9, bound) / "endpoint_check.csv")[0]
             self.assertEqual(report["status"], "PASS")
@@ -449,9 +456,7 @@ class ToyTests(unittest.TestCase):
         (self.output(8) / "npt3.rst7").write_text("incomplete")
         self.stage(9, expected=1)
         self.assertEqual(read_csv(self.output(9) / "endpoint_check.csv")[0]["status"], "FAIL")
-        self.assertEqual(
-            read_csv(self.output(9, False) / "endpoint_check.csv")[0]["status"], "PASS"
-        )
+        self.assertEqual(read_csv(self.output(9, False) / "endpoint_check.csv")[0]["status"], "PASS")
 
 
 if __name__ == "__main__":

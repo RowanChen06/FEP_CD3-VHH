@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """第 7 步，在本机 GPU 上按 NVT 方案升温。
-读取已检查的最小化坐标，150 ps 内从 10 K 升到 300 K，再维持 50 ps。
+第 6 步通过或复核批准后才可升温。温度、时长和输出间隔读取根目录 simulation_config.toml。
 --dry-run 只预览参数。"""
 
 import sys
@@ -8,8 +8,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from fep_common import main
-from md_protocol import run_stage
+from md_protocol import launch
 
 if __name__ == "__main__":
-    sys.exit(main(7, lambda case, args: run_stage(7, case, args), __doc__))
+    sys.exit(launch(7, __doc__))

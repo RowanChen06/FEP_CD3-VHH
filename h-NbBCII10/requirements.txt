@@ -1,2 +1,4 @@
 gemmi>=0.7,<0.8
 tomli>=2.0; python_version < "3.11"
+# 第 7、8 步用于核对轨迹。已安装 SciPy 且使用经典 NetCDF 时可直接复用。
+netCDF4>=1.6,<2

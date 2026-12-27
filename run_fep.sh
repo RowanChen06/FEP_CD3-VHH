@@ -19,6 +19,7 @@ usage() {
   ./run_fep.sh <Framework目录名> 3 --all --suggest [--ph 7.35]
   ./run_fep.sh <Framework目录名> 3 --all --check-review [--ph 7.35]
   ./run_fep.sh <Framework目录名> 4 --all --dry-run  # 读取 simulation_config.toml
+  ./run_fep.sh <Framework目录名> <1-9> --all --status --verify-all
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
 每次只运行指定步骤。用 --help 查看每步的参数。
 EOF
@@ -94,7 +95,16 @@ from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
 from leap_build.config import load_config
+from md_workflow.config import dynamics, endpoint, review, rounds
+from md_workflow.trajectory import reader
 
+steps = rounds()
+checks = review()
+times = dynamics()
+endpoint()
+reader()
+print("第 5 步", " → ".join(f"{p['restraint_wt']:g} / {p['maxcyc']} 步" for p in steps.values()))
+print(f"第 6 步 GMAX 复核阈值 {checks['gmax_review']:g}，第 7–8 步累计 {times['npt3']['end_ps']:g} ps")
 cfg = load_config()
 print(f"第 4 步 {cfg.solvation}，中和后添加 {cfg.salt_molarity:g} M {cfg.salt}")
 missing = False

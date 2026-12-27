@@ -1,11 +1,11 @@
-# 说明 第 5 步约束最小化，主链约束 10，最多 10000 步。
-@SYSTEM@ backbone-restrained minimization in explicit solvent
+# 说明 第 5 步两轮共用。前一轮松弛后减弱主链约束，参考坐标一直取第 4 步。
+@SYSTEM@ @ROUND@ backbone-restrained minimization
 &cntrl
   imin = 1, irest = 0, ntx = 1, ntxo = 1,
-  ntmin = 1, maxcyc = 10000, ncyc = 1000,
-  ntb = 1, ntp = 0, igb = 0, cut = 10.0,
+  ntmin = @NTMIN@, maxcyc = @MAXCYC@, ncyc = @NCYC@, drms = @DRMS@,
+  ntb = 1, ntp = 0, igb = 0, cut = @CUTOFF@,
   ntc = 1, ntf = 1,
-  ntr = 1, restraint_wt = 10.0,
+  ntr = 1, restraint_wt = @WEIGHT@,
   restraintmask = '@BACKBONE@',
-  ntpr = 100, ntwe = 0, ntwx = 0, ntwr = 5000,
+  ntpr = @NTPR@, ntwe = 0, ntwx = 0, ntwr = @NTWR@,
 /

@@ -1,7 +1,7 @@
 """读取仓库根目录的建模参数。检查拼写、类型和单位，生成两套 LEaP 模板共用的命令。"""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -54,6 +54,10 @@ def load_config(path=CONFIG):
         if not isinstance(table, dict) or set(table) != set(wanted):
             raise ValueError(f"simulation_config.toml 中 {name} 必须恰好包含 {', '.join(wanted)}")
 
+    # 下游参数由第 5–9 步单独校验，早期建模快照也可以没有这些节。
+    for section in ("minimization", "min_check", "dynamics", "endpoint_check"):
+        if not isinstance(data.pop(section, {}), dict):
+            raise ValueError(f"{section} 应为 TOML 表")
     keys(data, ("model", "ions", "checks"), "根目录")
     keys(
         data["model"],
@@ -91,6 +95,14 @@ def load_config(path=CONFIG):
             raise ValueError(f"{key} 必须为有限正数，仅 salt_molarity 可为 0")
         values[key] = float(x)
     return Settings(**values, sha256=sha256(raw).hexdigest())
+
+
+def matches_snapshot(path, recorded_hash, current):
+    """保留建模时完整文件的校验值，只按第 4 步实际读取的全部字段判断能否复用。"""
+    if recorded_hash == current.sha256:
+        return True
+    saved = load_config(path)
+    return saved.sha256 == recorded_hash and saved == replace(current, sha256=recorded_hash)
 
 
 def salt_pairs(volume, settings=None):

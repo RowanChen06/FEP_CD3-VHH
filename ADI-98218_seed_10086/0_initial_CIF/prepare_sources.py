@@ -3,6 +3,8 @@
 通常直接读本地 generated.cif。缺文件时可从指定的本地仓库或固定提交恢复。
 --check-only 只读，--kept 包含所有父代与保留子代。AF3 文件不进入计算。"""
 
+import os
+import re
 import sys
 from pathlib import Path
 from urllib.parse import quote
@@ -16,8 +18,12 @@ from fep_common import main, require
 def prepare(case, args):
     source = case.source["source_path"]
     if args.fetch:
+        repo = os.environ.get("FEP_RFD4_REPOSITORY", "RowanChen06/rfd4-CD3-VHH")
+        require(
+            re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", repo), "FEP_RFD4_REPOSITORY 应为 owner/repo"
+        )
         url = (
-            "https://raw.githubusercontent.com/RowanChen06/rfd4-CD3-VHH/"
+            f"https://raw.githubusercontent.com/{repo}/"
             + case.source["source_commit"]
             + "/"
             + quote(source, safe="/")

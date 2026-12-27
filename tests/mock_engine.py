@@ -18,14 +18,15 @@ if __name__ == "__main__":
         "npt3": (500000, 2200.0),
     }
     source = Path(args["-c"])
-    if name == "min":
-        assert args["-ref"] == args["-c"]
+    if name in {"min1", "min"}:
+        assert args["-ref"] == "system.inpcrd"
+        assert args["-c"] == ("system.inpcrd" if name == "min1" else "min1.rst7")
         header = "   NSTEP     ENERGY          RMS          GMAX         NAME    NUMBER\n"
-        log = header + "      1   -1.05D+02     5.4E+00      30.0         H1     2\n"
+        log = header + "      1   -1.05D+02     5.4E+00      30.0         N      1\n"
         log += (
             "\n   FINAL RESULTS\n\n"
             + header
-            + "  10000   -1.25D+02     1.3E-04      0.3          O      9\n"
+            + "   4000   -1.25D+02     1.3E-04      0.3          N      1\n"
         )
         state = source.read_text()
     else:
@@ -43,7 +44,9 @@ if __name__ == "__main__":
             state += "   0.0000000" * 3 + "\n"
         state += lines[-1] + "\n"
         log = f"NSTEP = {n} TIME(PS) = {time}\n"
-        Path(args["-x"]).write_text("test placeholder, no trajectory\n")
+        from synthetic_nc import make_trajectory
+
+        make_trajectory(Path(args["-x"]), count, n // (5000 if name == "heat" else 2500), time, 5.0)
     Path(args["-r"]).write_text(state)
     Path(args["-o"]).write_text(log)
     Path(args["-inf"]).write_text("test placeholder\n")

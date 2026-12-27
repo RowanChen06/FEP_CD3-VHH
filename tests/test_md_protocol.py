@@ -1,0 +1,467 @@
+"""只用内存中的最小拓扑和临时文件测试第 5–9 步，不启动 Amber、CPPTRAJ 或 GPU。"""
+
+import hashlib
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from synthetic_nc import make_trajectory
+
+REPO = Path(__file__).resolve().parents[1]
+ADI = REPO / "ADI-98218_seed_10086"
+sys.path[:0] = [str(ADI), str(REPO)]
+
+import fep_common as common
+from amber_io import Cell, Topology
+
+from leap_build.config import CONFIG, load_config, matches_snapshot
+from md_workflow import config, diagnostics, endpoints, engine, geometry, logs, reports, review
+from md_workflow.trajectory import check_trajectory
+
+
+class Temporary(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(prefix="FEP md fixture ")
+        self.addCleanup(scratch.cleanup)
+        self.tmp = Path(scratch.name)
+        self.toml = self.tmp / CONFIG.name
+        shutil.copyfile(CONFIG, self.toml)
+
+    def change(self, a, b):
+        text = self.toml.read_text()
+        self.assertIn(a, text)
+        self.toml.write_text(text.replace(a, b, 1))
+
+
+class Settings(Temporary):
+    def test_rendering_and_times(self):
+        p = config.rounds()
+        self.assertEqual(
+            [(v["restraint_wt"], v["maxcyc"], v["ncyc"], v["drms"]) for v in p.values()],
+            [(10.0, 5000, 1000, 0.01), (2.0, 5000, 500, 0.001)],
+        )
+        for length in (118, 119):
+            for bound in (True, False):
+                case = SimpleNamespace(bound=bound, length=length, system="CD3-VHH" if bound else "VHH")
+                for name, params in p.items():
+                    text = engine.md_input(engine.template(5, name), case, None, name, params)
+                    self.assertIn("maxcyc = 5000", text)
+                    self.assertIn(f"restraint_wt = {params['restraint_wt']}", text)
+                    mask = f":1-84,86-189,191-{190 + length}" if bound else f":1-{length}"
+                    self.assertIn(mask + "@N,CA,C,O,OXT", text)
+        recipes = config.dynamics()
+        self.assertEqual([p["end_ps"] for p in recipes.values()], [200, 700, 1200, 2200])
+        self.assertEqual([p["frames"] for p in recipes.values()], [40, 100, 100, 200])
+        self.change("nstlim = 200000", "nstlim = 250000")
+        self.assertEqual(config.dynamics(self.toml)["npt3"]["end_ps"], 2250)
+
+    def test_build_snapshot_scope(self):
+        snapshot = load_config()
+        for key, new in [
+            ("drms = 0.001", "drms = 0.003"),
+            ("gmax_review = 1.0", "gmax_review = 2.0"),
+            ("temperature_K = 300.0", "temperature_K = 302.0"),
+            ("short_contact_angstrom = 2.4", "short_contact_angstrom = 2.1"),
+        ]:
+            self.change(key, new)
+            self.assertTrue(matches_snapshot(CONFIG, snapshot.sha256, load_config(self.toml)))
+        self.change("buffer_angstrom = 14.0", "buffer_angstrom = 15.0")
+        self.assertFalse(matches_snapshot(CONFIG, snapshot.sha256, load_config(self.toml)))
+
+    def test_saved_build_version_scope(self):
+        for fw in (ADI, REPO / "h-NbBCII10"):
+            for path in (fw / "4_build").rglob("build.complete.json"):
+                saved = json.loads(path.read_text())
+                self.assertTrue(common.build_matches(saved, path.parent))
+                saved["project_inputs"]["leap_build/config.py"] = "0" * 64
+                self.assertFalse(common.build_matches(saved, path.parent))
+
+    def test_reject_bad_controls(self):
+        for loader, src, dst in (
+            (config.rounds, "maxcyc = 5000", "maxcyc = true"),
+            (config.rounds, "ncyc = 1000", "ncyc = 5000"),
+            (config.rounds, '"CA"', '"CB"'),
+            (config.rounds, "drms = 0.01", "drms = nan"),
+            (config.rounds, "restraint_wt = 10.0", "restraint_wt = 1.0"),
+            (config.review, "[1.80, 2.30]", "[2.30, 1.80]"),
+            (config.review, "gmax_review = 1.0", "gmax_review = -1.0"),
+            (config.dynamics, "dt_ps = 0.002", "dt_ps = 0.004"),
+            (config.dynamics, "ramp_steps = 150000", "ramp_steps = 200000"),
+            (config.dynamics, "[2.0, 0.5, 0.0]", "[2.0, 0.5, 1.0]"),
+            (config.endpoint, "short_contact_angstrom = 2.4", "short_contact_angstrom = 5.0"),
+        ):
+            with self.subTest(src=src):
+                shutil.copyfile(CONFIG, self.toml)
+                self.change(src, dst)
+                with self.assertRaises(ValueError):
+                    loader(self.toml)
+
+
+HEADER = "  NSTEP ENERGY RMS GMAX NAME NUMBER\n"
+
+
+def min_log(step=2500, rms="1.0D-04"):
+    return (
+        HEADER
+        + " 1 -110.0 4.1 8.0 N 1\n\n FINAL RESULTS\n\n"
+        + HEADER
+        + f" {step} -125.0 {rms} 0.3 N 1\n"
+    )
+
+
+class Diagnostics(Temporary):
+    def test_log_and_stop_reasons(self):
+        log = self.tmp / "min.out"
+        top = SimpleNamespace(atom_names=["N"], residue_names=["ALA"], residue_starts=[0, 1])
+        for label, expected in (("min1", []), ("min", ["RMS_ABOVE_TARGET"])):
+            log.write_text(min_log(5000, "2.0D-2"))
+            values = logs.metrics(log, config.rounds()[label], top, [])
+            self.assertEqual(values["issues"], expected)
+            self.assertTrue(values["reached_limit"])
+            self.assertFalse(values["converged"])
+        for text in (
+            min_log(5001),
+            min_log(0),
+            min_log(200, "NaN"),
+            min_log(200, "********"),
+            min_log() + "FATAL",
+            min_log() + min_log(),
+            HEADER + " 1 0 0 0 N 1\n",
+            min_log().replace("N 1", "N 2"),
+        ):
+            log.write_text(text)
+            with self.assertRaises(ValueError):
+                logs.metrics(log, config.rounds()["min"], top, [])
+
+    def test_distance_mapping_and_pbc(self):
+        top = Topology(["N", "H", "O", "N"], ["ALA", "GLY"], [0, 2, 4], 2, [], 0)
+        rows = [
+            dict(pdb_chain="E", pdb_resseq="31", leap_resseq="115"),
+            dict(pdb_chain="H", pdb_resseq="103", leap_resseq="314"),
+        ]
+        notices = [dict(code="CLOSE_CONTACT", message=".R<ALA 115>.A<H 2> and .R<GLY 314>.A<O 1>")]
+        pairs = geometry.leap_pairs(top, rows, notices)
+        self.assertEqual(pairs, [(1, 2)])
+        cell = Cell((20, 20, 20, 90, 90, 90))
+        frames = [
+            (SimpleNamespace(coordinates=[0, 0, 0, 19.5, 0, 0, x, 0, 0, 0, 0, 0]), cell)
+            for x in (0.5, 0.9, 1.2)
+        ]
+        result = geometry.pair_records("LEAP", pairs, geometry.atom_map(top, rows), rows, frames, 1.5)[0]
+        self.assertEqual((result["atom_1"], result["atom_2"]), ("E31.H", "H103.O"))
+        self.assertEqual(
+            (result["before_A"], result["after_A"], result["review_after"]), ("1.0000", "1.7000", 0)
+        )
+        for angle in (90, 109.471219):
+            frame = (
+                SimpleNamespace(coordinates=[19, 1, 0, 19, 0, 0, 1, 0, 0, 1, 0, 1]),
+                Cell((20, 20, 20, angle, angle, angle)),
+            )
+            angles = geometry.ss_angles(frame, (0, 1, 2, 3))
+            for v in angles:
+                self.assertAlmostEqual(abs(v), 90)
+
+    def test_cpptraj_evidence(self):
+        path = self.tmp / "contacts"
+        path.write_text("1\t Warning: Atoms 2139:SER_140@O and 3780:ARG_245@NH2 are close (1.49)\n")
+        self.assertEqual(diagnostics.heavy_pairs([path]), [(2138, 3779)])
+        path.write_text("incomplete report")
+        with self.assertRaises(ValueError):
+            diagnostics.heavy_pairs([path])
+        for text in ("1 0\n2 0.1\n", "1 0\n2 nan\n3 0.2\n", "1 0\n2 0\n3 0\n4 0\n"):
+            path.write_text(text)
+            with self.assertRaises(ValueError):
+                diagnostics.three_frames(path)
+
+    def test_trajectory_count_time_and_atoms(self):
+        p = config.dynamics()["heat"]
+        path = self.tmp / "test.nc"
+        make_trajectory(path, 2, 40, 200, 5)
+        self.assertEqual(check_trajectory(path, p, 2), 40)
+        for shape in ((2, 39, 200, 5), (3, 40, 200, 5), (2, 40, 300, 5)):
+            make_trajectory(path, *shape)
+            with self.assertRaises(ValueError):
+                check_trajectory(path, p, 2)
+
+
+class Handoff(Temporary):
+    """极小的内存拓扑与虚构数据。覆盖真实收据、文件交接、重试、校验及复核逻辑。"""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.tmp / "new framework"
+        self.root.mkdir()
+        for name in ("leap_build", "md_workflow"):
+            shutil.copytree(REPO / name, self.tmp / name)
+        for pattern in ("*.py", "[4-9]_*/*.py", "[4-9]_*/*.in"):
+            for source in ADI.glob(pattern):
+                dest = self.root / source.relative_to(ADI)
+                dest.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(source, dest)
+        (self.root / common.STAGES[3]).mkdir()
+        shutil.copyfile(
+            ADI / common.STAGES[3] / "review_his.py", self.root / common.STAGES[3] / "review_his.py"
+        )
+        self.start_patch(patch.object(common.his_review(), "approved_states", return_value={}))
+        for module in (common, engine, diagnostics, endpoints, reports, review):
+            self.start_patch(patch.object(module, "ROOT", self.root))
+        common.stage_code.cache_clear()
+        self.addCleanup(common.stage_code.cache_clear)
+        seq = hashlib.sha256(b"CC").hexdigest()
+        self.case = common.Case(
+            dict(
+                design_id="toy",
+                parent_id="toy",
+                h_sequence_sha256=seq,
+                h_length="2",
+                endpoint_subdir="toy/parent",
+                mutations="",
+                n_changes="0",
+            ),
+            {"sha256": seq},
+            seq,
+            "VHH",
+        )
+        self.top = Topology(
+            ["N", "CA", "C", "O", "CB", "SG"] * 2 + ["O", "H1", "H2"],
+            ["CYX", "CYX", "WAT"],
+            [0, 6, 12, 15],
+            2,
+            [(2, 6, 1.33), (5, 11, 2.0)],
+            0.0,
+        )
+        self.start_patch(patch("amber_io.read_topology", return_value=self.top))
+        src = self.root / "toy.source"
+        src.write_text("synthetic")
+        with common.publish(
+            self.case, 4, "build", [src], ["simulation_config.toml", "system.prmtop", "system.inpcrd"]
+        ) as work:
+            shutil.copyfile(self.toml, work / "simulation_config.toml")
+            (work / "system.prmtop").write_text("synthetic")
+            (work / "system.inpcrd").write_text(self.coordinates())
+            (work / "build_warnings.csv").write_text("code,message\n")
+            (work / "initial_ions.csv").write_text("species,at_interface\n")
+            common.write_csv(
+                work / "residue_map.csv",
+                [
+                    dict(
+                        pdb_chain="H",
+                        pdb_resseq=str(k),
+                        pdb_icode="",
+                        resname="CYS",
+                        amber_resname="CYX",
+                        amber_resseq=k,
+                        leap_resseq=k + 10,
+                        disulfide_partner_pdb=f"H{3 - k}",
+                    )
+                    for k in (1, 2)
+                ],
+            )
+        self.failing = ""
+        self.high_gradient = False
+        self.calls = []
+        self.args = SimpleNamespace(
+            run=True,
+            status=False,
+            dry_run=False,
+            device="GPU-a0",
+            executable="mock",
+            all=True,
+            system="both",
+        )
+        self.start_patch(patch("subprocess.run", side_effect=self.fake))
+
+    def start_patch(self, p):
+        p.start()
+        self.addCleanup(p.stop)
+
+    def coordinates(self, time=None):
+        values = [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            2,
+            0,
+            0,
+            2,
+            -1,
+            0,
+            1,
+            2,
+            0,
+            1,
+            1,
+            0,
+            3.33,
+            0,
+            0,
+            4,
+            0,
+            0,
+            5,
+            0,
+            0,
+            5,
+            -1,
+            0,
+            3,
+            1,
+            1,
+            3,
+            1,
+            0,
+            8,
+            8,
+            8,
+            9,
+            8,
+            8,
+            8,
+            9,
+            8,
+        ]
+        if time is not None:
+            values.extend([0.0] * 45)
+        values.extend([40, 40, 40, 90, 90, 90])
+        header = f"mock\n15 {time if time is not None else ''}\n"
+        return (
+            header
+            + "".join(f"{x:12.7f}" + ("\n" if (i + 1) % 6 == 0 else "") for i, x in enumerate(values))
+            + "\n"
+        )
+
+    def fake(self, cmd, cwd, stdout, **kwargs):
+        self.assertEqual(cmd[0], "mock")
+        name = Path(cmd[cmd.index("-i") + 1]).stem
+        self.calls.append(name)
+        stdout.write("fixture only\n")
+        if name == self.failing:
+            return SimpleNamespace(returncode=1)
+        if name == "check":
+            self.assertIn("trajin min1.rst7", (cwd / "check.in").read_text())
+            (cwd / "backbone_rmsd.dat").write_text("#Frame Backbone\n1 0\n2 0.1\n3 0.15\n")
+            (cwd / "solute_short_contacts.txt").write_text("")
+            return SimpleNamespace(returncode=0)
+        opts = dict(zip(cmd[2::2], cmd[3::2], strict=True))
+        self.assertEqual(kwargs["env"]["CUDA_VISIBLE_DEVICES"], "GPU-a0")
+        self.assertEqual(
+            opts["-c"],
+            dict(
+                min1="system.inpcrd",
+                min="min1.rst7",
+                heat="min.rst7",
+                npt1="heat.rst7",
+                npt2="npt1.rst7",
+                npt3="npt2.rst7",
+            )[name],
+        )
+        self.assertTrue((cwd / opts["-c"]).is_file())
+        (cwd / opts["-inf"]).write_text("fixture")
+        if name in config.ROUNDS:
+            self.assertEqual(opts["-ref"], "system.inpcrd")
+            log = min_log()
+            if self.high_gradient and name == "min":
+                log = log.replace("0.3 N 1", "2.0 N 1")
+            restart = self.coordinates()
+        else:
+            self.assertEqual(opts.get("-ref"), "min.rst7" if name != "npt3" else None)
+            p = config.dynamics()[name]
+            log = f"NSTEP = {p['nstlim']}\n"
+            restart = self.coordinates(p["end_ps"])
+            make_trajectory(cwd / opts["-x"], 15, p["frames"], p["end_ps"], p["dt_ps"] * p["ntwx"])
+        (cwd / opts["-o"]).write_text(log)
+        (cwd / opts["-r"]).write_text(restart)
+        return SimpleNamespace(returncode=0)
+
+    def segment(self, stage):
+        engine.prepare(stage, self.args)
+        ret = engine.run_stage(stage, self.case, self.args)
+        reports.simulation_summary(stage, [self.case], {("toy", "VHH"): ret}, self.args)
+        self.assertTrue(common.already_done(self.case, stage))
+
+    def inspect(self):
+        diagnostics.prepare(self.args)
+        ret = diagnostics.check(self.case, self.args)
+        review.check_summary([self.case], {("toy", "VHH"): ret}, self.args)
+        self.assertTrue(common.already_done(self.case, 6))
+        return ret["status"]
+
+    def test_interrupt_resume_and_scoped_invalidation(self):
+        self.failing = "min"
+        with self.assertRaisesRegex(ValueError, "Amber"):
+            self.segment(5)
+        self.assertFalse(common.already_done(self.case, 5))
+        first = common.receipt(self.case, 5, "min1")
+        stamp = common.stamp(first)
+        self.failing = ""
+        self.segment(5)
+        self.assertEqual(self.calls, ["min1", "min", "min"])
+        self.assertEqual(stamp, common.stamp(first))
+        self.assertEqual(self.inspect(), "PASS")
+        self.change("gmax_review = 1.0", "gmax_review = 0.5")
+        self.assertTrue(common.already_done(self.case, 5))
+        with self.assertRaisesRegex(ValueError, "第 6 步"):
+            common.already_done(self.case, 6)
+        self.change("drms = 0.001", "drms = 0.002")
+        common.verify(self.case, 5, "min1")
+        with self.assertRaisesRegex(ValueError, "第 5 步"):
+            common.already_done(self.case, 5)
+        self.assertTrue(common.already_done(self.case, 4))
+        self.change("salt_molarity = 0.154", "salt_molarity = 0.1")
+        with self.assertRaisesRegex(ValueError, "第 4 步"):
+            common.verify(self.case, 5, "min1")
+
+    def test_review_and_heating_chain(self):
+        self.high_gradient = True
+        self.segment(5)
+        self.assertEqual(self.inspect(), "REVIEW")
+        with self.assertRaisesRegex(ValueError, "第 6 步"):
+            self.segment(7)
+        self.assertEqual(self.calls, ["min1", "min", "check"])
+        path = self.root / common.STAGES[6] / "min_review.csv"
+        rows = common.read_csv(path)
+        self.assertEqual(rows[0]["review_codes"], "GMAX")
+        rows[0]["decision"] = "APPROVE"
+        common.write_csv(path, rows)
+        self.assertEqual(review.disposition(self.case), "REVIEW")
+        rows[0]["reason"] = "synthetic fixture"
+        common.write_csv(path, rows)
+        self.assertEqual(self.inspect(), "APPROVED")
+        self.assertEqual(common.read_csv(path), rows)
+        self.segment(7)
+        self.segment(8)
+        self.assertEqual(self.calls, ["min1", "min", "check", "heat", "npt1", "npt2", "npt3"])
+        endpoints.prepare(self.args)
+        self.assertEqual(endpoints.check(self.case, self.args)["status"], "PASS")
+        self.args.status = True
+        endpoint = self.case.directory(9) / "endpoint_check.csv"
+        stamp = common.stamp(endpoint)
+        self.assertEqual(endpoints.check(self.case, self.args)["status"], "PASS")
+        self.assertEqual(stamp, common.stamp(endpoint))
+        rows[0]["check_sha256"] = "0" * 64
+        common.write_csv(path, rows)
+        with self.assertRaisesRegex(ValueError, "第 6 步"):
+            common.already_done(self.case, 8)
+        self.assertEqual(endpoints.check(self.case, self.args)["status"], "FAIL")
+        self.assertEqual(stamp, common.stamp(endpoint))
+
+    def test_incomplete_or_stale_receipts(self):
+        self.segment(5)
+        record = common.receipt(self.case, 5, "min1")
+        record.rename(record.with_suffix(".old"))
+        with self.assertRaises(FileNotFoundError):
+            common.already_done(self.case, 5)
+        record.with_suffix(".old").rename(record)
+        script = self.tmp / "md_workflow/logs.py"
+        script.write_text(script.read_text() + "\n# changed\n")
+        with self.assertRaisesRegex(ValueError, "第 5 步"):
+            common.already_done(self.case, 5)
+        self.assertTrue(common.already_done(self.case, 4))

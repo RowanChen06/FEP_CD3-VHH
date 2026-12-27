@@ -11,6 +11,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
+from .config import matches_snapshot
 from .quality import warning
 
 ISSUE_FIELDS = ("source", "line", "severity", "code", "message")
@@ -139,7 +140,9 @@ def summarize(directory, selected, outcomes, args):
             notices = [warning("BUILD_FAILED", row["error"], "driver", severity="FAIL")]
         else:
             data = json.loads((endpoint / "build_metrics.json").read_text(encoding="utf-8"))
-            if set(data) != set(METRICS) or data["config_sha256"] != args.cfg.sha256:
+            if set(data) != set(METRICS) or not matches_snapshot(
+                endpoint / "simulation_config.toml", data["config_sha256"], args.cfg
+            ):
                 raise ValueError(f"无法按本次配置合并 {endpoint}")
             row.update(data)
             charges[key] = data["solute_charge_e"]

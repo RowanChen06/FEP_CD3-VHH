@@ -52,6 +52,10 @@
 | p246 | [generated.cif](ADI-98218_seed_10086/0_initial_CIF/p246/parent/generated.cif) | [D/E/H](ADI-98218_seed_10086/1_ecto_CIF/CD3-VHH/p246/parent/structure.cif) | [H](ADI-98218_seed_10086/1_ecto_CIF/VHH/p246/parent/structure.cif) |
 | p602 | [generated.cif](h-NbBCII10/0_initial_CIF/p602/parent/generated.cif) | [D/E/H](h-NbBCII10/1_ecto_CIF/CD3-VHH/p602/parent/structure.cif) | [H](h-NbBCII10/1_ecto_CIF/VHH/p602/parent/structure.cif) |
 
+## 第 5–9 步
+
+两套 Framework 使用同一套 [MD 脚本与复核说明](md_workflow/README.md)，科学参数统一读取 [simulation_config.toml](simulation_config.toml)。第 5 步依次使用 10 和 2 kcal/(mol·Å²) 的主链约束，每轮最多 5000 步。第 6 步比较建模初态及两轮末态，复核表只列出异常端点。后续保持 200 ps 升温与 2 ns 分段 NPT，末态检查核对每一段的完成记录。当前仓库只提供这些阶段的脚本和模板。
+
 ## 在服务器上逐步检查
 
 仓库根目录的 [server.env](server.env) 统一管理主机信息、Amber、Python、程序路径、显卡和 CPU 并发。[run_fep.sh](run_fep.sh) 每次只调用一个 Framework 的一个阶段，直接在本机运行。以下例子均不启动模拟。
@@ -65,9 +69,9 @@
 ```
 
 - 在新机器上复制 `server.env` 为 `server.local.env`，只修改本地副本。也可用 `FEP_CONFIG=/path/to/custom.env` 指定整份配置。三者优先级为显式路径、本地副本、仓库默认值。环境变量可覆盖默认值。
-- 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。若环境缺少 Gemmi，依照各项目的 `requirements.txt` 安装。
-- 第 5、7、8 步使用 CUDA。默认卡号为 0–7，换机可将 `FEP_GPU_IDS` 改为 `auto` 或指定列表。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
-- 第 3 步的 `--suggest` 以及第 4 和 6 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–8 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
+- 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。核验轨迹需要 netCDF4 或支持经典 NetCDF 的 SciPy。若环境缺少依赖，依照各项目的 `requirements.txt` 安装。
+- 第 5、7、8 步使用 CUDA。默认按可见 GPU 自动识别卡数，可以用 `FEP_GPU_IDS` 限定卡号。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
+- 第 3 步的 `--suggest` 以及第 4、6、9 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。其他 CPU 阶段默认顺序处理。第 1–9 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
 
 ## 检查一个设计
 

@@ -10,3 +10,14 @@
 # 第 4 步各端点按完成记录中的 SHA-256 原样保存，包括 LEaP 输出的固定列与换行。
 /*/4_build/CD3-VHH/** -text
 /*/4_build/VHH/** -text
+
+# 阶段间的坐标、表格与外部程序输出按字节复核。
+*.csv -text
+*.tsv -text
+*.pdb -text
+*.rst7 -text
+*.nc -text
+*.out -text
+*.log -text
+*.dat -text
+*.mdinfo -text
