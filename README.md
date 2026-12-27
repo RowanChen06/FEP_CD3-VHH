@@ -7,11 +7,11 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 36 | 22 | 9 | 0 | [13](ADI-98218_seed_10086/transformation_manifest.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 36 | 33 | 22 | 2 | [9](h-NbBCII10/transformation_manifest.csv) |
 
-**当前进度**　已迁入第 0–9 步脚本。第 0 步原件和第 1 步两支 CIF 已放入各端点，第 2–9 步没有计算产物。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
+**当前进度**　第 0–9 步脚本已就绪。第 0 步保存原始结构，第 1 步保存复合物和游离态 CIF，第 2–9 步尚未执行。去重仅在同一父代的保留样本内按 VHH 的 H 链序列进行。尚未运行 MD 或 FEP，表中没有亲和力结论。
 
 ## 第 0–9 步脚本
 
-[逐步迁移对照与验证范围](MIGRATION_0-9.md) · [ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
+[ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
 
 两支起始坐标均来自各设计的 RFD4 `generated.cif`。复合物保留 D/E/H，游离态只提取同一文件的 H。AF3 仅供追溯。两个项目分别可独立使用，按现有清单共 24 个代表设计、48 个体系端点。脚本只在显式选择 `--run` 后执行对应阶段，不会自动提交作业。
 
@@ -47,4 +47,4 @@
 
 ## 数据来源
 
-CD3 原件来自[原仓库的抗原文件](https://github.com/RowanChen06/FEP_CD3-VHH/blob/3ab36d93515b98c5f17472a436124c6dfecec88b/0_initial_CIF/CD3_ecto_D22-105_E23-126.cif)，两个项目各自保存字节相同的副本。VHH 结构来自 [RFD4 归档 9b10d7a](https://github.com/RowanChen06/rfd4-CD3-VHH/tree/9b10d7aba4052eac8589577569c7fe4e6f0abd83)。第 0 步共存放 74 个设计的 222 份实体 CIF，另有两份 CD3 参考文件。每个设计的 README 同时给出本地链接和固定版本的上游链接。`structure_sources.csv` 记录路径和 SHA-256。空目录以 `.gitkeep` 保留。
+两个 Framework 使用相同的 [CD3 抗原参考结构](https://github.com/RowanChen06/FEP_CD3-VHH/blob/3ab36d93515b98c5f17472a436124c6dfecec88b/0_initial_CIF/CD3_ecto_D22-105_E23-126.cif)。VHH 结构来自 [RFD4 归档 9b10d7a](https://github.com/RowanChen06/rfd4-CD3-VHH/tree/9b10d7aba4052eac8589577569c7fe4e6f0abd83)。第 0 步共存放 74 个设计的 222 份实体 CIF，另有两份 CD3 参考文件。每个设计的 README 同时给出本地链接和固定版本的上游链接。`structure_sources.csv` 记录路径和 SHA-256。空目录以 `.gitkeep` 保留。
