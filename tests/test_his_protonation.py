@@ -185,6 +185,8 @@ class ReviewTests(unittest.TestCase):
             self.generate()
         self.assertFalse((self.output / "his_review.csv").exists())
 
-    def test_distributed_template_has_only_the_header(self):
-        path = Path(__file__).resolve().parents[1] / "his_protonation/his_review.template.csv"
-        self.assertEqual(path.read_text(encoding="utf-8-sig"), ",".join(FIELDS) + "\n")
+    def test_generated_table_header_and_editable_columns(self):
+        rows = self.generate()
+        self.assertEqual(tuple(rows[0]), FIELDS)
+        self.assertEqual(tuple(rows[0])[6:9], ("manual_state", "confirmed", "note"))
+        self.assertTrue(all(not row["manual_state"] and not row["note"] for row in rows))

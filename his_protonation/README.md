@@ -45,7 +45,9 @@ states = read_confirmed(inputs, out, table=table, ph=7.35)
 
 ## 独立逐行模式
 
-先运行 `suggest`，再编辑输出目录的 **`his_review.csv`**。可以先看[空白表头](his_review.template.csv)。不要用模板覆盖实际生成的表。建议用 UTF-8 CSV 保存，导入电子表格时将样本、链和哈希列按文本读取。
+独立分析时，先用 `suggest` 在单独的输出目录生成 **`his_review.csv`**，再填写其中的人工列。表头由程序生成。保存为 UTF-8 CSV，导入电子表格时将样本、链和哈希列按文本读取。
+
+在 Framework 第 3 步中，请直接填写该项目 `3_leap_pdb/his_review.csv` 的分组决定。独立逐行表和分组表名称相同，列和行数各有不同，请分目录保存。
 
 | 你要做的事 | `manual_state` | `confirmed` | 处理方式 |
 |---|---|---|---|
