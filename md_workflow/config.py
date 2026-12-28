@@ -1,5 +1,5 @@
 """按阶段提取 config/simulation_config.toml 中的科学参数。各轮只记录本轮生效的参数。
-第 5 步保留 min.* 作为第二轮输出名，纯最速下降第三轮独立使用 min3_sd.*。
+第 5 步沿用前三轮的文件名和参数，第四轮单独设置搜索步长和输出频率。
 """
 
 import math
@@ -8,8 +8,8 @@ from pathlib import Path
 
 from leap_build.config import CONFIG, load_config, tomllib
 
-# 键为实际文件名前缀，值为配置段和报告中的轮次名称。
-ROUNDS = {"min1": "min1", "min": "min2", "min3_sd": "min3"}
+from . import ROUNDS
+
 FINAL_MIN = next(reversed(ROUNDS))
 MIN_RESTART = f"{FINAL_MIN}.rst7"
 BACKBONE = {"N", "CA", "C", "O", "OXT"}
@@ -44,7 +44,7 @@ def _positive(key, value, integer=False):
 
 
 def rounds(path=CONFIG):
-    """前两轮沿用混合算法。第三轮只做最速下降，禁止配置切换步数。"""
+    """仅第三轮全程最速下降。第四轮同时需要 ncyc 和 dx0，输出间隔只覆盖本轮。"""
     data = _read(Path(path).read_bytes())
     common = _table(
         data,
@@ -63,11 +63,17 @@ def rounds(path=CONFIG):
     controls["cutoff_angstrom"] = _positive("cutoff_angstrom", common["cutoff_angstrom"])
     result = {}
     for label, name in ROUNDS.items():
-        sd_only = label == FINAL_MIN
-        fields = {"ntmin", "maxcyc", "restraint_wt", "drms", "dx0" if sd_only else "ncyc"}
+        sd_only = label == "min3_sd"
+        fields = {"ntmin", "maxcyc", "restraint_wt", "drms"}
+        if not sd_only:
+            fields.add("ncyc")
+        if label in ("min3_sd", "min4"):
+            fields.add("dx0")
+        if label == "min4":
+            fields.update(("ntpr", "ntwr"))
         values = _table(common, name, fields)
         params = {
-            k: _positive(f"{name}.{k}", v, k in {"ntmin", "maxcyc", "ncyc"})
+            k: _positive(f"{name}.{k}", v, k in {"ntmin", "maxcyc", "ncyc", "ntpr", "ntwr"})
             for k, v in values.items()
         }
         expected = 2 if sd_only else 1
@@ -75,19 +81,23 @@ def rounds(path=CONFIG):
             raise ValueError(f"{name} 要求 ntmin = {expected}，请检查最小化算法")
         if not sd_only and params["ncyc"] >= params["maxcyc"]:
             raise ValueError(f"{name} 需要 ncyc < maxcyc")
-        result[label] = dict(params, **controls, restraint_atoms=list(atoms), round=name)
+        if label == "min4" and params["ntpr"] > params["maxcyc"]:
+            raise ValueError("min4 的梯度打印间隔不应超过本轮最大步数")
+        result[label] = dict(controls, **params, restraint_atoms=list(atoms), round=name)
     if result["min1"]["restraint_wt"] <= result["min"]["restraint_wt"]:
         raise ValueError("第二轮 restraint_wt 应低于第一轮")
-    if result[FINAL_MIN]["restraint_wt"] != result["min"]["restraint_wt"]:
-        raise ValueError("第三轮应保持第二轮的主链约束强度")
+    for label in ("min3_sd", "min4"):
+        if result[label]["restraint_wt"] != result["min"]["restraint_wt"]:
+            raise ValueError(f"{label} 应保持第二轮的主链约束强度")
     return result
 
 
 def review(path=CONFIG):
     """第 6 步使用同一份参数文件，继承第 4 步的 HIS 和离子距离定义。"""
     data = _read(Path(path).read_bytes())
-    check = _table(data, "min_check", REVIEW_RANGES | REVIEW_NUMBERS)
+    check = _table(data, "min_check", REVIEW_RANGES | REVIEW_NUMBERS | {"tail_points"})
     params = {key: _positive(key, check[key]) for key in REVIEW_NUMBERS}
+    params["tail_points"] = _positive("tail_points", check["tail_points"], integer=True)
     for key in REVIEW_RANGES:
         limits = check[key]
         if not isinstance(limits, list) or len(limits) != 2:
@@ -139,7 +149,8 @@ def dynamics(path=CONFIG):
         if params["dt_ps"] > 0.002:
             raise ValueError("当前 SHAKE 方案的时间步长不应超过 0.002 ps")
         if label == "heat" and (
-            params["ramp_steps"] >= steps or params["initial_temperature_K"] >= params["temperature_K"]
+            params["ramp_steps"] >= steps
+            or params["initial_temperature_K"] >= params["temperature_K"]
         ):
             raise ValueError("升温应包含升温段和恒温段，且起始温度低于目标温度")
         end = math.fsum((end, steps * params["dt_ps"]))

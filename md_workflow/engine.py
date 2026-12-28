@@ -191,7 +191,7 @@ def prepare(stage, args):
 
 
 def run_stage(stage, case, args):
-    """各轮最小化均约束到建模初态。升温和前两段 NPT 统一参考已复核的第三轮末态。"""
+    """四轮约束均指向建模初态。升温和前两段 NPT 统一参考已复核的第四轮末态。"""
     if args.dry_run:
         coords = {5: "system.inpcrd", 7: MIN_RESTART, 8: "heat.rst7"}[stage]
         for name, params in args.settings.items():

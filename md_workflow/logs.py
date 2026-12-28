@@ -16,10 +16,13 @@ BAD_LOG = re.compile(
     re.M,
 )
 HEADER = re.compile(r"(?m)^\s*NSTEP\s+ENERGY\s+RMS\s+GMAX[^\n]*\n\s*([^\n]+)")
-LINMIN = re.compile(r"\bLINMIN\s+FAILURE\b", re.I)
+LINMIN = re.compile(r"\bLINMIN\s+FAILURE\b", re.IGNORECASE)
+RESTARTED = re.compile(r"\bRESTARTED\s+DUE\s+TO\s+LINMIN\s+FAILURE\b", re.IGNORECASE)
+REPEATED = re.compile(r"\bREPEATED\s+LINMIN\s+FAILURE\b", re.IGNORECASE)
 
 
 def _extract(text, log, maxcyc, drms=None):
+    """保留逐个打印步。末步常在 FINAL RESULTS 再打印一次，以最后记录为准。"""
     require(not BAD_LOG.search(text), f"数值异常或引擎错误 {log}")
     pieces = re.split(r"(?m)^\s*FINAL\s+RESULTS\s*$", text)
     require(len(pieces) == 2, f"Missing or repeated FINAL RESULTS: {log}")
@@ -40,6 +43,8 @@ def _extract(text, log, maxcyc, drms=None):
             and min(amber_float(x) for x in fields[2:4]) >= 0,
             f"无效的最小化步数、能量、梯度或原子编号 {log}: {line}",
         )
+        if int(fields[0]) == last_step:
+            records.pop()
         last_step = int(fields[0])
         records.append(fields[:6])
     # 如果起点已收敛，首次梯度评估可能仅在 FINAL RESULTS 出现。
@@ -47,7 +52,7 @@ def _extract(text, log, maxcyc, drms=None):
         initial or (last_step == 1 and drms is not None and amber_float(records[0][2]) <= drms),
         f"Missing initial minimization gradient row: {log}",
     )
-    return [records[0], records[-1]]
+    return records
 
 
 def minimum_records(log, maxcyc=None):
@@ -69,11 +74,12 @@ def minimum_records(log, maxcyc=None):
         params = settings.get(log.stem, settings["min"])
     if maxcyc is None:
         maxcyc = params["maxcyc"]
-    return _extract(log.read_text(errors="replace"), log, maxcyc, params["drms"])
+    records = _extract(log.read_text(errors="replace"), log, maxcyc, params["drms"])
+    return [records[0], records[-1]]
 
 
-def metrics(log, params, top, rows):
-    """原子号从 1 开始，同时保留原始链、残基号和溶剂的 Amber 编号。"""
+def gradient_trace(log, params, top, rows):
+    """逐点核对从 1 开始的原子号、原子名和拓扑，蛋白位点沿用 PDB 的链及残基号。"""
 
     def point(fields):
         step, energy, rms, gmax, name, number = fields
@@ -97,7 +103,26 @@ def metrics(log, params, top, rows):
         )
 
     text = log.read_text(errors="replace")
-    first, final = [point(row) for row in _extract(text, log, params["maxcyc"], params["drms"])]
+    points = [point(row) for row in _extract(text, log, params["maxcyc"], params["drms"])]
+    engine = log.with_suffix(".engine.log")
+    streams = (text, engine.read_text(errors="replace") if engine.is_file() else "")
+    # 标准输出有时会复述主日志中的警告。按来源分别计数，避免重复累计。
+    warnings = {
+        "linmin_failure": any(LINMIN.search(s) for s in streams),
+        "linmin_restarts": max(len(RESTARTED.findall(s)) for s in streams),
+        "repeated_linmin_failure": any(REPEATED.search(s) for s in streams),
+    }
+    return points, warnings
+
+
+def metrics(log, params, top, rows):
+    points, warnings = gradient_trace(log, params, top, rows)
+    return trace_metrics(points, warnings, params)
+
+
+def trace_metrics(points, warnings, params):
+    """生成逐轮指标，供第 5 步发布和第 6 步从日志交叉核验。"""
+    first, final = points[0], points[-1]
     converged = final["rms_gradient"] <= params["drms"]
     reached_limit = final["step"] == params["maxcyc"]
     issues = []
@@ -106,8 +131,7 @@ def metrics(log, params, top, rows):
             issues.append("EARLY_STOP")
         elif params["round"] != "min1":
             issues.append("RMS_ABOVE_TARGET")
-    engine = log.with_suffix(".engine.log")
-    if LINMIN.search(text) or (engine.is_file() and LINMIN.search(engine.read_text(errors="replace"))):
+    if warnings["linmin_failure"]:
         issues.append("LINMIN_FAILURE")
     if final["energy_kcal_mol"] > first["energy_kcal_mol"]:
         issues.append("ENERGY_INCREASE")

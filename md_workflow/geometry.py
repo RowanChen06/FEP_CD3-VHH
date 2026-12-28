@@ -1,4 +1,4 @@
-"""在 Amber 原子编号与原始 PDB 位点间建立对应，并比较初态及三轮末态的几何。
+"""在 Amber 原子编号与原始 PDB 位点间建立对应，并比较初态及四轮末态的几何。
 用周期晶胞最短距离处理跨边界的原子对；角度由连续的最短键向量计算。
 """
 
@@ -9,8 +9,10 @@ from itertools import product
 
 from fep_common import require
 
-# 保留原有末态列名 after，现对应第四帧 min3。
-FRAMES = ("before", "min1", "min2", "after")
+from . import ROUNDS
+
+# min3 对应 min3_sd，保留原有末态列名 after，现对应第五帧 min4。
+FRAMES = ("before", *tuple(ROUNDS.values())[:-1], "after")
 PAIR_FIELDS = (
     "kind",
     "region",

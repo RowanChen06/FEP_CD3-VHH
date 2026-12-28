@@ -18,24 +18,29 @@ if __name__ == "__main__":
         "npt3": (500000, 2200.0),
     }
     source = Path(args["-c"])
-    if name in {"min1", "min", "min3_sd"}:
+    if name in {"min1", "min", "min3_sd", "min4"}:
         assert args["-ref"] == "system.inpcrd"
-        assert args["-c"] == {"min1": "system.inpcrd", "min": "min1.rst7", "min3_sd": "min.rst7"}[name]
+        assert args["-c"] == {
+            "min1": "system.inpcrd",
+            "min": "min1.rst7",
+            "min3_sd": "min.rst7",
+            "min4": "min3_sd.rst7",
+        }[name]
         header = "   NSTEP     ENERGY          RMS          GMAX         NAME    NUMBER\n"
         log = header + "      1   -1.05D+02     5.4E+00      30.0         N      1\n"
         log += (
             "\n   FINAL RESULTS\n\n"
             + header
-            + "   4000   -1.25D+02     1.3E-04      0.3          N      1\n"
+            + f"   {500 if name == 'min4' else 4000}   -1.25D+02     1.3E-04      0.3          N      1\n"
         )
         state = source.read_text()
     else:
         if name == "npt3":
             assert "-ref" not in args
         else:
-            assert Path(args["-ref"]).name == "min3_sd.rst7"
+            assert Path(args["-ref"]).name == "min4.rst7"
         if name == "heat":
-            assert args["-c"] == "min3_sd.rst7"
+            assert args["-c"] == "min4.rst7"
         n, time = steps[name]
         lines = source.read_text().splitlines()
         count = int(lines[1].split()[0])

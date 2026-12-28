@@ -1,5 +1,5 @@
-"""第 6 步。比较建模初态和三轮最小化末态，逐项追踪第 4 步的几何预警。
-三轮日志均进入明细，最终梯度和几何取自 min3_sd。仅复合物做界面分析。
+"""第 6 步。核对建模初态到四轮末态的几何，跟踪第 4 步预警。
+每轮按打印步统计末段梯度波动和 GMAX 原子频次。用 min4 实际末态验收。
 """
 
 import csv
@@ -7,6 +7,8 @@ import json
 import math
 import re
 import subprocess
+from collections import Counter
+from statistics import median, pstdev
 
 from amber_io import amber_float, check_restart, load_build
 from fep_common import ROOT, STAGES, publish, read_csv, require, verify, write_csv
@@ -14,8 +16,8 @@ from fep_common import ROOT, STAGES, publish, read_csv, require, verify, write_c
 from . import geometry as geo
 from .config import FINAL_MIN, MIN_RESTART, ROUNDS, review, rounds
 from .engine import render
-from .logs import read_metrics, review_issues
-from .review import disposition
+from .logs import gradient_trace, review_issues, trace_metrics
+from .review import TAIL_FIELDS, disposition
 
 COORDINATES = ("before.inpcrd", *(f"{label}.rst7" for label in ROUNDS))
 
@@ -24,7 +26,10 @@ def prepare(args):
     args.cfg = review()
     args.atoms = rounds()[FINAL_MIN]["restraint_atoms"]
     if args.dry_run:
-        print(f"第 6 步比较 system.inpcrd → min1.rst7 → min.rst7 → {MIN_RESTART}。核查三轮日志。")
+        print("第 6 步比较 " + " → ".join(("system.inpcrd", *COORDINATES[1:])))
+        print(
+            f"按轮统计末 {args.cfg['tail_points']} 个打印点和 GMAX 原子频次，验收 {MIN_RESTART}。"
+        )
         print(json.dumps(args.cfg, sort_keys=True))
 
 
@@ -34,7 +39,7 @@ def frame_values(path, minimum_columns=1):
         for line in path.read_text().splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    require(len(rows) == len(COORDINATES), f"预期建模初态与三轮末态共四帧 {path}")
+    require(len(rows) == len(COORDINATES), f"预期建模初态与各轮末态共 {len(COORDINATES)} 帧 {path}")
     result = []
     for index, row in enumerate(rows, 1):
         values = [amber_float(x) for x in row[1:]]
@@ -56,13 +61,121 @@ def heavy_pairs(paths):
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             match = re.search(
-                r"^\s*[1-4]\s+Warning:\s+Atoms\s+(\d+):\S+\s+and\s+(\d+):\S+\s+are close", line, re.I
+                r"^\s*(\d+)\s+Warning:\s+Atoms\s+(\d+):\S+\s+and\s+(\d+):\S+\s+are close",
+                line,
+                re.IGNORECASE,
             )
-            require(match, f"无法解析 CPPTRAJ 短接触报告 {path}: {line}")
-            a, b = sorted(int(x) - 1 for x in match.groups())
+            require(
+                match and 1 <= int(match[1]) <= len(COORDINATES),
+                f"无法解析 CPPTRAJ 短接触报告 {path}: {line}",
+            )
+            a, b = sorted(int(x) - 1 for x in match.groups()[1:])
             require(a >= 0 and a != b, f"无效的原子对 {path}: {line}")
             result.add((a, b))
     return sorted(result)
+
+
+def within_limits(point, cfg):
+    return point["rms_gradient"] <= cfg["rms_review"] and point["gmax"] <= cfg["gmax_review"]
+
+
+def gradient_statistics(points, cfg):
+    """同一轮内按唯一打印步计数。原子按 Amber 编号区分，平局时依次看全轮次数和编号。"""
+    require(points, "没有有效的梯度打印记录")
+    tail = points[-cfg["tail_points"] :]
+    by_atom = {p["gmax_atom_index"]: p for p in points}
+    counts = Counter(p["gmax_atom_index"] for p in points)
+    recent = Counter(p["gmax_atom_index"] for p in tail)
+    ordered = sorted(counts, key=lambda i: (-recent[i], -counts[i], i))
+    frequencies = [
+        {
+            "gmax_atom_index": i,
+            "gmax_atom": by_atom[i]["gmax_atom"],
+            "gmax_site": by_atom[i]["gmax_site"],
+            "count": counts[i],
+            "point_count": len(points),
+            "fraction": counts[i] / len(points),
+            "tail_count": recent[i],
+            "tail_points": len(tail),
+            "tail_fraction": recent[i] / len(tail),
+        }
+        for i in ordered
+    ]
+    passed = sum(within_limits(p, cfg) for p in tail)
+    top = frequencies[0]
+    stats = {
+        "point_count": len(points),
+        "tail_requested": cfg["tail_points"],
+        "tail_count": len(tail),
+        "tail_first_step": tail[0]["step"],
+        "tail_last_step": tail[-1]["step"],
+        "tail_pass_count": passed,
+        "tail_pass_fraction": passed / len(tail),
+        "tail_top_atom_index": top["gmax_atom_index"],
+        "tail_top_site": top["gmax_site"],
+        "tail_top_count": top["tail_count"],
+        "tail_top_fraction": top["tail_fraction"],
+        "tail_top_ties": sum(n == top["tail_count"] for n in recent.values()),
+    }
+    for name, key in (("rms", "rms_gradient"), ("gmax", "gmax")):
+        values = [p[key] for p in tail]
+        prefix = f"tail_{name}_"
+        stats[prefix + "min"] = min(values)
+        stats[prefix + "median"] = median(values)
+        stats[prefix + "max"] = max(values)
+        # 只有一个点时无法判断波动，不写成标准差为零。
+        stats[prefix + "std"] = pstdev(values) if len(values) > 1 else ""
+    return stats, frequencies
+
+
+def gradient_reports(work, folder, top, rows, cfg):
+    """从原始日志复核历史指标，只向当前第 6 步工作目录写明细。"""
+    history, tails, frequencies = [], [], []
+    settings = rounds()
+    with (work / "min_log.tsv").open("w", newline="") as handle:
+        writer = None
+        for label, name in ROUNDS.items():
+            log = folder / f"{label}.out"
+            points, warnings = gradient_trace(log, settings[label], top, rows)
+            data = trace_metrics(points, warnings, settings[label])
+            saved = json.loads((folder / f"{label}_metrics.json").read_text())
+            require(
+                all(saved[key] == value for key, value in data.items() if key != "issues"),
+                f"最小化日志与已保存指标不一致 {log}",
+            )
+            # 旧版可能没有记录引擎标准输出的警告。两侧发现的异常均保留。
+            data["issues"] = list(dict.fromkeys([*saved["issues"], *data["issues"]]))
+            history.append(data)
+            stats, atoms = gradient_statistics(points, cfg)
+            tails.append(
+                dict(round=name, prefix=label, ntpr=settings[label]["ntpr"], **stats, **warnings)
+            )
+            frequencies.extend(dict(round=name, prefix=label, **atom) for atom in atoms)
+            shared = {
+                "maxcyc": data["maxcyc"],
+                "drms": data["drms"],
+                "converged": data["converged"],
+                "issues": "|".join(data["issues"]),
+            }
+            for index, point in enumerate(points):
+                record = "final" if index == len(points) - 1 else "first" if index == 0 else "print"
+                row = {
+                    "round": name,
+                    "record": record,
+                    **point,
+                    **shared,
+                    "in_tail": index >= len(points) - stats["tail_count"],
+                    "within_limits": within_limits(point, cfg),
+                }
+                if writer is None:
+                    writer = csv.DictWriter(
+                        handle, fieldnames=list(row), delimiter="\t", lineterminator="\n"
+                    )
+                    writer.writeheader()
+                writer.writerow(row)
+    write_csv(work / "gradient_tail.csv", tails)
+    write_csv(work / "gmax_frequency.csv", frequencies)
+    return history, {key: tails[-1][key] for key in TAIL_FIELDS}
 
 
 def compare(work, case, top, rows, frames, build, metrics, cfg):
@@ -100,7 +213,6 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
     issues = review_issues(metrics, cfg)
     summary = dict(
         final_restart=MIN_RESTART,
-        min3_converged=metrics[-1]["converged"],
         rms_review=cfg["rms_review"],
         gmax_review=cfg["gmax_review"],
         backbone_rmsd_A=backbone,
@@ -114,9 +226,11 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
         summary.update(
             {
                 label + "_steps": final["step"],
+                label + "_converged": data["converged"],
                 label + "_rms": final["rms_gradient"],
                 label + "_gmax": final["gmax"],
                 label + "_gmax_site": final["gmax_site"],
+                label + "_gmax_atom_index": final["gmax_atom_index"],
             }
         )
     if case.bound:
@@ -142,10 +256,10 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
 
 
 def check_input(template, case, atoms, markers, rows=None):
-    """CPPTRAJ 与几何分析按同一顺序读取坐标，防止末帧误用第二轮。"""
+    """CPPTRAJ 与几何分析按同一顺序读取坐标，防止误用历史末态。"""
     text = render(template, case, rows, atoms=atoms, markers=markers)
     inputs = tuple(re.findall(r"(?im)^[ \t]*trajin[ \t]+(\S+)", text))
-    require(inputs == COORDINATES, f"CPPTRAJ 四帧坐标顺序不匹配 {template}")
+    require(inputs == COORDINATES, f"CPPTRAJ 五帧坐标顺序不匹配 {template}")
     return text
 
 
@@ -167,7 +281,11 @@ def check(case, args):
         **{name: minimum.parent / name for name in COORDINATES[1:]},
         "system.prmtop": base / "system.prmtop",
     }
-    data_files = [minimum.parent / f"{name}_metrics.json" for name in ROUNDS]
+    data_files = [
+        minimum.parent / (name + suffix)
+        for name in ROUNDS
+        for suffix in ("_metrics.json", ".out", ".engine.log")
+    ]
     inputs = [
         build,
         minimum,
@@ -180,6 +298,8 @@ def check(case, args):
     outputs = [
         "check.in",
         "min_log.tsv",
+        "gradient_tail.csv",
+        "gmax_frequency.csv",
         "link_geometry.csv",
         "cpptraj.log",
         "backbone_rmsd.dat",
@@ -193,25 +313,7 @@ def check(case, args):
         outputs.extend(["interface_contacts.dat", "interface_ca_rmsd.dat"])
     with publish(case, 6, "check", inputs, outputs, settings=cfg) as work:
         if work is not None:
-            metrics = [read_metrics(case, label) for label in ROUNDS]
-            require([d["round"] for d in metrics] == list(ROUNDS.values()), "三轮最小化记录不匹配")
-            with (work / "min_log.tsv").open("w", newline="") as handle:
-                writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-                keys = list(metrics[0]["first"])
-                writer.writerow(["round", "record", *keys, "maxcyc", "drms", "converged", "issues"])
-                for data in metrics:
-                    for key in ("first", "final"):
-                        writer.writerow(
-                            [
-                                data["round"],
-                                key,
-                                *(data[key][k] for k in keys),
-                                data["maxcyc"],
-                                data["drms"],
-                                data["converged"],
-                                "|".join(data["issues"]),
-                            ]
-                        )
+            metrics, tail = gradient_reports(work, minimum.parent, top, rows, cfg)
             frames = [check_restart(sources[name], top) for name in COORDINATES]
             text = check_input(template, case, args.atoms, markers, rows)
             (work / "check.in").write_text(text, encoding="ascii")
@@ -228,9 +330,11 @@ def check(case, args):
                 (work / name).unlink()
             log = (work / "cpptraj.log").read_text(errors="replace")
             require(
-                result.returncode == 0 and not re.search(r"(?im)^\s*error:", log), f"CPPTRAJ 失败 {work}"
+                result.returncode == 0 and not re.search(r"(?im)^\s*error:", log),
+                f"CPPTRAJ 失败 {work}",
             )
             summary = compare(work, case, top, rows, frames, base, metrics, cfg)
+            summary.update(tail)
             (work / "check_summary.json").write_text(
                 json.dumps(summary, indent=2, allow_nan=False) + "\n"
             )

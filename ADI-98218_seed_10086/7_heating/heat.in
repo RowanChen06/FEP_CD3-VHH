@@ -1,4 +1,4 @@
-# 说明 第 7 步，起点与主链约束参考均为第 6 步通过的 min3_sd.rst7，升温后维持目标温度。
+# 说明 第 7 步，起点与主链约束参考均为第 6 步通过的 min4.rst7，升温后维持目标温度。
 @SYSTEM@ NVT heating from @INITIAL@ to @TARGET@ K
 &cntrl
   imin = 0, irest = 0, ntx = 1, ntxo = 1,

@@ -20,7 +20,7 @@ def identity(case):
 
 
 def minimum_status(case):
-    """只读显示第三轮的停止原因及复核线索，不替代第 6 步的结构检查。"""
+    """只读显示末轮的停止原因及复核线索，结构检查由第 6 步完成。"""
     history = [read_metrics(case, name) for name in ROUNDS]
     last = history[-1]
     final = last["final"]
@@ -70,12 +70,15 @@ def simulation_summary(stage, selected, outcomes, args):
             "maxcyc",
             "ncyc",
             "dx0",
+            "ntpr",
+            "ntwr",
             "drms",
             "energy_first",
             "energy_final",
             "rms_final",
             "gmax_final",
             "gmax_site",
+            "gmax_atom_index",
             "steps",
             "converged",
             "reached_limit",
@@ -114,12 +117,15 @@ def simulation_summary(stage, selected, outcomes, args):
                         maxcyc=data["maxcyc"],
                         ncyc=params.get("ncyc", ""),
                         dx0=params.get("dx0", ""),
+                        ntpr=params["ntpr"],
+                        ntwr=params["ntwr"],
                         drms=data["drms"],
                         energy_first=first["energy_kcal_mol"],
                         energy_final=final["energy_kcal_mol"],
                         rms_final=final["rms_gradient"],
                         gmax_final=final["gmax"],
                         gmax_site=final["gmax_site"],
+                        gmax_atom_index=final["gmax_atom_index"],
                         steps=final["step"],
                         converged=data["converged"],
                         reached_limit=data["reached_limit"],

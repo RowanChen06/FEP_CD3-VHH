@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import sha256
 from importlib import import_module
+from itertools import pairwise
 from pathlib import Path
 
 from local_runtime import GPU_STAGES, dispatch, engine, ids, workers
@@ -24,6 +25,8 @@ STRICT_VERIFY = False
 SS_REVIEW = None
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(1, str(ROOT.parent))
+from md_workflow import ROUNDS
+
 STAGES = (
     "0_initial_CIF",
     "1_ecto_CIF",
@@ -221,7 +224,7 @@ LABELS = {
     2: ("pdb",),
     3: ("leap_pdb",),
     4: ("build",),
-    5: ("min1", "min", "min3_sd"),
+    5: tuple(ROUNDS),
     6: ("check",),
     7: ("heat",),
     8: ("npt1", "npt2", "npt3"),
@@ -230,9 +233,8 @@ LABELS = {
 MIN_CHECK_DIR = Path(STAGES[6]) / LABELS[5][-1]
 # 依赖按实际交接顺序核验。缺失中间一段时不允许从孤立的末段记录继续。
 PREVIOUS = {
-    (5, "min1"): (4, "build"),
-    (5, "min"): (5, "min1"),
-    (5, LABELS[5][-1]): (5, "min"),
+    (5, LABELS[5][0]): (4, "build"),
+    **{(5, after): (5, before) for before, after in pairwise(LABELS[5])},
     (6, "check"): (5, LABELS[5][-1]),
     (7, "heat"): (6, "check"),
     (8, "npt1"): (7, "heat"),
@@ -375,11 +377,8 @@ def main(
                 if args.status:
                     partial = [k for k in LABELS[stage] if receipt(case, stage, k).is_file()]
                     if stage == 5:
-                        names = [args.settings[k]["round"] for k in partial]
-                        todo = [
-                            k if k == LABELS[5][-1] else p["round"]
-                            for k, p in args.settings.items() if k not in partial
-                        ]
+                        names = ["min2" if k == "min" else k for k in partial]
+                        todo = ["min2" if k == "min" else k for k in LABELS[5] if k not in partial]
                         print(f"{label}  PENDING {','.join(todo)} (verified {','.join(names) or '-'})")
                     else:
                         print(
@@ -591,6 +590,21 @@ def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
         )
         previous = verify(case, *PREVIOUS[stage, label])
         require(previous.relative_to(ROOT).as_posix() in info["inputs"], f"缺少前序记录 {previous}")
+        if stage == 5:
+            expected = {f"{label}.{ext}" for ext in ("in", "out", "rst7", "engine.log")}
+            expected.add(f"{label}_metrics.json")
+            require(expected <= info["outputs"].keys(), f"最小化完成记录缺少必要产物 {path}")
+        elif stage == 6:
+            expected = {"check_summary.json", "min_log.tsv", "gradient_tail.csv", "gmax_frequency.csv"}
+            require(expected <= info["outputs"].keys(), f"第 6 步完成记录缺少梯度复核产物 {path}")
+        if stage in (5, 6, 7):
+            # 即使收据编号正确，也要核对实际使用的坐标，禁止跨轮跳接或沿用旧复核。
+            source_stage, source_label = PREVIOUS[stage, label]
+            if stage == 7:
+                source_stage, source_label = 5, LABELS[5][-1]
+            restart = "system.inpcrd" if source_stage == 4 else f"{source_label}.rst7"
+            source = case.directory(source_stage) / restart
+            require(source.relative_to(ROOT).as_posix() in recorded, f"缺少前序坐标 {source}")
         if stage == 7:
             from md_workflow.review import require_ready
 
