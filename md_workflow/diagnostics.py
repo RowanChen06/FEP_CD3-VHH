@@ -1,5 +1,5 @@
-"""第 6 步。比较初始结构、第一轮和第二轮末态，逐项追踪第 4 步的几何预警。
-按体系分开检查，两轮日志均进入明细。仅复合物做界面分析。发现异常时保留证据供复核。
+"""第 6 步。比较建模初态和三轮最小化末态，逐项追踪第 4 步的几何预警。
+三轮日志均进入明细，最终梯度和几何取自 min3。仅复合物做界面分析。
 """
 
 import csv
@@ -12,26 +12,29 @@ from amber_io import amber_float, check_restart, load_build
 from fep_common import ROOT, STAGES, publish, read_csv, require, verify, write_csv
 
 from . import geometry as geo
-from .config import ROUNDS, review, rounds
+from .config import FINAL_MIN, ROUNDS, review, rounds
 from .engine import render
+from .logs import read_metrics, review_issues
 from .review import disposition
+
+COORDINATES = ("before.inpcrd", *(f"{label}.rst7" for label in ROUNDS))
 
 
 def prepare(args):
     args.cfg = review()
-    args.atoms = rounds()["min"]["restraint_atoms"]
+    args.atoms = rounds()[FINAL_MIN]["restraint_atoms"]
     if args.dry_run:
-        print("第 6 步比较 system.inpcrd → min1.rst7 → min.rst7。两轮均核查能量、RMS 梯度和 GMAX。")
+        print("第 6 步比较 system.inpcrd → min1.rst7 → min.rst7 → min3.rst7。核查三轮日志。")
         print(json.dumps(args.cfg, sort_keys=True))
 
 
-def three_frames(path, minimum_columns=1):
+def frame_values(path, minimum_columns=1):
     rows = [
         line.split()
         for line in path.read_text().splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     ]
-    require(len(rows) == 3, f"预期初始结构与两轮末态共三帧 {path}")
+    require(len(rows) == len(COORDINATES), f"预期建模初态与三轮末态共四帧 {path}")
     result = []
     for index, row in enumerate(rows, 1):
         values = [amber_float(x) for x in row[1:]]
@@ -53,7 +56,7 @@ def heavy_pairs(paths):
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
             match = re.search(
-                r"^\s*[123]\s+Warning:\s+Atoms\s+(\d+):\S+\s+and\s+(\d+):\S+\s+are close", line, re.I
+                r"^\s*[1-4]\s+Warning:\s+Atoms\s+(\d+):\S+\s+and\s+(\d+):\S+\s+are close", line, re.I
             )
             require(match, f"无法解析 CPPTRAJ 短接触报告 {path}: {line}")
             a, b = sorted(int(x) - 1 for x in match.groups())
@@ -93,10 +96,8 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
         write_csv(work / f"{name}_contacts.csv", table, geo.PAIR_FIELDS)
     ions = geo.interface_ions(top, rows, atoms, frames, read_csv(build / "initial_ions.csv"), cfg)
     write_csv(work / "interface_ions.csv", ions, geo.ION_FIELDS)
-    backbone = three_frames(work / "backbone_rmsd.dat")[-1][0]
-    issues = [f"{data['round']}_{code}" for data in metrics for code in data["issues"]]
-    if metrics[-1]["final"]["gmax"] > cfg["gmax_review"]:
-        issues.append("GMAX")
+    backbone = frame_values(work / "backbone_rmsd.dat")[-1][0]
+    issues = review_issues(metrics, cfg["gmax_review"])
     summary = dict(
         backbone_rmsd_A=backbone, interface_rmsd_A="", interface_contacts="", leap_pairs=len(leap)
     )
@@ -108,12 +109,12 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
                 label + "_steps": final["step"],
                 label + "_rms": final["rms_gradient"],
                 label + "_gmax": final["gmax"],
+                label + "_gmax_site": final["gmax_site"],
             }
         )
-    summary["min2_gmax_site"] = metrics[-1]["final"]["gmax_site"]
     if case.bound:
-        summary["interface_rmsd_A"] = three_frames(work / "interface_ca_rmsd.dat")[-1][0]
-        native, new, _ = three_frames(work / "interface_contacts.dat", 3)[-1][:3]
+        summary["interface_rmsd_A"] = frame_values(work / "interface_ca_rmsd.dat")[-1][0]
+        native, new, _ = frame_values(work / "interface_contacts.dat", 3)[-1][:3]
         require(native.is_integer() and new.is_integer(), "界面接触数应为整数")
         summary["interface_contacts"] = int(native + new)
         if not summary["interface_contacts"]:
@@ -133,6 +134,14 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
     return summary
 
 
+def check_input(template, case, atoms, markers, rows=None):
+    """CPPTRAJ 与几何分析按同一顺序读取坐标，防止末帧误用第二轮。"""
+    text = render(template, case, rows, atoms=atoms, markers=markers)
+    inputs = tuple(re.findall(r"(?im)^[ \t]*trajin[ \t]+(\S+)", text))
+    require(inputs == COORDINATES, f"CPPTRAJ 四帧坐标顺序不匹配 {template}")
+    return text
+
+
 def check(case, args):
     directory = ROOT / STAGES[6]
     template = directory / ("check.in" if case.bound else "check_vhh.in")
@@ -141,15 +150,14 @@ def check(case, args):
         HEAVY_CUT=cfg["heavy_contact_min_angstrom"], INTERFACE_CUT=cfg["interface_cutoff_angstrom"]
     )
     if args.dry_run:
-        print(render(template, case, atoms=args.atoms, markers=markers).rstrip())
+        print(check_input(template, case, args.atoms, markers).rstrip())
         return
-    minimum = verify(case, 5, "min")
+    minimum = verify(case, 5, FINAL_MIN)
     top, rows, build = load_build(case)
     base = build.parent
     sources = {
         "before.inpcrd": base / "system.inpcrd",
-        "min1.rst7": minimum.parent / "min1.rst7",
-        "after.rst7": minimum.parent / "min.rst7",
+        **{name: minimum.parent / name for name in COORDINATES[1:]},
         "system.prmtop": base / "system.prmtop",
     }
     data_files = [minimum.parent / f"{name}_metrics.json" for name in ROUNDS]
@@ -178,8 +186,8 @@ def check(case, args):
         outputs.extend(["interface_contacts.dat", "interface_ca_rmsd.dat"])
     with publish(case, 6, "check", inputs, outputs, settings=cfg) as work:
         if work is not None:
-            metrics = [json.loads(path.read_text()) for path in data_files]
-            require([d["round"] for d in metrics] == list(ROUNDS.values()), "两轮最小化记录不匹配")
+            metrics = [read_metrics(case, label) for label in ROUNDS]
+            require([d["round"] for d in metrics] == list(ROUNDS.values()), "三轮最小化记录不匹配")
             with (work / "min_log.tsv").open("w", newline="") as handle:
                 writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
                 keys = list(metrics[0]["first"])
@@ -197,11 +205,8 @@ def check(case, args):
                                 "|".join(data["issues"]),
                             ]
                         )
-            frames = [
-                check_restart(sources[name], top)
-                for name in ("before.inpcrd", "min1.rst7", "after.rst7")
-            ]
-            text = render(template, case, rows, atoms=args.atoms, markers=markers)
+            frames = [check_restart(sources[name], top) for name in COORDINATES]
+            text = check_input(template, case, args.atoms, markers, rows)
             (work / "check.in").write_text(text, encoding="ascii")
             for name, path in sources.items():
                 (work / name).symlink_to(path)

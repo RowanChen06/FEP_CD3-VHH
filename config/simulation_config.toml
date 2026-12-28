@@ -21,7 +21,8 @@ ion_ion_min_angstrom = 2.5
 interface_radius_angstrom = 5.0      # 同时距 CD3、VHH 重原子不超过此值
 his_contact_min_angstrom = 2.8       # HIS 咪唑环与其他链的重原子，提示短接触
 
-# 第 5 步。两轮的约束参考都取自第 4 步 system.inpcrd。
+# 第 5 步。每个端点都进行三轮，全部以第 4 步 system.inpcrd 为约束参考。
+# maxcyc 是各轮上限，含 ncyc 步最速下降。达到本轮 drms 时允许提前结束并进入下一轮。
 # 仅约束蛋白主链，排除 NME、氢、侧链和溶剂。力常数单位 kcal/(mol·Å²)。
 [minimization]
 restraint_atoms = ["N", "CA", "C", "O", "OXT"]
@@ -42,6 +43,14 @@ maxcyc = 5000
 ncyc = 500
 drms = 0.001
 
+# 从第二轮的 min.rst7 重新开始搜索，单独写入 min3.*。前两轮沿用 Amber 默认初始步长。
+[minimization.min3]
+restraint_wt = 2.0
+maxcyc = 10000
+ncyc = 200
+drms = 0.001
+dx0 = 0.001                          # 最速下降初始步长，Å
+
 # 第 6 步。以下是复核提示阈值，不参与建模或能量计算。
 # HIS 与初始界面离子沿用 [checks] 的判定距离。
 [min_check]
@@ -55,7 +64,7 @@ interface_cutoff_angstrom = 4.0
 gmax_review = 1.0                    # 仅提示末轮最大梯度，kcal/(mol·Å)
 
 # 第 7–8 步。保留原来的时长、温度及压力设置，时间单位 ps。
-# 各段累计时间和输出帧数由程序推算。NPT 的参考结构仍为第二轮最小化末态。
+# 各段累计时间和输出帧数由程序推算。升温及受约束的 NPT 均参考已复核的 min3.rst7。
 [dynamics]
 temperature_K = 300.0
 cutoff_angstrom = 10.0

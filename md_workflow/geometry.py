@@ -1,4 +1,4 @@
-"""在 Amber 原子编号与原始 PDB 位点间建立对应，并比较三帧几何。
+"""在 Amber 原子编号与原始 PDB 位点间建立对应，并比较初态及三轮末态的几何。
 用周期晶胞最短距离处理跨边界的原子对；角度由连续的最短键向量计算。
 """
 
@@ -9,7 +9,8 @@ from itertools import product
 
 from fep_common import require
 
-FRAMES = ("before", "min1", "after")
+# 保留原有末态列名 after，现对应第四帧 min3。
+FRAMES = ("before", "min1", "min2", "after")
 PAIR_FIELDS = (
     "kind",
     "region",
@@ -17,9 +18,7 @@ PAIR_FIELDS = (
     "atom_2",
     "amber_atom_1",
     "amber_atom_2",
-    "before_A",
-    "min1_A",
-    "after_A",
+    *(f"{frame}_A" for frame in FRAMES),
     "review_after",
 )
 ION_FIELDS = (
@@ -202,7 +201,7 @@ def pair_records(kind, pairs, atoms, rows, frames, cutoff):
 
 
 def his_pairs(top, rows, atoms, frames, cutoff):
-    """取三帧中所有跨链 HIS 环短接触的并集，能区分原有与新出现的异常。"""
+    """取各帧中所有跨链 HIS 环短接触的并集，能区分原有与新出现的异常。"""
     if len({r["pdb_chain"] for r in rows}) < 2:
         return []
     heavy = [a for a in atoms if not hydrogen(top.atom_names[a])]

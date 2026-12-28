@@ -220,7 +220,7 @@ LABELS = {
     2: ("pdb",),
     3: ("leap_pdb",),
     4: ("build",),
-    5: ("min1", "min"),
+    5: ("min1", "min", "min3"),
     6: ("check",),
     7: ("heat",),
     8: ("npt1", "npt2", "npt3"),
@@ -229,7 +229,8 @@ LABELS = {
 PREVIOUS = {
     (5, "min1"): (4, "build"),
     (5, "min"): (5, "min1"),
-    (6, "check"): (5, "min"),
+    (5, "min3"): (5, "min"),
+    (6, "check"): (5, "min3"),
     (7, "heat"): (6, "check"),
     (8, "npt1"): (7, "heat"),
     (8, "npt2"): (8, "npt1"),
@@ -331,6 +332,8 @@ def main(
     def execute(case, device):
         local = copy(args)
         local.device = device
+        if stage == 5 and args.dry_run:
+            local.verified_rounds = existing_segments[case.name, case.system]
         try:
             result = action(case, local)
             return {} if result is None else result
@@ -345,14 +348,18 @@ def main(
     for case in selected:
         path = case.local if stage == 0 else case.directory(stage)
         label = f"[{stage}] {case.name} {case.system} -> {path.relative_to(ROOT)}"
-        if stage in LABELS and not args.dry_run:
-            if stage in (5, 7, 8) and args.run:
+        if stage in LABELS and (not args.dry_run or stage == 5):
+            if stage in (5, 7, 8):
                 existing_segments[case.name, case.system] = tuple(
                     name for name in LABELS[stage] if receipt(case, stage, name).is_file()
                 )
             try:
                 if already_done(case, stage):
                     quality = ""
+                    if stage == 5 and args.status:
+                        from md_workflow.reports import minimum_status
+
+                        quality = minimum_status(case)
                     if stage == 6:
                         from md_workflow.review import disposition
 
@@ -364,15 +371,27 @@ def main(
                     continue
                 if args.status:
                     partial = [k for k in LABELS[stage] if receipt(case, stage, k).is_file()]
-                    print(f"{label}  PENDING" + (f" (verified {','.join(partial)})" if partial else ""))
+                    if stage == 5:
+                        names = [args.settings[k]["round"] for k in partial]
+                        todo = [p["round"] for k, p in args.settings.items() if k not in partial]
+                        print(f"{label}  PENDING {','.join(todo)} (verified {','.join(names) or '-'})")
+                    else:
+                        print(
+                            f"{label}  PENDING"
+                            + (f" (verified {','.join(partial)})" if partial else "")
+                        )
                     continue
                 if stage >= 5:
                     for part in LABELS[stage]:
                         if receipt(case, stage, part).is_file():
                             continue
-                        for ext in ("in", "out", "mdinfo", "rst7", "nc"):
-                            output = path / f"{part}.{ext}"
+                        files = [f"{part}.{ext}" for ext in ("in", "out", "mdinfo", "rst7", "nc")]
+                        if stage == 5:
+                            files.extend([f"{part}.engine.log", f"{part}_metrics.json"])
+                        for filename in files:
+                            output = path / filename
                             require(not os.path.lexists(output), f"Untracked output exists: {output}")
+                if stage >= 5 and not args.dry_run:
                     previous, name = PREVIOUS[stage, LABELS[stage][0]]
                     required = receipt(case, previous, name)
                     require(required.is_file(), f"缺少第 {previous} 步的完成记录 {required}")
@@ -387,7 +406,7 @@ def main(
                 failures += 1
                 continue
         print(label, flush=True)
-        key = (case.system, case.length)
+        key = (case.system, case.length, existing_segments.get((case.name, case.system), ()))
         if args.dry_run and stage in (5, 6, 7, 8) and key in previews:
             continue
         previews.add(key)
@@ -513,7 +532,7 @@ def protocol_inputs(stage, label):
     repo = ROOT.parent
     modules = {
         5: ("engine", "logs"),
-        6: ("diagnostics", "geometry", "review"),
+        6: ("diagnostics", "geometry", "review", "logs", "engine"),
         7: ("engine", "logs", "trajectory"),
         8: ("engine", "logs", "trajectory"),
     }
@@ -537,7 +556,7 @@ def receipt(case, stage, label):
     return case.directory(stage) / f"{label}.complete.json"
 
 
-def verify(case, stage, label):
+def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
     """Validate the exact files belonging to this design before continuing."""
     path = receipt(case, stage, label)
     info = json.loads(path.read_text(encoding="utf-8"))
@@ -550,9 +569,18 @@ def verify(case, stage, label):
             build_matches(info, path.parent),
             f"第 4 步共享参数或代码已改变，请先归档旧建模结果和下游产物：{path}",
         )
+    recorded = info["inputs"]
     if stage in (5, 6, 7, 8):
+        current = protocol_inputs(stage, label)
+        if info.get("project_inputs") != current:
+            if stage == 5:
+                from md_workflow.compat import legacy_inputs
+
+                recorded = legacy_inputs(info, current, ROOT)
+            else:
+                recorded = None
         require(
-            info.get("project_inputs") == protocol_inputs(stage, label),
+            recorded is not None,
             f"第 {stage} 步 {label} 参数或共享程序不匹配，请先归档受影响的输出和后续阶段 {path}",
         )
         previous = verify(case, *PREVIOUS[stage, label])
@@ -561,9 +589,14 @@ def verify(case, stage, label):
             from md_workflow.review import require_ready
 
             require_ready(case)
-    for base, group in ((path.parent, "outputs"), (ROOT, "inputs")):
-        require(info[group], f"Empty {group}: {path}")
-        for name, expected in info[group].items():
+    if expected_inputs is not None:
+        require(
+            recorded == expected_inputs and set(required_outputs).issubset(info["outputs"]),
+            f"Existing {label} inputs or required files differ: {path}",
+        )
+    for base, group, files in ((path.parent, "outputs", info["outputs"]), (ROOT, "inputs", recorded)):
+        require(files, f"Empty {group}: {path}")
+        for name, expected in files.items():
             target = base / relative(name)
             # 大文件的大小和修改时间都未变时可快检。跨机器复制或显式深检仍核对完整内容。
             cached = info.get("large_files", {}).get(group, {}).get(name)
@@ -598,12 +631,7 @@ def publish(case, stage, label, inputs, outputs, *, settings=None):
             require(receipt(case, *PREVIOUS[stage, label]) in inputs, f"{label} 缺少交接记录")
         fingerprints = {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs}
         if path.exists():
-            verify(case, stage, label)
-            prior = json.loads(path.read_text(encoding="utf-8"))
-            require(
-                prior["inputs"] == fingerprints and set(outputs).issubset(prior["outputs"]),
-                f"Existing {label} inputs or required files differ: {path}",
-            )
+            verify(case, stage, label, expected_inputs=fingerprints, required_outputs=outputs)
             print(f"  SKIP verified {label}")
             yield None
             return

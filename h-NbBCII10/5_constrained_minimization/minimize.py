@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""第 5 步，在同一张 GPU 上依次进行两轮主链约束最小化。
-两轮参考均为第 4 步初始坐标，第二轮从 min1.rst7 接续，最终写出 min.rst7。
-参数在 config/simulation_config.toml。--dry-run 只预览，不调用 pmemd。"""
+"""第 5 步，在同一张 GPU 上依次进行三轮主链约束最小化，每轮达到 RMS 目标可提前结束。
+参考坐标固定为第 4 步 system.inpcrd。按 min1.rst7 → min.rst7 → min3.rst7 交接。
+读取 config/simulation_config.toml，已核验的轮次自动跳过。--dry-run 仅预览。"""
 
 import sys
 from pathlib import Path

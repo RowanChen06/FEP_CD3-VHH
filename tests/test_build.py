@@ -487,9 +487,10 @@ class MockDriverTests(Temporary):
             return text
 
         with (
+            # 先导入真实模块再替换根目录，避免缓存的 HIS 表路径指向删除后的夹具。
+            patch.object(common.his_review(), "approved_states", return_value={}),
             patch.object(common, "ROOT", fw),
             patch.object(common, "stage_code", return_value=()),
-            patch.object(common.his_review(), "approved_states", return_value={}),
             patch.object(driver, "verify", return_value=fw / "receipt"),
             patch.object(driver, "INSPECT", fw / "inspect.leap.in"),
             patch.object(driver, "BUILD", fw / "build.leap.in"),

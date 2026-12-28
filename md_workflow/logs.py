@@ -2,6 +2,7 @@
 首末能量只在同一轮内比较。达到步数上限与达到 RMS 梯度目标分开记录。
 """
 
+import json
 import math
 import re
 from bisect import bisect_right
@@ -15,14 +16,15 @@ BAD_LOG = re.compile(
     re.M,
 )
 HEADER = re.compile(r"(?m)^\s*NSTEP\s+ENERGY\s+RMS\s+GMAX[^\n]*\n\s*([^\n]+)")
+LINMIN = re.compile(r"\bLINMIN\s+FAILURE\b", re.I)
 
 
-def _extract(text, log, maxcyc):
+def _extract(text, log, maxcyc, drms=None):
     require(not BAD_LOG.search(text), f"数值异常或引擎错误 {log}")
     pieces = re.split(r"(?m)^\s*FINAL\s+RESULTS\s*$", text)
     require(len(pieces) == 2, f"Missing or repeated FINAL RESULTS: {log}")
     initial, final = (HEADER.findall(piece) for piece in pieces)
-    require(initial and len(final) == 1, f"Missing or repeated minimization gradient row: {log}")
+    require(len(final) == 1, f"Missing or repeated minimization gradient row: {log}")
     records = []
     last_step = 0
     for line in initial + final:
@@ -40,15 +42,22 @@ def _extract(text, log, maxcyc):
         )
         last_step = int(fields[0])
         records.append(fields[:6])
+    # 如果起点已收敛，首次梯度评估可能仅在 FINAL RESULTS 出现。
+    require(
+        initial or (last_step == 1 and drms is not None and amber_float(records[0][2]) <= drms),
+        f"Missing initial minimization gradient row: {log}",
+    )
     return [records[0], records[-1]]
 
 
 def minimum_records(log, maxcyc=None):
-    if maxcyc is None:
-        from .config import rounds
+    from .config import rounds
 
-        maxcyc = rounds()[log.stem if log.stem == "min1" else "min"]["maxcyc"]
-    return _extract(log.read_text(errors="replace"), log, maxcyc)
+    settings = rounds()
+    params = settings.get(log.stem, settings["min"])
+    if maxcyc is None:
+        maxcyc = params["maxcyc"]
+    return _extract(log.read_text(errors="replace"), log, maxcyc, params["drms"])
 
 
 def metrics(log, params, top, rows):
@@ -76,16 +85,17 @@ def metrics(log, params, top, rows):
         )
 
     text = log.read_text(errors="replace")
-    first, final = [point(row) for row in _extract(text, log, params["maxcyc"])]
+    first, final = [point(row) for row in _extract(text, log, params["maxcyc"], params["drms"])]
     converged = final["rms_gradient"] <= params["drms"]
     reached_limit = final["step"] == params["maxcyc"]
     issues = []
     if not converged:
         if not reached_limit:
             issues.append("EARLY_STOP")
-        elif params["round"] == "min2":
+        elif params["round"] != "min1":
             issues.append("RMS_ABOVE_TARGET")
-    if re.search(r"\bLINMIN\s+FAILURE\b", text, re.I):
+    engine = log.with_suffix(".engine.log")
+    if LINMIN.search(text) or (engine.is_file() and LINMIN.search(engine.read_text(errors="replace"))):
         issues.append("LINMIN_FAILURE")
     if final["energy_kcal_mol"] > first["energy_kcal_mol"]:
         issues.append("ENERGY_INCREASE")
@@ -100,6 +110,36 @@ def metrics(log, params, top, rows):
         restraint_wt=params["restraint_wt"],
         issues=issues,
     )
+
+
+def read_metrics(case, label):
+    """在内存中补查历史标准输出中的线搜索警告，不改写已有指标文件。"""
+    folder = case.directory(5)
+    data = json.loads((folder / f"{label}_metrics.json").read_text())
+    engine = folder / f"{label}.engine.log"
+    if (
+        "LINMIN_FAILURE" not in data["issues"]
+        and engine.is_file()
+        and LINMIN.search(engine.read_text(errors="replace"))
+    ):
+        data["issues"].append("LINMIN_FAILURE")
+    return data
+
+
+def review_issues(history, gmax_review):
+    """末轮判断 RMS 和 GMAX。前轮达到步数上限只留在明细，其他异常仍提示复核。"""
+    issues = [
+        f"{data['round']}_{code}"
+        for data in history
+        for code in data["issues"]
+        if code != "RMS_ABOVE_TARGET"
+    ]
+    final = history[-1]
+    if final["final"]["rms_gradient"] > final["drms"]:
+        issues.append(f"{final['round']}_RMS_ABOVE_TARGET")
+    if final["final"]["gmax"] > gmax_review:
+        issues.append("GMAX")
+    return issues
 
 
 def last_step(log, expected):

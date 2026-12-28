@@ -1,5 +1,5 @@
 """按阶段提取 config/simulation_config.toml 中的科学参数。各轮只记录本轮生效的参数。
-第 5 步保留 min.* 作为第二轮输出名，后续升温和 NPT 可继续读取 min.rst7。
+第 5 步保留 min.* 作为第二轮输出名，第三轮单独使用 min3.*。
 """
 
 import math
@@ -8,7 +8,10 @@ from pathlib import Path
 
 from leap_build.config import CONFIG, load_config, tomllib
 
-ROUNDS = {"min1": "min1", "min": "min2"}
+# 键为实际文件名前缀，值为配置段和报告中的轮次名称。
+ROUNDS = {"min1": "min1", "min": "min2", "min3": "min3"}
+FINAL_MIN = next(reversed(ROUNDS))
+MIN_RESTART = f"{FINAL_MIN}.rst7"
 BACKBONE = {"N", "CA", "C", "O", "OXT"}
 REVIEW_RANGES = {"peptide_range_angstrom", "disulfide_range_angstrom", "cb_sg_sg_range_deg"}
 REVIEW_NUMBERS = {
@@ -40,7 +43,7 @@ def _positive(key, value, integer=False):
 
 
 def rounds(path=CONFIG):
-    """拒绝无效模板、未知字段和非主链原子。两轮必须先强后弱。"""
+    """三轮共用主链掩码，仅第三轮显式设置更小的最速下降初始步长。"""
     data = _read(Path(path).read_bytes())
     common = _table(
         data,
@@ -57,17 +60,22 @@ def rounds(path=CONFIG):
         raise ValueError("restraint_atoms 只能选择不重复的 N、CA、C、O、OXT")
     controls = {key: _positive(key, common[key], integer=True) for key in ("ntmin", "ntpr", "ntwr")}
     if controls["ntmin"] != 1:
-        raise ValueError("两轮均使用最速下降和共轭梯度，要求 ntmin = 1")
+        raise ValueError("三轮均使用最速下降和共轭梯度，要求 ntmin = 1")
     controls["cutoff_angstrom"] = _positive("cutoff_angstrom", common["cutoff_angstrom"])
     result = {}
     for label, name in ROUNDS.items():
-        values = _table(common, name, {"maxcyc", "ncyc", "restraint_wt", "drms"})
+        fields = {"maxcyc", "ncyc", "restraint_wt", "drms"}
+        if label == "min3":
+            fields.add("dx0")
+        values = _table(common, name, fields)
         params = {k: _positive(f"{name}.{k}", v, k in {"maxcyc", "ncyc"}) for k, v in values.items()}
         if params["ncyc"] >= params["maxcyc"]:
             raise ValueError(f"{name} 需要 ncyc < maxcyc")
         result[label] = dict(params, **controls, restraint_atoms=list(atoms), round=name)
     if result["min1"]["restraint_wt"] <= result["min"]["restraint_wt"]:
         raise ValueError("第二轮 restraint_wt 应低于第一轮")
+    if result["min3"]["restraint_wt"] != result["min"]["restraint_wt"]:
+        raise ValueError("第三轮应保持第二轮的主链约束强度")
     return result
 
 
@@ -98,7 +106,7 @@ def dynamics(path=CONFIG):
     shared = {"temperature_K", "cutoff_angstrom", "gamma_ln"}
     controls = _table(data, "dynamics", shared | {"heat", "npt"})
     common = {key: _positive(key, controls[key]) for key in shared}
-    common["restraint_atoms"] = rounds(path)["min"]["restraint_atoms"]
+    common["restraint_atoms"] = rounds(path)[FINAL_MIN]["restraint_atoms"]
     fields = {"nstlim", "dt_ps", "restraint_wt", "ntpr", "ntwx", "ntwr"}
     heat = _table(controls, "heat", fields | {"initial_temperature_K", "ramp_steps"})
     npt = _table(controls, "npt", fields | {"pressure_bar"})

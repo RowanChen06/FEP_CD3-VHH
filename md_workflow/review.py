@@ -13,19 +13,14 @@ from fep_common import ROOT, STAGES, digest, receipt, require, write_csv
 
 from leap_build.report import _write_reports, report_suffix
 
+from .config import ROUNDS
 from .reports import IDENTITY, identity
 
 FIELDS = ("design_id", "system", "check_sha256", "review_codes", "decision", "reason")
 SUMMARY = (
     "quality",
     "review_codes",
-    "min1_steps",
-    "min1_rms",
-    "min1_gmax",
-    "min2_steps",
-    "min2_rms",
-    "min2_gmax",
-    "min2_gmax_site",
+    *(f"{name}_{key}" for name in ROUNDS.values() for key in ("steps", "rms", "gmax", "gmax_site")),
     "peptide_flags",
     "ss_flags",
     "leap_pairs",

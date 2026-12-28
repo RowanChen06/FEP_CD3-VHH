@@ -1,4 +1,4 @@
-# 说明 第 7 步，按根目录配置升温并在目标温度维持，起始坐标为第二轮最小化末态。
+# 说明 第 7 步，起点与主链约束参考均为第 6 步通过的 min3.rst7，升温后维持目标温度。
 @SYSTEM@ NVT heating from @INITIAL@ to @TARGET@ K
 &cntrl
   imin = 0, irest = 0, ntx = 1, ntxo = 1,

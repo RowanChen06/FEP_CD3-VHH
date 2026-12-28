@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""第 7 步，在本机 GPU 上按 NVT 方案升温。
+"""第 7 步，在本机 GPU 上从 min3.rst7 开始 NVT 升温，并以同一坐标约束主链。
 第 6 步通过或复核批准后才可升温。温度、时长和输出间隔读取 config/simulation_config.toml。
 --dry-run 只预览参数。"""
 

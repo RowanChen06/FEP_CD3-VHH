@@ -11,7 +11,7 @@ import subprocess
 from amber_io import check_restart, load_build, masks
 from fep_common import LABELS, ROOT, STAGES, input_template, publish, require, verify
 
-from .config import ROUNDS, dynamics, rounds
+from .config import MIN_RESTART, ROUNDS, dynamics, rounds
 from .logs import BAD_LOG, last_step, metrics
 from .trajectory import check_trajectory
 
@@ -36,8 +36,15 @@ def md_input(path, case, rows, label, params):
         required["restraint_wt"] = p["restraint_wt"]
     if label in ROUNDS:
         values.update(
-            ROUND=p["round"], NTMIN=p["ntmin"], MAXCYC=p["maxcyc"], NCYC=p["ncyc"], DRMS=p["drms"]
+            ROUND=p["round"],
+            NTMIN=p["ntmin"],
+            MAXCYC=p["maxcyc"],
+            NCYC=p["ncyc"],
+            DRMS=p["drms"],
+            DX0=f" dx0 = {p['dx0']}," if "dx0" in p else "",
         )
+        if "dx0" in p:
+            required["dx0"] = p["dx0"]
         required.update(
             imin=1,
             irest=0,
@@ -80,6 +87,8 @@ def md_input(path, case, rows, label, params):
             values.update(PRESSURE=p["pressure_bar"])
             required.update(irest=1, ntx=5, ntb=2, ntp=1, pres0=p["pressure_bar"])
     text = render(path, case, rows, atoms=p["restraint_atoms"], markers=values)
+    if label in ROUNDS and "dx0" not in p:
+        require(not re.search(r"\bdx0\s*=", text, re.I), f"前两轮应沿用默认步长 {path}")
     for key, value in required.items():
         fields = re.findall(r"\b" + key + r"\s*=\s*([^,\s]+)", text, flags=re.I)
         require(len(fields) == 1 and float(fields[0]) == value, f"模板 {path} 与配置中的 {key} 不一致")
@@ -105,8 +114,12 @@ def execute(case, stage, name, args, top, rows, build, coords, reference, previo
     source = template(stage, name)
     topology = build.parent / "system.prmtop"
     inputs = list(dict.fromkeys(p for p in [source, topology, build, coords, reference, previous] if p))
-    outputs = [f"{name}.{ext}" for ext in ("in", "out", "rst7", "mdinfo")]
-    outputs.append(f"{name}_metrics.json" if stage == 5 else f"{name}.nc")
+    outputs = [f"{name}.{ext}" for ext in ("in", "out", "rst7")]
+    if stage == 5:
+        # mdinfo 是定时快照。很快收敛时可能尚未刷新，已有快照仍由 publish 记录并核验。
+        outputs.append(f"{name}_metrics.json")
+    else:
+        outputs.extend([f"{name}.mdinfo", f"{name}.nc"])
     with publish(case, stage, name, inputs, outputs, settings=params) as work:
         if work is None:
             return
@@ -146,6 +159,8 @@ def execute(case, stage, name, args, top, rows, build, coords, reference, previo
         )
         if stage == 5:
             data = metrics(work / f"{name}.out", params, top, rows)
+            if not data["converged"]:
+                require((work / f"{name}.mdinfo").stat().st_size > 0, f"缺少运行快照 {work}")
             state, _ = check_restart(work / f"{name}.rst7", top)
             require(
                 all(
@@ -168,15 +183,21 @@ def execute(case, stage, name, args, top, rows, build, coords, reference, previo
 
 def prepare(stage, args):
     settings = rounds() if stage == 5 else dynamics()
+    if stage == 5:
+        require(tuple(settings) == LABELS[5], "第 5 步轮次不匹配，请同步更新框架入口和公共脚本")
     args.settings = {name: settings[name] for name in LABELS[stage]}
 
 
 def run_stage(stage, case, args):
-    """两轮都约束到同一个初始构象。升温和前两段 NPT 的参考为第二轮末态。"""
+    """各轮最小化均约束到建模初态。升温和前两段 NPT 统一参考已复核的第三轮末态。"""
     if args.dry_run:
-        coords = {5: "system.inpcrd", 7: "min.rst7", 8: "heat.rst7"}[stage]
+        coords = {5: "system.inpcrd", 7: MIN_RESTART, 8: "heat.rst7"}[stage]
         for name, params in args.settings.items():
-            ref = "system.inpcrd" if stage == 5 else "min.rst7" if params["restraint_wt"] else ""
+            if stage == 5 and name in getattr(args, "verified_rounds", ()):
+                coords = f"{name}.rst7"
+                print(f"  SKIP verified {params['round']} ({coords})")
+                continue
+            ref = "system.inpcrd" if stage == 5 else MIN_RESTART if params["restraint_wt"] else ""
             detail = f" -ref {ref}" if ref else ""
             if stage != 5:
                 detail += f" end={params['end_ps']:g} ps frames={params['frames']}"
@@ -186,7 +207,7 @@ def run_stage(stage, case, args):
         return
     top, rows, build = load_build(case)
     start = build.parent / "system.inpcrd"
-    minimum = case.directory(5) / "min.rst7"
+    minimum = case.directory(5) / MIN_RESTART
     if stage == 5:
         state, cell = check_restart(start, top)
         require(args.settings["min1"]["cutoff_angstrom"] < cell.fast_radius, "截断半径超出周期盒范围")

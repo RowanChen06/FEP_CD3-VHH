@@ -1,8 +1,9 @@
 # 说明 第 6 步只检查游离 VHH 的主链与短接触，不计算界面量。
-# Frames: 1 build, 2 min1, 3 min2.
+# Frames: 1 build, 2 min1, 3 min2, 4 min3.
 trajin before.inpcrd
 trajin min1.rst7
-trajin after.rst7
+trajin min.rst7
+trajin min3.rst7
 reference before.inpcrd
 check @SOLUTE@&!@/H cut @HEAVY_CUT@ nobondcheck reportfile solute_short_contacts.txt
 autoimage anchor @VHH@

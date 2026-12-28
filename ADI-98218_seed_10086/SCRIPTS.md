@@ -90,9 +90,9 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [2 · cif_to_pdb.py](2_pdb/cif_to_pdb.py) | [review_disulfides.py](2_pdb/review_disulfides.py) 生成 `disulfide_review.csv`、`disulfide_details.csv`、`disulfide_exceptions.csv`。仅在相关决定为 KEEP 且已确认时才写入或复用 `system.pdb`、`residue_map.csv`。Amber 编号暂留空。详见[复核流程](2_pdb/README.md)。|
 | [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | [review_his.py](3_leap_pdb/review_his.py) 生成主表 `his_review.csv`、明细 `his_details.csv` 与异常清单 `his_exceptions.csv`。CD3 每个位点统一确认，VHH 按设计和体系分别确认。只在 `--run` 时写出 `leap.pdb`、`templates.csv`、`his_decisions.json`。保留 CYX 配对和 NME、VAL/LEU 的处理。详见[第 3 步操作](3_leap_pdb/README.md)。|
 | [4 · run_leap_build.py](4_build/run_leap_build.py) | 读取[共享建模参数](../config/simulation_config.toml)，核对 LEaP 编号、封端、HIS、二硫键、拓扑、水盒与离子。调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py) 回填编号。正式运行后查看 `build_summary.csv` 和 `build_warnings.csv`，详见[建模说明](4_build/README.md)。|
-| [5 · minimize.py](5_constrained_minimization/minimize.py) | 两轮主链约束 10 → 2，各最多 5000 步。`min1.rst7` → `min.rst7`，两轮均参考 `system.inpcrd`。查看 `min_summary.csv`。|
-| [6 · check_min.py](6_min_check/check_min.py) | 对比初态和两轮末态，检查 `min_check_summary.csv` 及 `min_review.csv`。逐项追踪二硫键、肽键、原始含氢短接触、跨链 HIS 及复合物界面。|
-| [7 · heat.py](7_heating/heat.py) | 从最小化后的坐标升温。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
+| [5 · minimize.py](5_constrained_minimization/minimize.py) | 主链约束 10 → 2 → 2，分别最多 5000、5000、10000 步，各轮可提前收敛。`min1.rst7` → `min.rst7` → `min3.rst7`，均参考 `system.inpcrd`。查看 `min_summary_3rounds*.csv`。|
+| [6 · check_min.py](6_min_check/check_min.py) | 对照建模初态和三轮末态，检查 `min_check_summary*.csv` 及 `min_review.csv`。逐项追踪二硫键、肽键、原始含氢短接触、跨链 HIS 及复合物界面。|
+| [7 · heat.py](7_heating/heat.py) | 以通过复核的 `min3.rst7` 为升温起点和约束参考。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
 | [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。每段分别核验后再继续。|
 | [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。`--all --run` 另在阶段根目录写 `endpoint_summary_<体系选项>.csv`，按本次检查覆盖同名报告。单独复查某个设计后，如需最新总表应重新汇总。|
 | [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 变电荷转换先确认本支的补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
