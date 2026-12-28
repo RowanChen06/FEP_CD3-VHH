@@ -1,18 +1,32 @@
-"""只读取轨迹头、时间轴与末帧，核对 NetCDF 类型、帧数、原子数和周期盒。
-优先使用 netCDF4，支持用 SciPy 读取 Amber 的经典 NetCDF，避免整条轨迹载入内存。
+"""共享 Amber 轨迹读取入口。第 7、8、10、11 步在同一进程内共用一把锁。
+从打开到关闭文件保护 netCDF-C，只串行化文件访问，显卡上的模拟仍然并行。
 """
+
+from contextlib import contextmanager
+from threading import RLock
+
+NETCDF_LOCK = RLock()
 
 
 def reader():
+    """预检时就确认依赖可用，实际进入上下文后再持锁打开文件。"""
     try:
         from netCDF4 import Dataset
     except ImportError:
         try:
-            from scipy.io import netcdf_file
+            from scipy.io import netcdf_file as Dataset
         except ImportError as exc:
-            raise ImportError("核对第 7–8 步轨迹需要 netCDF4 或 SciPy，请检查 FEP_PYTHON") from exc
-        return lambda path: netcdf_file(str(path), "r", mmap=True)
-    return lambda path: Dataset(str(path), "r")
+            raise ImportError("读取 Amber 轨迹需要 netCDF4 或 SciPy，请检查 FEP_PYTHON") from exc
+        options = {"mmap": True}
+    else:
+        options = {}
+
+    @contextmanager
+    def open_dataset(path):
+        with NETCDF_LOCK, Dataset(str(path), "r", **options) as dataset:
+            yield dataset
+
+    return open_dataset
 
 
 def check_trajectory(path, params, natom):

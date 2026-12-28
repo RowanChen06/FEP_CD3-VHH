@@ -180,7 +180,15 @@ class Window:
                     == read(self.job.dest / "validation/complete.json")["binding"]["engine"]["sha256"],
                     "PMEMD 已改变，请用相同版本重新验证",
                 )
-                seal(record, binding, folder, [folder / f for f in required], info, gpu)
+                seal(
+                    record,
+                    binding,
+                    folder,
+                    [folder / f for f in required],
+                    info,
+                    gpu,
+                    before_publish=self.current,
+                )
             check(not missing, f"重启链中断，缺少前序段 {record}")
             folder, info = unseal(record, binding, required)
             start = folder / "restart.rst7"

@@ -263,4 +263,5 @@ def validate(job, binary, gpu, binding):
         files,
         {"status": "PASS", "endpoints": 2, "coions": len(ions), "probes": len(probes.values)},
         gpu,
+        before_publish=job.unchanged,
     )

@@ -3,17 +3,13 @@
 
 import math
 import re
-from threading import RLock
 
 from amber_io import Cell, read_restart
 
-from md_workflow.trajectory import check_trajectory, reader
+from md_workflow.trajectory import NETCDF_LOCK, check_trajectory, reader
 
 from .config import check
 from .restraints import monitor
-
-# local_runtime 的每张卡对应一个工作线程。netCDF-C 不保证多线程安全，仅串行化文件读取。
-NETCDF_LOCK = RLock()
 
 STEP = re.compile(r"^\s*NSTEP\s*=\s*(\d+)", re.IGNORECASE)
 ENERGY = re.compile(r"\bEPtot\s*=\s*(\S+)", re.IGNORECASE)
@@ -41,6 +37,7 @@ class Matrix:
         self.last_block = None
         self.count = 0
         self.interval = 0
+        self.has_contrast = False
         self.stats = {s: [0.0, 0.0] for i, s in enumerate(grid) if abs(i - grid.index(label)) == 1}
 
     def finish(self):
@@ -48,12 +45,31 @@ class Matrix:
             return
         check(list(self.block) == self.grid, "MBAR 能量块有缺失、额外或乱序的 λ")
         self.count += 1
+        # 允许个别构象或个别相邻状态相同。整段所有状态都相同才判为无效。
+        if not self.has_contrast:
+            self.has_contrast = any(value != self.block[self.label] for value in self.block.values())
         for key, values in self.stats.items():
             diff = self.block[key] - self.block[self.label]
             delta = diff - values[0]
             values[0] += delta / self.count
             values[1] += delta * (diff - values[0])
         self.last_block, self.block = self.block, None
+
+    def at_step(self, step, previous, ntpr):
+        """PMEMD 先打印跨状态势能，再打印同一步的一个或多个区域。
+        每个 NSTEP 核对截至当前应有的累计块数，避免重复和漏记在段末相互抵消。
+        """
+        self.finish()
+        stride = self.interval or ntpr
+        next_print = (max(previous, 0) // ntpr + 1) * ntpr
+        check(
+            step <= next_print,
+            f"MBAR 缺少 NSTEP {next_print} 记录，上一步 {previous}，当前步 {step}",
+        )
+        check(
+            self.count == step // stride,
+            f"NSTEP {step} 应累计 {step // stride} 个 MBAR 能量块，实际 {self.count} 个",
+        )
 
     def line(self, line):
         if not self.count:
@@ -88,6 +104,7 @@ class Matrix:
             self.count > 0 and self.count == steps // stride,
             f"MBAR 块数 {self.count} 与 {steps} 步、间隔 {stride} 不符",
         )
+        check(self.has_contrast, "整段所有采样构象的 λ 状态势能均相同，无法验收 MBAR 数据")
         return {
             "mbar_blocks": self.count,
             "energy_stride": stride,
@@ -124,6 +141,8 @@ def log_values(path, steps, ntpr, grid=(), label=None, *, single_frame=False):
             if match := STEP.match(line):
                 current = int(match[1])
                 check(last <= current <= steps, "NSTEP 回退或超出计划")
+                if grid:
+                    matrix.at_step(current, last, ntpr)
                 if current != last:
                     values = []
                 last = current
@@ -143,7 +162,7 @@ def probe_values(folder, natom, forces, grid=(), label=None):
     import numpy as np
 
     data = log_values(folder / "mdout", 1, 1, grid, label, single_frame=bool(grid))
-    with NETCDF_LOCK, reader()(forces) as nc:
+    with reader()(forces) as nc:
         check("forces" in nc.variables, "未发现 Amber forces 变量，请检查本机 ntwf/-frc 支持")
         raw = np.ma.asarray(nc.variables["forces"][:], dtype=float).copy()
         check(
@@ -200,8 +219,7 @@ def check_phase(job, folder, label, phase):
         "end_ps": phase.end_ps,
         "frames": phase.steps // d["ntwx"],
     }
-    with NETCDF_LOCK:
-        summary["frames"] = check_trajectory(nc, params, job.natom)
-        summary["ions"] = monitor(job, nc)
+    summary["frames"] = check_trajectory(nc, params, job.natom)
+    summary["ions"] = monitor(job, nc)
     summary["review"] = "ION_CONTACT" if any(r["contacts"] for r in summary["ions"]) else ""
     return summary

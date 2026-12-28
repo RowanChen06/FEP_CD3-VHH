@@ -291,6 +291,54 @@ class Example(unittest.TestCase):
             with self.assertRaises(ValueError):
                 logs.log_values(path, 100, 50, grid, "0.5000")
 
+    def test_mbar_blocks_match_actual_steps_including_repeated_regions(self):
+        grid = self.job.grid
+        path = self.root / "mdout"
+        block = (
+            "MBAR Energy analysis:\n"
+            + "".join(f"Energy at {state} = {float(state) - 20}\n" for state in grid)
+            + " ------\n"
+        )
+        first = " NSTEP = 50\n EPtot = -20.0\n"
+        last = " NSTEP = 100\n EPtot = -20.0\n"
+
+        def parse(text, header="bar_intervall = 50\n"):
+            path.write_text(header + text + " 5. TIMINGS\n")
+            return logs.log_values(path, 100, 50, grid, "0.0000")
+
+        # 两个区域各打印一次同一 NSTEP，其间无额外能量块。
+        for header in ("bar_intervall = 50\n", ""):
+            self.assertEqual(parse(block + first * 2 + block + last * 2, header)["mbar_blocks"], 2)
+            for bad in (
+                block * 2 + first + last,
+                first + block * 2 + last,
+                block + first + block + first + last,
+                block * 2 + last,
+            ):
+                with self.subTest(header=header, text=bad), self.assertRaisesRegex(ValueError, "NSTEP"):
+                    parse(bad, header)
+        # 间隔不相同时，仍按每个日志步应累计的能量块数校验。
+        self.assertEqual(parse(first + block + last, "bar_intervall = 100\n")["mbar_blocks"], 1)
+        self.assertEqual(
+            parse(block * 2 + first + block * 2 + last, "bar_intervall = 25\n")["mbar_blocks"], 4
+        )
+        with self.assertRaisesRegex(ValueError, "NSTEP"):
+            parse(block + first + block * 3 + last, "bar_intervall = 25\n")
+
+    def test_zero_cross_state_differences_rejected_only_for_whole_segment(self):
+        path = self.root / "mdout"
+        grid = self.job.grid
+        text = sample_log(grid).replace("-24.5", "-25.0").replace("-24.0", "-25.0")
+        first, second = text.split(" A V E R A G E S")
+        # 两帧的总能量不同，但每个构象内三个 λ 给出的能量都一样。
+        bad = first + " A V E R A G E S" + second.replace("-25.0", "-27.0")
+        path.write_text(bad)
+        with self.assertRaisesRegex(ValueError, "状态势能均相同"):
+            logs.log_values(path, 100, 50, grid, "0.0000")
+        # 只有中间状态的一帧出现差异也有效，不能仅比较首尾或只看第一帧。
+        path.write_text(bad.replace("0.5000 = -27.0", "0.5000 = -26.9"))
+        self.assertEqual(logs.log_values(path, 100, 50, grid, "0.0000")["mbar_blocks"], 2)
+
     def test_no_writes_on_wait_no_implicit_upstream_or_simulation(self):
         args = cli.parse("test", ["--all", "--prepare"])
         job = self.job
@@ -541,6 +589,7 @@ class Synthetic(unittest.TestCase):
             [report],
             {"status": "PASS", "endpoints": 2, "coions": 2, "probes": len(probes)},
             "mock",
+            before_publish=j.unchanged,
         )
         proof = runner.verified_probe(j, version)
         with self.assertRaises(ValueError):

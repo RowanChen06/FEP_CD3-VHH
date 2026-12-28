@@ -147,7 +147,7 @@ def attempt(root, name):
     return Path(tempfile.mkdtemp(dir=path, prefix=name + "-"))
 
 
-def seal(path, binding, folder, files, metrics, gpu):
+def seal(path, binding, folder, files, metrics, gpu, *, before_publish):
     # 对大轨迹记录同机文件标识，常规续跑无需再通读整批 NetCDF。
     large = {
         str(p.relative_to(path.parent)): list(stamp(p)) for p in files if p.name == "trajectory.nc"
@@ -161,7 +161,10 @@ def seal(path, binding, folder, files, metrics, gpu):
         "metrics": metrics,
         "gpu": gpu,
     }
-    publish(path, encoded(dict(data, sha256=fingerprint(data))))
+    content = encoded(dict(data, sha256=fingerprint(data)))
+    # 大轨迹计算摘要可能耗时，在登记成功之前再确认本支的人工决定仍有效。
+    before_publish()
+    publish(path, content)
 
 
 def unseal(path, binding, required):

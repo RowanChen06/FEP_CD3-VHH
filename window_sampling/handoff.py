@@ -5,14 +5,17 @@ import csv
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 
 import fep_common
 from amber_io import SOLVENT, Cell, read_restart
 from fep_common import ROOT, SYSTEMS, digest, read_csv
 
+from his_protonation import DETAILS, EXCEPTIONS, TABLE
 from hybrid_topology import config as hybrid
 from hybrid_topology import ion_review, records
 from hybrid_topology.plan import HERE, MANIFEST, paired_plans, select
+from md_workflow import review as min_review
 
 from .config import CONFIG, check, labels
 from .inputs import MASKS
@@ -102,6 +105,50 @@ def anchors(plan, masks, cfg):
     ], heavy
 
 
+class EndpointApprovals:
+    """每个物理端点缓存一次人工复核，供引用它的比较、重复和窗口共享。
+    固定产物仍核对摘要。可编辑表变化后按原有规则重新判定，只改备注不撤销批准。
+    """
+
+    def __init__(self, case):
+        self.case = case
+        self.his = fep_common.his_review()
+        self.his_files = tuple(self.his.HERE / name for name in (TABLE, DETAILS, EXCEPTIONS))
+        self.minimum = ROOT / fep_common.STAGES[6] / "min_review.csv"
+        self.fixed = {
+            path: digest(path)
+            for path in (
+                case.directory(3) / self.his.SNAPSHOT,
+                fep_common.receipt(case, 6, "check"),
+                case.directory(6) / "check_summary.json",
+            )
+        }
+        self._lock = Lock()
+        self._verified = None
+
+    def _state(self):
+        # 只缓存文件标识，不在每个端点保留整张 HIS 表。
+        # 第 6 步无异常时可以没有复核表，删除原有批准表也必须触发复核。
+        return (
+            tuple(fep_common.stamp(path) for path in self.his_files),
+            self.his.ph_value(),
+            fep_common.stamp(self.minimum) if self.minimum.exists() else None,
+        )
+
+    def check_unchanged(self):
+        with self._lock:
+            for path, sha in self.fixed.items():
+                check(digest(path) == sha, f"人工复核对应的端点记录已改变 {path}")
+            current = self._state()
+            if current == self._verified:
+                return
+            # 复用两支 HIS 配对及快照检查，并按本端点 check_sha256 核对 APPROVE 和理由。
+            self.his.approved_states(self.case)
+            min_review.require_ready(self.case)
+            check(self._state() == current, "核对期间 HIS 或最小化确认发生变化，请重试")
+            self._verified = current
+
+
 @dataclass
 class Job:
     plan: object
@@ -134,10 +181,10 @@ class Job:
         return self.plan.directory / "hybrid.rst7"
 
     def unchanged(self):
-        for table in self.tables:
-            table.check_unchanged()
         for path, sha in self.watch.items():
             check(digest(path) == sha, f"上游、配置或脚本在运行期间改变 {path}")
+        for table in self.tables:
+            table.check_unchanged()
 
 
 def scripts():
@@ -163,8 +210,10 @@ def verified_jobs(plans, cfg, hcfg, args):
     book = ion_review.Review(HERE) if any(p.delta for p in plans) else None
     code = scripts()
     static = {p: digest(p) for p in [CONFIG, hybrid.CONFIG, MANIFEST, ROOT / "design_manifest.csv"]}
-    for case in unique.values():
+    approvals = {}
+    for key, case in unique.items():
         records.verify_endpoint(case, ds)
+        approvals[key] = EndpointApprovals(case)
     jobs = []
     for p in plans:
         base = p.directory
@@ -218,6 +267,7 @@ def verified_jobs(plans, cfg, hcfg, args):
             "reviews": reviews,
         }
         tables = (ds, book) if ions else (ds,)
+        tables += tuple(approvals[c.name, c.system] for c in (p.a, p.b))
         job = Job(p, cfg, dest, natom, masks, ions, refs, heavy, reviews, source, watch, tables)
         job.unchanged()
         jobs.append(job)
