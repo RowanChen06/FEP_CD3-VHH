@@ -38,20 +38,16 @@ python 2_pdb/cif_to_pdb.py --all --dry-run              # 查看第 2 步接收�
 
 ## 环境
 
-建议使用 Python 3.10–3.12。第 4 步在 Python 3.10 下还需安装 `requirements.txt` 中的 tomli。第 0–2 步读写结构及第 3、4 步建模前的二硫键核验需 [Gemmi 0.7.x](requirements.txt)，第 3 步生成建议还需 [PROPKA 3.5](../his_protonation/requirements.txt) 与 Reduce，单独检查 HIS 表和读取默认文本重启使用 Python 标准库。读取额外的 NetCDF 重启文件时才需要 netCDF4 或可读取该格式的 SciPy。
+优先从仓库根目录用 [run_fep.sh](../run_fep.sh) 调用。Pro 6000 统一使用 `amber26`，激活时自动加载 `amber.sh`。先运行 `./run_fep.sh doctor --strict`。换机和用户配置见[根目录说明](../README.md)。
+
+直接在本框架目录用 Python 时，先在终端执行以下两行。示例只激活 Pro 6000 的共享环境。若有本机覆盖项或用户目录补装的工具，请使用根目录入口。
 
 ```bash
-python -m pip install -r requirements.txt
+source /data1/lxg/miniconda3/etc/profile.d/conda.sh
+conda activate amber26
 ```
 
-从仓库根目录运行 [run_fep.sh](../run_fep.sh) 时会读取 [server.env](../server.env)。把服务器设置集中在这一处即可。也可用 Python 直接运行本目录脚本。直接运行时由当前 shell 的环境变量或 PATH 决定程序路径。如需同样配置，先在 shell 中加载配置和 Amber 环境。
-
-```bash
-# 已进入 Framework 目录。仅在单独运行 Python 且需要加载服务器环境时使用。
-source ../server.env
-source "$AMBER_ENV"
-export PATH="$FEP_CONDA_PREFIX/bin:$FEP_AMBER_BIN:$PATH"
-```
+[项目依赖](requirements.txt)包括结构解析用的 Gemmi 和轨迹读取用的 netCDF4。只有重新生成 HIS 建议时需要额外的 [PROPKA 与 Reduce](../his_protonation/README.md)。单独验表不需要这两个程序。
 
 第 5–9 步需要根目录的 [md_workflow](../md_workflow/README.md) 与 [simulation_config.toml](../simulation_config.toml)。第 4 和 6 步分别调用 `TLEAP` 和 `CPPTRAJ`。第 5 步使用 `PMEMD_MIN`，第 7、8 步使用 `PMEMD`。第 0–3、9 步不需要 GPU。更换机器的操作见[根目录说明](../README.md)。
 

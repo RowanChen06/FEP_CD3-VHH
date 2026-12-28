@@ -4,6 +4,39 @@
 
 [ADI 的 S105H](../ADI-98218_seed_10086/3_leap_pdb/) · [h-NbBCII10 的 E105H](../h-NbBCII10/3_leap_pdb/)
 
+## 第 3 步需要安装什么
+
+| 框架操作 | 所需工具 |
+|---|---|
+| 编辑表格、`--check-review` 复核已有决定 | 验表只需 Python 标准库，不重跑建议 |
+| `--run` 按确认表写 PDB | 另需 Gemmi 0.7.x 复核二硫键 |
+| `--suggest` 重新生成建议 | Gemmi、[PROPKA 3.5](requirements.txt)、经典 Reduce 和配套字典。原始记录用 3.5.1 和 [4.17](https://github.com/rlabduke/reduce/commit/6749e64de95fd37bc552014c03a0ababba8a8ef3) |
+
+在仓库根目录执行 `./run_fep.sh doctor --his --strict`。它只核对环境、版本和字典路径，无需 GPU。已有表格不必因换机重算。若要生成新建议，**只补缺失的项目**。以下路径由 Pro 6000 的 [server.env](../server.env) 自动识别，两套框架共用，不修改共享的 Amber 安装。
+
+```bash
+source /data1/lxg/miniconda3/etc/profile.d/conda.sh
+conda activate amber26
+tools="$HOME/.local/share/fep-vhh/amber26-py312"
+mkdir -p "$tools"
+# 缺 Gemmi 时
+python -m pip install --target "$tools/gemmi" 'gemmi>=0.7,<0.8'
+# 缺 PROPKA 时
+python -m pip install --target "$tools/propka" 'propka==3.5.1'
+```
+
+经典 Reduce 是独立程序。仅在缺失或要复现 4.17 时，用 Git、Make 和 C++ 编译器在用户目录构建。无需 `make install`。
+
+```bash
+src="$HOME/.local/share/fep-vhh/amber26-py312/reduce-4.17"
+git clone --no-checkout https://github.com/rlabduke/reduce.git "$src" &&
+  git -C "$src" checkout --detach 6749e64de95fd37bc552014c03a0ababba8a8ef3 &&
+  make -C "$src" -j4
+./run_fep.sh doctor --his --strict
+```
+
+已有其他安装时可在 `server.local.env` 直接指定 `PROPKA`、`REDUCE` 和 `REDUCE_HET_DICT` 的绝对路径。换机时可用 `FEP_USER_TOOLS` 指定用户目录，Gemmi 要与新 Python 版本匹配。
+
 ## 从证据到模板
 
 1. **判断电荷。** PROPKA 估算各位点 pKa。默认 pH 7.35。pKa 高于 pH 时优先考虑 HIP，二者相差不足 1 时标记 `NEAR_PH`。`hip_fraction` 是单个位点估算值。
@@ -25,7 +58,7 @@
 
 ## 其他框架接入
 
-生成建议需要 [PROPKA 3.5](requirements.txt) 和经典 `reduce`。在 [server.env](../server.env) 设置程序和字典路径。以下示例中 A、B 为抗原链，Q 为配对链。每个框架使用单独输出目录。
+以下示例中 A、B 为抗原链，Q 为配对链。每个框架使用单独输出目录。直接调用 Python 接口时，确保当前环境能通过 PATH 找到 `propka3` 与 `reduce`，或传入 `Tools` 指定路径。
 
 ```python
 from pathlib import Path

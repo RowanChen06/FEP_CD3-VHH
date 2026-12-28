@@ -13,12 +13,29 @@
 
 **当前进度**　仓库保存了第 0–4 步的结构和建模记录。第 5–11 步已有脚本，尚无项目采样或亲和力结果。第 12–13 步预留给自由能分析和汇总。
 
-## 在仓库根目录操作
+## 在仓库根目录检查环境
 
-换服务器时将 [server.env](server.env) 复制为 `server.local.env`，修改 Amber、Python、GPU 和 CPU 配置。也可以用 `FEP_CONFIG` 指定配置文件。依赖见 [requirements.txt](ADI-98218_seed_10086/requirements.txt)。
+**Pro 6000 直接用默认配置。** 两个框架共用 [server.env](server.env)。[入口脚本](run_fep.sh)显式激活 `amber26`，由 Conda 钩子加载一次 `amber.sh`。不需要运行 `setup`。
 
 ```bash
-./run_fep.sh doctor
+./run_fep.sh doctor --strict          # 核对主机、8 卡、Amber、Python 依赖和参数
+./run_fep.sh doctor --his --strict    # 需重新生成 HIS 建议时，单独核对原工具版本
+```
+
+普通 `doctor` 提醒规格差异，`--strict` 将差异视为失败。体检不会启动模拟。卡数按系统实际可见范围、指定卡号和负载决定，每卡一个任务。详见[项目依赖](ADI-98218_seed_10086/requirements.txt)和 [HIS 工具安装](his_protonation/README.md)。
+
+**换服务器时**，先用[准备脚本](prepare_environment.py)预览。若新环境激活时会自动加载 Amber，保留 `--conda-sh`。否则去掉这一项，入口会直接加载新安装的 `amber.sh`。
+
+```bash
+./run_fep.sh setup --amberhome /opt/amber26 --conda-prefix /opt/conda/envs/amber26 \
+  --conda-sh /opt/conda/etc/profile.d/conda.sh --gpu-ids auto --cpu-jobs 4 --dry-run
+```
+
+改成实际路径，去掉 `--dry-run` 生成 `server.local.env`，再运行 `./run_fep.sh doctor`。脚本不安装软件、不覆盖旧文件。本机配置不提交到 Git，显式指定的 `FEP_CONFIG` 优先。复制整个目录时留意旧的本机配置。
+
+## 检查项目和预览任务
+
+```bash
 fw=ADI-98218_seed_10086            # 或 h-NbBCII10
 ./run_fep.sh "$fw" 0 --kept --check-only
 ./run_fep.sh "$fw" 4 --all --status --verify-all
