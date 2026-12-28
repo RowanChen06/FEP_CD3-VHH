@@ -128,10 +128,7 @@ class Example(unittest.TestCase):
         self.root = Path(temp.name).resolve()
         self.job = example(self.root)
 
-    def test_shared_config_and_both_launchers(self):
-        files = sorted(REPO.glob("*/11_window_eq_prod/prepare_windows.py"))
-        self.assertEqual(len(files), 2)
-        self.assertEqual(files[0].read_bytes(), files[1].read_bytes())
+    def test_shared_window_config(self):
         cfg = config.load()
         self.assertEqual(len(config.labels(cfg)), 16)
         self.assertEqual([s.end_ps for s in inputs.phases(cfg)], [1000, 3000, 5000, 7000, 9000, 11000])

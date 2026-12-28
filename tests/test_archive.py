@@ -2,6 +2,7 @@
 
 import csv
 import json
+import sys
 import unittest
 from hashlib import sha256
 from pathlib import Path
@@ -9,7 +10,12 @@ from pathlib import Path
 import gemmi
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECTS = (ROOT / "ADI-98218_seed_10086", ROOT / "h-NbBCII10")
+sys.path.insert(0, str(ROOT))
+from environment.prepare_environment import framework_dirs
+
+PROJECTS = [
+    fw for fw in framework_dirs(ROOT) if (fw / "0_initial_CIF/structure_sources.csv").is_file()
+]
 
 
 def records(path):
@@ -28,26 +34,43 @@ def atoms(chain):
 
 class ArchiveTests(unittest.TestCase):
     def test_all_indexed_bytes(self):
+        self.assertTrue(PROJECTS)
         for fw in PROJECTS:
             base = fw / "0_initial_CIF"
             entries = records(base / "structure_sources.csv")
-            self.assertEqual(len(entries), 3 * len(records(fw / "design_manifest.csv")))
+            ids = {r["design_id"] for r in records(fw / "design_manifest.csv")}
+            # 每个设计必须有唯一的 RFD4 原件。AF3 对照只核验已登记的文件。
+            self.assertCountEqual(
+                (r["design_id"] for r in entries if Path(r["local_path"]).name == "generated.cif"),
+                ids,
+            )
             self.assertEqual(len(entries), len({r["local_path"] for r in entries}))
             for item in entries:
+                self.assertIn(item["design_id"], ids)
                 path = base / item["local_path"]
                 self.assertFalse(path.is_symlink())
                 self.assertEqual(sha256(path.read_bytes()).hexdigest(), item["sha256"], str(path))
 
     def test_pair_coordinates(self):
         for fw in PROJECTS:
+            handoff = fw / "4_build/stage4_handoff.csv"
+            built = (
+                {(r["design_id"], r["system"]) for r in records(handoff)}
+                if handoff.is_file()
+                else set()
+            )
             for row in records(fw / "design_manifest.csv"):
                 if row["role"] not in {"parent", "representative"}:
                     continue
                 source = fw / row["source_dir"] / "generated.cif"
-                original = gemmi.read_structure(str(source))
+                original = None
                 for system, names in (("CD3-VHH", "DEH"), ("VHH", "H")):
                     folder = fw / "1_ecto_CIF" / system / row["endpoint_subdir"]
                     actual = folder / "structure.cif"
+                    if not folder.exists() and (row["design_id"], system) not in built:
+                        continue  # 新批次可先归档原件，已交接的端点仍须保留输入。
+                    if original is None:
+                        original = gemmi.read_structure(str(source))
                     self.assertFalse(actual.is_symlink())
                     model = gemmi.read_structure(str(actual))
                     self.assertEqual([c.name for c in model[0]], list(names))

@@ -13,22 +13,50 @@ import shutil
 import subprocess
 import sys
 from collections import defaultdict
-from importlib import import_module
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-from his_environment import FOLDERS, WHEELS, his_tools, install_missing, tools_root
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+# 通过绝对路径启动时仍要能导入仓库内的框架、共享模块与环境检查。
+if not __package__:
+    sys.path.insert(0, str(ROOT))
 
-ROOT = Path(__file__).resolve().parent
+from environment.his_environment import (
+    FOLDERS,
+    WHEELS,
+    his_tools,
+    install_missing,
+    tools_root,
+)
+
+
+def framework_dirs(root):
+    """按仓库一级目录中的设计清单发现框架。列目录时不加载任何框架代码。"""
+    return sorted(p.parent for p in root.glob("*/design_manifest.csv") if p.is_file())
 
 
 def schedulers():
-    """直接复用各框架的设备解析逻辑，不调用申请 GPU 和文件锁的 workers。"""
-    frameworks = sorted(p.parent.name for p in ROOT.glob("*/design_manifest.csv"))
-    if not frameworks:
-        raise ValueError("未找到含 design_manifest.csv 的框架，请保留项目目录结构")
-    return [import_module(f"{name}.local_runtime") for name in frameworks]
+    """按路径读取各框架的选卡逻辑。目录名可含点号、空格，不必是 Python 包名。"""
+    modules = []
+    for folder in framework_dirs(ROOT):
+        path = folder / "local_runtime.py"
+        if not path.is_file():
+            print(
+                f"[提醒] {folder.name} 缺少 local_runtime.py，跳过该框架的选卡检查。", file=sys.stderr
+            )
+            continue
+        spec = spec_from_file_location(f"_fep_runtime_{len(modules)}", path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"无法加载 {path}")
+        runtime = module_from_spec(spec)
+        spec.loader.exec_module(runtime)
+        modules.append(runtime)
+    if not modules:
+        raise ValueError("未找到同时含 design_manifest.csv 和 local_runtime.py 的框架")
+    return modules
 
 
 def setup(args):
@@ -62,9 +90,11 @@ def setup(args):
     if args.dry_run:
         print(text, end="")
         return
-    target = ROOT / "server.local.env"
+    target = HERE / "server.local.env"
     if os.environ.get("FEP_CONFIG"):
         raise ValueError("FEP_CONFIG 优先于本机配置，请先取消它或直接修改指定文件")
+    if os.path.lexists(ROOT / "server.local.env"):
+        raise ValueError("根目录已有 server.local.env，未覆盖。请将原文件移到 environment/ 后编辑。")
     try:
         with target.open("x", encoding="utf-8") as output:
             output.write(text)
@@ -312,7 +342,7 @@ def activation(report):
 
 
 def prepare_his(install):
-    """与 doctor 复用同一套检查。只读预览和显式补装都不生成 server.local.env。"""
+    """与 doctor 复用同一套检查。预览与补装均不生成 environment/server.local.env。"""
     if not os.environ.get("FEP_CONDA_PREFIX"):
         raise ValueError("请通过 ./run_fep.sh setup --his 加载服务器配置")
     report = Report()
@@ -467,6 +497,7 @@ def doctor(args):
 def main():
     parser = argparse.ArgumentParser(prog="./run_fep.sh", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list-frameworks", help="列出有设计清单的框架目录")
     init = commands.add_parser(
         "setup",
         allow_abbrev=False,
@@ -496,6 +527,10 @@ def main():
     check.add_argument("--config", required=True, help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
+        if args.command == "list-frameworks":
+            for folder in framework_dirs(ROOT):
+                print(folder.name)
+            return 0
         if args.command == "setup":
             if args.his:
                 if any(

@@ -1,6 +1,6 @@
 # 第 11 步 · ADI 的 Amber FEP 窗口
 
-[比较清单](../transformation_manifest.csv) · [脚本](prepare_windows.py) · [参数](../../window_config.toml) · [验收与续算](../../window_sampling/)
+[比较清单](../transformation_manifest.csv) · [脚本](prepare_windows.py) · [参数](../../config/window_config.toml) · [验收与续算](../../window_sampling/)
 
 在仓库根目录预览 S27T。要检查其他转换，替换 `edge` 即可。
 

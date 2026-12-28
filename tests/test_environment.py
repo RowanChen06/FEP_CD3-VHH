@@ -16,13 +16,13 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import prepare_environment as env
+from environment import prepare_environment as env
 
 
 def profile():
     """仅读取仓库配置，避免测试机已经激活的 Amber 或 Conda 污染默认路径。"""
     result = subprocess.run(
-        ["bash", "-c", 'source "$1" && env -0', "test", ROOT / "server.env"],
+        ["bash", "-c", 'source "$1" && env -0', "test", ROOT / "environment/server.env"],
         env={"PATH": os.environ["PATH"]},
         check=True,
         text=True,
@@ -150,21 +150,24 @@ class LauncherTests(unittest.TestCase):
         self.base = Path(tmp.name)
         self.repo = self.base / "FEP test"
         self.repo.mkdir()
-        for name in ("server.env", "run_fep.sh", "prepare_environment.py", "his_environment.py"):
-            shutil.copy2(ROOT / name, self.repo / name)
+        shutil.copy2(ROOT / "run_fep.sh", self.repo / "run_fep.sh")
         for name in (
-            "ADI-98218_seed_10086",
-            "h-NbBCII10",
+            "environment",
+            "config",
             "leap_build",
             "md_workflow",
             "hybrid_topology",
             "window_sampling",
-            "simulation_config.toml",
-            "hybrid_config.toml",
-            "window_config.toml",
         ):
-            (self.repo / name).symlink_to(ROOT / name)
-        self.local = self.repo / "server.local.env"
+            dest = self.repo / name
+            dest.mkdir()
+            for path in (ROOT / name).iterdir():
+                if path.suffix in {".py", ".toml"} or path.name == "server.env":
+                    shutil.copy2(path, dest / path.name)
+        for fw in env.framework_dirs(ROOT):
+            if (fw / "local_runtime.py").is_file():
+                (self.repo / fw.name).symlink_to(fw)
+        self.local = self.repo / "environment/server.local.env"
         self.amber = self.base / "Amber 26's $HOME"
         self.bin = self.amber / "bin"
         cmd = self.amber / "dat/leap/cmd"
@@ -222,6 +225,58 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(result.returncode, expected, log)
         return log
 
+    def test_discover_and_preview_new_framework(self):
+        """新目录只复制脚本及预览需要的元数据。替换父代编号，防止误读原目录的清单。"""
+        source = ROOT / "ADI-98218_seed_10086"
+        target = self.repo / "Future.VHH 03"
+        before = self.launch("--list-frameworks").splitlines()
+        for pattern in (
+            "*.py",
+            "*_*/*.py",
+            "*_*/*.in",
+            "4_build/**/residue_map.csv",
+            "4_build/**/build_metrics.json",
+        ):
+            for path in source.glob(pattern):
+                dest = target / str(path.relative_to(source)).replace("p246", "newParent")
+                dest.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(path, dest)
+        for name in (
+            "design_manifest.csv",
+            "transformation_manifest.csv",
+            "0_initial_CIF/structure_sources.csv",
+        ):
+            data = (source / name).read_text().replace("p246", "newParent")
+            (target / name).write_text(data)
+        for name in ("his_protonation", "disulfide_review"):
+            (self.repo / name).symlink_to(ROOT / name)
+        self.environ["FEP_CONFIG"] = "/missing/profile"
+        self.assertEqual(self.launch("--list-frameworks").splitlines(), sorted([*before, target.name]))
+        del self.environ["FEP_CONFIG"]
+        self.environ.pop("PYTHONPATH", None)
+        self.launch(*self.setup_args, "--dry-run")
+        # 临时仓库仅保留新框架，验证没有隐含的默认框架或固定数量。
+        for name in before:
+            link = self.repo / name
+            self.assertTrue(link.is_symlink())
+            link.unlink()
+        self.assertEqual(self.launch("--list-frameworks").splitlines(), [target.name])
+        self.launch(*self.setup_args, "--dry-run")
+        self.environ["FEP_PYTHON"] = sys.executable
+        for stage in range(12):
+            with self.subTest(stage=stage):
+                plan = self.launch(target.name, str(stage), "--all", "--dry-run")
+                self.assertIn("newParent", plan)
+
+    def test_incomplete_framework_does_not_block_setup(self):
+        partial = self.repo / "incoming"
+        partial.mkdir()
+        (partial / "design_manifest.csv").touch()
+        self.assertIn("incoming", self.launch("--list-frameworks").splitlines())
+        self.assertIn("缺少 local_runtime.py", self.launch(*self.setup_args, "--dry-run"))
+        self.assertIn("local_runtime.py", self.launch("incoming", "1", "--dry-run", expected=2))
+        self.assertIn("--list-frameworks", self.launch("unknown", "1", "--dry-run", expected=2))
+
     def test_preview_create_and_keep_existing(self):
         self.environ["FEP_PYTHON"] = "/missing/old/python"
         preview = self.launch(*self.setup_args, "--dry-run")
@@ -232,6 +287,34 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(self.local.stat().st_mode & 0o777, 0o600)
         self.assertIn("未覆盖", self.launch(*self.setup_args, "--cpu-jobs", "8", expected=2))
         self.assertEqual(self.local.read_text(), preview)
+
+    def test_legacy_profile_is_read_only_and_new_profile_wins(self):
+        legacy = self.repo / "server.local.env"
+        old = self.launch(*self.setup_args, "--cpu-jobs", "3", "--dry-run")
+        legacy.write_text(old)
+        self.assertIn(f"文件 {legacy}", self.launch("doctor", "--his"))
+        self.assertIn("未覆盖", self.launch(*self.setup_args, expected=2))
+        self.assertEqual(legacy.read_text(), old)
+        self.assertFalse(self.local.exists())
+        self.local.write_text(self.launch(*self.setup_args, "--dry-run"))
+        legacy.write_text("exit 9\n")
+        self.assertIn(f"文件 {self.local}", self.launch("doctor", "--his"))
+
+    def test_only_config_directory_controls_doctor(self):
+        self.launch(*self.setup_args)
+        self.assertFalse((self.repo / "server.local.env").exists())
+        files = sorted((self.repo / "config").glob("*_config.toml"))
+        self.assertEqual(len(files), 3)
+        for file in files:
+            (self.repo / file.name).write_text("[invalid")
+            (self.base / file.name).write_text("[invalid")
+        self.assertIn("第 11 步 FEP / MBAR", self.launch("doctor"))
+        for file in files:
+            with self.subTest(config=file.name):
+                original = file.read_bytes()
+                file.write_text("[invalid")
+                self.assertIn("workflow 检查失败", self.launch("doctor", expected=1))
+                file.write_bytes(original)
 
     def test_his_plan_uses_active_tools_without_writes(self):
         tools = self.base / "share directory/fep-vhh/amber26-py312"
@@ -339,8 +422,8 @@ class LauncherTests(unittest.TestCase):
         chosen.write_text(self.launch(*self.setup_args, "--dry-run"))
         self.assertIn(f"文件 {chosen}", self.launch("doctor", "--his"))
         self.environ["PMEMD_MIN"] = "/disabled/pmemd.cuda.MPI"
-        for fw in ("ADI-98218_seed_10086", "h-NbBCII10"):
-            self.assertIn("最小化不支持", self.launch(fw, "5", "--run", "--help", expected=2))
+        for fw in env.framework_dirs(self.repo):
+            self.assertIn("最小化不支持", self.launch(fw.name, "5", "--run", "--help", expected=2))
 
     def test_user_tools_and_missing_dictionary(self):
         self.launch(*self.setup_args)

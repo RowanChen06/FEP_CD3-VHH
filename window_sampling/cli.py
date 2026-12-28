@@ -33,7 +33,7 @@ def parse(description, argv):
     )
     parser.add_argument("--replica", type=int, action="append", help="从 1 开始，可重复")
     parser.add_argument("--jobs", type=int, help="最多同时使用的 GPU 数")
-    parser.add_argument("--gpus", help="server.env 允许范围内的卡号或 UUID，逗号分隔")
+    parser.add_argument("--gpus", help="environment/server.env 允许范围内的卡号或 UUID，逗号分隔")
     parser.add_argument("--verify-all", action="store_true", help="深度核验上游完成记录")
     parser.add_argument(
         "--accept-review",

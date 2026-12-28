@@ -47,9 +47,9 @@ source /data1/lxg/miniconda3/etc/profile.d/conda.sh
 conda activate amber26
 ```
 
-[项目依赖](requirements.txt)包括结构解析用的 Gemmi 和轨迹读取用的 netCDF4。只有重新生成 HIS 建议时需要额外的 [PROPKA 与 Reduce](../his_protonation/README.md)。单独验表不需要这两个程序。
+[项目依赖](../environment/requirements.txt)包括结构解析用的 Gemmi 和轨迹读取用的 netCDF4。只有重新生成 HIS 建议时需要额外的 [PROPKA 与 Reduce](../his_protonation/README.md)。单独验表不需要这两个程序。
 
-第 5–9 步需要根目录的 [md_workflow](../md_workflow/README.md) 与 [simulation_config.toml](../simulation_config.toml)。第 4 和 6 步分别调用 `TLEAP` 和 `CPPTRAJ`。第 5 步使用 `PMEMD_MIN`，第 7、8 步使用 `PMEMD`。第 0–3、9 步不需要 GPU。更换机器的操作见[根目录说明](../README.md)。
+第 5–9 步需要根目录的 [md_workflow](../md_workflow/README.md) 与 [simulation_config.toml](../config/simulation_config.toml)。第 4 和 6 步分别调用 `TLEAP` 和 `CPPTRAJ`。第 5 步使用 `PMEMD_MIN`，第 7、8 步使用 `PMEMD`。第 0–3、9 步不需要 GPU。更换机器的操作见[根目录说明](../README.md)。
 
 ## 先预览
 
@@ -89,7 +89,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [1 · prepare_ecto.py](1_ecto_CIF/prepare_ecto.py) | [筛选表](1_ecto_CIF/sequence_selection.csv)、`structure.cif`、`source.json`。核对代表编号、坐标来源、异常几何和占有率记录。|
 | [2 · cif_to_pdb.py](2_pdb/cif_to_pdb.py) | [review_disulfides.py](2_pdb/review_disulfides.py) 生成 `disulfide_review.csv`、`disulfide_details.csv`、`disulfide_exceptions.csv`。仅在相关决定为 KEEP 且已确认时才写入或复用 `system.pdb`、`residue_map.csv`。Amber 编号暂留空。详见[复核流程](2_pdb/README.md)。|
 | [3 · prepare_leap_pdb.py](3_leap_pdb/prepare_leap_pdb.py) | [review_his.py](3_leap_pdb/review_his.py) 生成主表 `his_review.csv`、明细 `his_details.csv` 与异常清单 `his_exceptions.csv`。CD3 每个位点统一确认，VHH 按设计和体系分别确认。只在 `--run` 时写出 `leap.pdb`、`templates.csv`、`his_decisions.json`。保留 CYX 配对和 NME、VAL/LEU 的处理。详见[第 3 步操作](3_leap_pdb/README.md)。|
-| [4 · run_leap_build.py](4_build/run_leap_build.py) | 读取[共享建模参数](../simulation_config.toml)，核对 LEaP 编号、封端、HIS、二硫键、拓扑、水盒与离子。调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py) 回填编号。正式运行后查看 `build_summary.csv` 和 `build_warnings.csv`，详见[建模说明](4_build/README.md)。|
+| [4 · run_leap_build.py](4_build/run_leap_build.py) | 读取[共享建模参数](../config/simulation_config.toml)，核对 LEaP 编号、封端、HIS、二硫键、拓扑、水盒与离子。调用 [fill_amber_resseq.py](4_build/fill_amber_resseq.py) 回填编号。正式运行后查看 `build_summary.csv` 和 `build_warnings.csv`，详见[建模说明](4_build/README.md)。|
 | [5 · minimize.py](5_constrained_minimization/minimize.py) | 两轮主链约束 10 → 2，各最多 5000 步。`min1.rst7` → `min.rst7`，两轮均参考 `system.inpcrd`。查看 `min_summary.csv`。|
 | [6 · check_min.py](6_min_check/check_min.py) | 对比初态和两轮末态，检查 `min_check_summary.csv` 及 `min_review.csv`。逐项追踪二硫键、肽键、原始含氢短接触、跨链 HIS 及复合物界面。|
 | [7 · heat.py](7_heating/heat.py) | 从最小化后的坐标升温。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
@@ -107,13 +107,13 @@ python 10_hybrid_topology/build_hybrid.py --comparison p602__to__p602_f035_rep11
 python 10_hybrid_topology/build_hybrid.py --all --check-inputs
 ```
 
-共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。筛选使用 NumPy、ParmEd 和 NetCDF 读取库，按 [requirements.txt](requirements.txt) 检查环境。
+共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../config/hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。筛选使用 NumPy、ParmEd 和 NetCDF 读取库，按 [requirements.txt](../environment/requirements.txt) 检查环境。
 
 有净电荷变化的任务先执行 `python 10_hybrid_topology/build_hybrid.py --all --suggest`。对照 `10_hybrid_topology/ion_candidates.csv` 编辑 `10_hybrid_topology/ion_review.csv` 的 `manual_atom`、`confirmed`、`note` 三列，逐行确认后填 `YES`。`python 10_hybrid_topology/build_hybrid.py --all --check-review` 只读验表。仅单独使用 `--run` 才会构建。可将 `--all` 换为 `--comparison ID`。
 
 ### 第 11 步
 
-在本框架目录中只读预览一条比较。其余模式和参数见[窗口说明](../window_sampling/README.md)和[共用配置](../window_config.toml)。
+在本框架目录中只读预览一条比较。其余模式和参数见[窗口说明](../window_sampling/README.md)和[共用配置](../config/window_config.toml)。
 
 ```bash
 python 11_window_eq_prod/prepare_windows.py --comparison p602__to__p602_f035_rep11 --dry-run
@@ -124,7 +124,7 @@ python 11_window_eq_prod/prepare_windows.py --comparison p602__to__p602_f035_rep
 ## 本机并发
 
 - 第 5、7、8 步可用 `--gpus 0,2,4` 缩小选卡范围，`--jobs 2` 限制同时运行的端点数。默认每张合格的空闲卡运行一个端点。第 8 步的三段 NPT 在同一张卡上按顺序运行。正在使用的卡自动跳过，任务由其余可用卡动态领取。
-- 同一用户同时运行两个 Framework 时，默认共享按 GPU UUID 命名的文件锁。调度在本批启动时查询一次显卡，不会接管其他用户的任务。跨账号或其他软件不受这些锁约束，应预先划定可用卡号。
+- 同一用户跨框架并行运行时，默认共享按 GPU UUID 命名的文件锁。调度在本批启动时查询一次显卡，不会接管其他用户的任务。跨账号或其他软件不受这些锁约束，应预先划定可用卡号。
 - 第 3 步的 `--suggest` 和第 4、6、9 步默认并发上限由 `FEP_CPU_JOBS` 给出。第 10 步按 A 端与支路复用输入，`FEP_HYBRID_JOBS` 默认为 1。其余 CPU 步骤默认顺序处理。可通过 `--jobs` 指定本次并发，单线程处理第 1 步可让相邻两支共用一次原件解析。
 - `--dry-run` 不探测显卡。批量预览只展开每种体系、每种 H 链长度的首份相同模板。所有目标路径仍会列出。
 

@@ -1,6 +1,6 @@
 # 第 11 步 · h-NbBCII10 的 Amber FEP 窗口
 
-[比较清单](../transformation_manifest.csv) · [脚本](prepare_windows.py) · [参数](../../window_config.toml) · [验收与续算](../../window_sampling/)
+[比较清单](../transformation_manifest.csv) · [脚本](prepare_windows.py) · [参数](../../config/window_config.toml) · [验收与续算](../../window_sampling/)
 
 以 **E105H** 为例。[两支均采用 HIE](../3_leap_pdb/HIS_RESULTS.md)，GLU⁻ → HIE 使溶质电荷增加 1 e。每支去耦一颗已确认的 Na⁺，用单侧平底约束限制其接近蛋白。结果对应固定的 HIE 微观态。
 

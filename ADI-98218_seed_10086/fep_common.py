@@ -444,43 +444,70 @@ def stage_code(stage):
 
 
 def shared_build_inputs():
-    """第 4 步单独记录仓库根目录的配置和共享代码，不在旧阶段的收据中加入跨目录路径。"""
+    """新记录使用仓库相对路径。各体系的建模参数快照仍保存在原端点目录。"""
+    from leap_build.config import SIMULATION_REL
+
     repo = ROOT.parent
-    sources = [repo / "simulation_config.toml", *sorted((repo / "leap_build").glob("*.py"))]
+    sources = [repo / SIMULATION_REL, *sorted((repo / "leap_build").glob("*.py"))]
     return {p.relative_to(repo).as_posix(): digest(p) for p in sources}
 
 
-# 仅这两处读配置和合并表格的修改兼容已有建模记录。按修改前、后哈希成对核对，
-# 不豁免文件，也不改写旧收据。其他代码、模板、建模字段和所有输出仍逐一校验。
+# 只接受已核实的旧版 → 当前版组合。兼容旧参数读取、汇总与说明文字更新。
+# 任何其他文件或散列改变仍须复核，不能因为目录调整忽略建模参数或脚本内容。
 BUILD_COMPAT = {
     "leap_build/config.py": (
-        "d41049bc57931f4b368bbd345830acc06601b1b4b3db9a0e7cc51b2d7f0d1ed2",
-        "9c40f6b3f2cc31495efc2cf4a896830d693f2cf5f45e9f6c5c48f38a686e2166",
+        {
+            "d41049bc57931f4b368bbd345830acc06601b1b4b3db9a0e7cc51b2d7f0d1ed2",
+            "9c40f6b3f2cc31495efc2cf4a896830d693f2cf5f45e9f6c5c48f38a686e2166",
+        },
+        "c8cd39a2a8e6239895197fbe20a3eb033429733b449094304d99c2a5eef35aa3",
     ),
     "leap_build/report.py": (
-        "0765b715f8a8de6b368b0605b89894441e93f98ae7cc995b12f43de23388d243",
+        {"0765b715f8a8de6b368b0605b89894441e93f98ae7cc995b12f43de23388d243"},
         "7d1db34a69ad73c1155c2788f197ec3e5afe5628e98f1bae195ea67312569d7c",
+    ),
+    "leap_build/__init__.py": (
+        {"05f14086b2b2271e3dad5bf7c97ccc1002a043356da81f99d9e85b4096ba645e"},
+        "6d2cdba36378097b2c80817396e23ed899475c1aad118bd840ecceea2b293426",
+    ),
+    "leap_build/leap.py": (
+        {"891aa4263a24ad03bd640e9d15a512dc57792fd875856ab86203c411c07db55f"},
+        "3051fba340d29077e6c47d73c842fc54651828269d5f03e4af0c49ab89fe3530",
+    ),
+    "4_build/run_leap_build.py": (
+        {"014eab6a497a262078d03766e614ba172629832adbf6be53eae54d42508a854b"},
+        "cac17bf01cd408854fd0590bdcf86b0d50fa4b245c79ad5e5b1732e976db5691",
     ),
 }
 
 
-def build_matches(info, directory):
-    from leap_build.config import load_config, matches_snapshot
+def compatible_build_code(name, recorded, current):
+    versions = BUILD_COMPAT.get(name)
+    return versions is not None and current == versions[1] and recorded in versions[0]
 
-    saved = info.get("project_inputs", {})
+
+def build_matches(info, directory):
+    from leap_build.config import SIMULATION_REL, load_config, matches_snapshot
+
+    saved = dict(info.get("project_inputs", {}))
     current = shared_build_inputs()
-    config = "simulation_config.toml"
-    if saved.keys() != current.keys() or saved[config] != info["outputs"].get(config):
+    snapshot = Path(SIMULATION_REL).name
+    # 只在内存中转换旧键。两个键同时出现时拒绝歧义，不从仓库根目录读取旧配置。
+    if snapshot in saved and SIMULATION_REL not in saved:
+        saved[SIMULATION_REL] = saved.pop(snapshot)
+    if saved.keys() != current.keys() or saved[SIMULATION_REL] != info["outputs"].get(snapshot):
         return False
-    for name in current.keys() - {config}:
-        pair = (saved[name], current[name])
-        if pair[0] != pair[1] and pair != BUILD_COMPAT.get(name):
+    for name in current.keys() - {SIMULATION_REL}:
+        if saved[name] != current[name] and not compatible_build_code(name, saved[name], current[name]):
             return False
-    return matches_snapshot(directory / config, saved[config], load_config(ROOT.parent / config))
+    return matches_snapshot(
+        directory / snapshot, saved[SIMULATION_REL], load_config(ROOT.parent / SIMULATION_REL)
+    )
 
 
 def protocol_inputs(stage, label):
     """软件按实际阶段记录，参数按轮次记录。下游阈值变化不触发上游重算。"""
+    from leap_build.config import SIMULATION_REL
     from md_workflow.config import parameters
 
     repo = ROOT.parent
@@ -492,7 +519,7 @@ def protocol_inputs(stage, label):
     }
     files = [repo / "md_workflow" / (name + ".py") for name in ("__init__", "config", *modules[stage])]
     return {
-        "parameters": parameters(stage, label, repo / "simulation_config.toml"),
+        "parameters": parameters(stage, label, repo / SIMULATION_REL),
         "code": {p.relative_to(repo).as_posix(): digest(p) for p in files},
     }
 
@@ -542,7 +569,10 @@ def verify(case, stage, label):
             cached = info.get("large_files", {}).get(group, {}).get(name)
             if cached and not STRICT_VERIFY and list(stamp(target)[:2]) == cached:
                 continue
-            require(digest(target) == expected, f"Changed {group}: {target}")
+            actual = digest(target)
+            if stage == 4 and group == "inputs" and compatible_build_code(name, expected, actual):
+                continue
+            require(actual == expected, f"Changed {group}: {target}")
     if stage in (3, 4):
         his_review().approved_states(case)
     return path
@@ -599,9 +629,11 @@ def publish(case, stage, label, inputs, outputs, *, settings=None):
                 identity=case.identity, stage=stage, label=label, inputs=fingerprints, outputs=files
             )
             if stage == 4:
+                from leap_build.config import SIMULATION_REL
+
                 require(project_inputs == shared_build_inputs(), "建模期间共享配置或代码被修改")
                 require(
-                    files.get("simulation_config.toml") == project_inputs["simulation_config.toml"],
+                    files.get(Path(SIMULATION_REL).name) == project_inputs[SIMULATION_REL],
                     "建模配置快照不一致",
                 )
                 meta["project_inputs"] = project_inputs

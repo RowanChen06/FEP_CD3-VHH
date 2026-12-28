@@ -1,4 +1,4 @@
-"""按 server.env 选取 PMEMD 和空闲 CUDA 卡。所有子进程在第 11 步新目录内运行。"""
+"""按 environment/server.env 选取 PMEMD 和空闲 CUDA 卡。所有子进程在第 11 步新目录内运行。"""
 
 import os
 import subprocess

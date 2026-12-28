@@ -12,30 +12,17 @@
 | `--run` 按确认表写 PDB | 另需 Gemmi 0.7.x 复核二硫键 |
 | `--suggest` 重新生成建议 | Gemmi、[PROPKA 3.5](requirements.txt)、经典 Reduce 和配套字典。原始记录用 3.5.1 和 [4.17](https://github.com/rlabduke/reduce/commit/6749e64de95fd37bc552014c03a0ababba8a8ef3) |
 
-在仓库根目录执行 `./run_fep.sh doctor --his --strict`。它只核对环境、版本和字典路径，无需 GPU。已有表格不必因换机重算。若要生成新建议，**只补缺失的项目**。以下路径由 Pro 6000 的 [server.env](../server.env) 自动识别，两套框架共用，不修改共享的 Amber 安装。
+在仓库根目录运行[环境准备脚本](../environment/prepare_environment.py)。各框架共用同一份工具，无需 GPU。已有确认表可以直接验表，不必因换机重算。
 
 ```bash
-source /data1/lxg/miniconda3/etc/profile.d/conda.sh
-conda activate amber26
-tools="$HOME/.local/share/fep-vhh/amber26-py312"
-mkdir -p "$tools"
-# 缺 Gemmi 时
-python -m pip install --target "$tools/gemmi" 'gemmi>=0.7,<0.8'
-# 缺 PROPKA 时
-python -m pip install --target "$tools/propka" 'propka==3.5.1'
+./run_fep.sh setup --his              # 只列出缺项和目标目录
+./run_fep.sh setup --his --install    # 需要时才执行，复查并只补缺项
+./run_fep.sh doctor --his --strict    # 核对路径、工具版本和字典
 ```
 
-经典 Reduce 是独立程序。仅在缺失或要复现 4.17 时，用 Git、Make 和 C++ 编译器在用户目录构建。无需 `make install`。
+[HIS 工具检查](../environment/his_environment.py)会在个人目录内验证新文件，不修改共享 Amber。Pro 6000 的[默认目录](../environment/server.env)为 `/data1/cyx/share/fep-vhh/amber26-py312`。已在家目录部署的工具可继续复用。补装 Python 包需要 pip，编译 Reduce 需要 Git、Make、g++ 和 ar。
 
-```bash
-src="$HOME/.local/share/fep-vhh/amber26-py312/reduce-4.17"
-git clone --no-checkout https://github.com/rlabduke/reduce.git "$src" &&
-  git -C "$src" checkout --detach 6749e64de95fd37bc552014c03a0ababba8a8ef3 &&
-  make -C "$src" -j4
-./run_fep.sh doctor --his --strict
-```
-
-已有其他安装时可在 `server.local.env` 直接指定 `PROPKA`、`REDUCE` 和 `REDUCE_HET_DICT` 的绝对路径。换机时可用 `FEP_USER_TOOLS` 指定用户目录，Gemmi 要与新 Python 版本匹配。
+其他安装可在 `environment/server.local.env` 指定 `FEP_USER_TOOLS`，或分别指定 `PROPKA`、`REDUCE`、`REDUCE_HET_DICT` 的绝对路径。Gemmi 要与当前 Python 版本匹配。
 
 ## 从证据到模板
 

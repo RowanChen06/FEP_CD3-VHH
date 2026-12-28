@@ -1,10 +1,10 @@
 # 第 5–9 步 · 准备物理端点
 
-每个设计分别处理 CD3–VHH 和游离 VHH，父代端点可供多条比较复用。[模拟参数](../simulation_config.toml) 和[服务器配置](../server.env)由两个框架共用。
+每个设计分别处理 CD3–VHH 和游离 VHH，父代端点可供多条比较复用。[模拟参数](../config/simulation_config.toml) 和[服务器配置](../environment/server.env)由各框架共用。
 
 ## 从一个父代开始
 
-在仓库根目录执行。换到 h-NbBCII10 时使用 `fw=h-NbBCII10` 和 `id=p602`。
+在仓库根目录执行。`fw` 填 `./run_fep.sh --list-frameworks` 列出的目录名，`id` 填该目录 `design_manifest.csv` 中的 `design_id`。
 
 ```bash
 fw=ADI-98218_seed_10086

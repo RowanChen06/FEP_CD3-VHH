@@ -1,4 +1,4 @@
-"""第 3 步的环境检查与按需补装。两个框架共用一套工具，不载入或改写任何分子结构。
+"""第 3 步的环境检查与按需补装。各框架共用一套工具，不载入或改写任何分子结构。
 
 doctor --his 和 setup --his 共用检查。只有 setup --his --install 会下载缺项。
 所有新文件先在个人目录暂存，验收后才发布。已经存在的文件和共享 Amber 环境不做修改。
@@ -117,9 +117,9 @@ def his_tools(report, *, required=False, planning=False):
 def tools_root(value, amber, prefix):
     """检查实际目标，防止符号链接把文件写进 Amber、Conda 或项目的计算目录。"""
     if not value or not Path(value).is_absolute() or any(c in str(value) for c in ":\r\n"):
-        raise ValueError("请在 server.local.env 中设置 FEP_USER_TOOLS 为独立的个人绝对路径")
+        raise ValueError("请在 environment/server.local.env 中设置 FEP_USER_TOOLS 为独立的个人绝对路径")
     target = Path(value).resolve()
-    for protected in (amber, prefix, Path(__file__).resolve().parent):
+    for protected in (amber, prefix, Path(__file__).resolve().parents[1]):
         path = Path(protected).resolve()
         if target.is_relative_to(path) or path.is_relative_to(target):
             raise ValueError(f"FEP_USER_TOOLS {target} 与受保护目录 {path} 重叠，请指定独立目录")

@@ -24,6 +24,8 @@ from md_protocol import last_step, minimum_records
 from residues import check_sequence, masks
 from run_leap_build import final_commands, salt_pairs
 
+from environment.prepare_environment import framework_dirs
+
 
 def invoke(*cmd, expected=0, **kw):
     run = subprocess.run(cmd, text=True, capture_output=True, **kw)
@@ -48,13 +50,21 @@ class ManifestTests(unittest.TestCase):
         def sources(root):
             return {
                 p.relative_to(root): p.read_bytes()
-                for pattern in ("*.py", "[0-9]_*/*.py", "[0-9]_*/*.in")
+                for pattern in ("*.py", "[0-9]*_*/*.py", "[0-9]*_*/*.in")
                 for p in root.glob(pattern)
             }
 
-        self.assertEqual(sources(ADI), sources(NB))
+        # 同时覆盖第 10、11 步，不限制框架数量，也不要求新目录已有计算结果。
+        projects = [fw for fw in framework_dirs(ROOT) if (fw / "local_runtime.py").is_file()]
+        self.assertTrue(projects)
+        template = sources(projects[0])
+        for stage in range(12):
+            self.assertIn(entry(projects[0], stage).relative_to(projects[0]), template)
+        for fw in projects[1:]:
+            with self.subTest(framework=fw.name):
+                self.assertEqual(sources(fw), template)
 
-    def test_all_plans_and_launcher(self):
+    def test_archived_endpoint_counts_and_launchers(self):
         for fw, count, h in ((ADI, 14, 118), (NB, 10, 119)):
             with self.subTest(framework=fw.name):
                 for i in range(10):
@@ -70,7 +80,7 @@ class ManifestTests(unittest.TestCase):
                         AMBER_ENV="",
                         PMEMD="pmemd.cuda",
                         PMEMD_MIN="pmemd.cuda",
-                        FEP_CONFIG=str(ROOT / "server.env"),
+                        FEP_CONFIG=str(ROOT / "environment/server.env"),
                     )
                     launched = invoke(
                         "bash",
@@ -85,11 +95,14 @@ class ManifestTests(unittest.TestCase):
                     self.assertEqual(launched.stdout.splitlines()[-1], plan.splitlines()[-1])
 
     def test_kept_and_aliases(self):
-        for fw, n in ((ADI, 23), (NB, 34)):
+        for fw in framework_dirs(ROOT):
+            if not (fw / "0_initial_CIF/structure_sources.csv").is_file():
+                continue
+            rows = read_csv(fw / "design_manifest.csv")
+            n = sum(r["role"] == "parent" or r["keep"] == "1" for r in rows)
             plan = invoke(sys.executable, entry(fw, 0), "--kept", "--dry-run").stdout
             self.assertIn(f"{n} selected", plan)
             self.assertNotIn("af3_", plan)
-            rows = read_csv(fw / "design_manifest.csv")
             for role in {r["role"] for r in rows} - {"parent", "representative"}:
                 name = next(r["design_id"] for r in rows if r["role"] == role)
                 output = invoke(sys.executable, entry(fw, 1), "--design", name, "--dry-run", expected=2)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""第 4 步，根据根目录 simulation_config.toml 为每份已确认的 LEaP PDB 建模。
+"""第 4 步，根据 config/simulation_config.toml 为每份已确认的 LEaP PDB 建模。
 
 先核对链、端基、HIS、二硫键与 LEaP 编号，再由试水盒体积确定背景盐对数。
 正式建模后检查拓扑、离子、坐标和几何，保存逐体系证据，最后汇总本批复核项。
-只用 CPU。并发上限由 server.env 中的 FEP_CPU_JOBS 或 --jobs 指定。
+只用 CPU。并发上限由 environment/server.env 中的 FEP_CPU_JOBS 或 --jobs 指定。
 """
 
 import math

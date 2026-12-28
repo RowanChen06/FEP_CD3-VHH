@@ -1,12 +1,10 @@
 """读取第 11 步共用的物理参数，检查单位、分段、λ 标签和软核处理是否一致。"""
 
 import math
-from pathlib import Path
 
-from leap_build.config import tomllib
+from leap_build.config import CONFIG_DIR, tomllib
 
-ROOT = Path(__file__).resolve().parents[1]
-CONFIG = ROOT / "window_config.toml"
+CONFIG = CONFIG_DIR / "window_config.toml"
 FIELDS = {
     "windows": "lambdas charged_lambdas replicas seed estimator",
     "dynamics": "temperature_K pressure_bar cutoff_angstrom gamma_ln dt_ps eq_steps production_steps segment_steps ntpr ntwx ntwr",

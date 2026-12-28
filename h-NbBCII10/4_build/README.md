@@ -2,7 +2,7 @@
 
 [逐体系核验](stage4_handoff.csv) · [汇总](build_summary.csv) · [警告](build_warnings.csv) · [短接触](contact_review.csv) · [初始离子](ion_review.csv)
 
-[建模脚本](run_leap_build.py)沿用第 3 步的 HIS、二硫键和 NME，用 ff14SB、TIP3P 和 14 Å 缓冲的截角八面体水盒，先中和再添加 0.154 mol/L NaCl。[共享参数](../../simulation_config.toml) · [建模与检查原理](../../leap_build/)
+[建模脚本](run_leap_build.py)沿用第 3 步的 HIS、二硫键和 NME，用 ff14SB、TIP3P 和 14 Å 缓冲的截角八面体水盒，先中和再添加 0.154 mol/L NaCl。[共享参数](../../config/simulation_config.toml) · [建模与检查原理](../../leap_build/)
 
 ## 在仓库根目录复查
 

@@ -1,6 +1,6 @@
 # 第 10 步 · ADI-98218_seed_10086 混合拓扑
 
-[比较清单](../transformation_manifest.csv) · [构建脚本](build_hybrid.py) · [参数](../../hybrid_config.toml) · [筛选与验收](../../hybrid_topology/)
+[比较清单](../transformation_manifest.csv) · [构建脚本](build_hybrid.py) · [参数](../../config/hybrid_config.toml) · [筛选与验收](../../hybrid_topology/)
 
 13 条比较分别建立复合物和游离态拓扑，共 26 个任务。8 条比较改变电荷，全批预计确认 20 行离子。
 

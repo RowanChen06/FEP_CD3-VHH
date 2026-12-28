@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """第 5 步，在同一张 GPU 上依次进行两轮主链约束最小化。
 两轮参考均为第 4 步初始坐标，第二轮从 min1.rst7 接续，最终写出 min.rst7。
-参数在根目录 simulation_config.toml。--dry-run 只预览，不调用 pmemd。"""
+参数在 config/simulation_config.toml。--dry-run 只预览，不调用 pmemd。"""
 
 import sys
 from pathlib import Path

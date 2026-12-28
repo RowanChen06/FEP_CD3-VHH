@@ -29,7 +29,8 @@ class Temporary(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory(prefix="FEP md fixture ")
         self.addCleanup(scratch.cleanup)
         self.tmp = Path(scratch.name)
-        self.toml = self.tmp / CONFIG.name
+        self.toml = self.tmp / "config" / CONFIG.name
+        self.toml.parent.mkdir()
         shutil.copyfile(CONFIG, self.toml)
 
     def change(self, a, b):
@@ -45,7 +46,7 @@ class Settings(Temporary):
             [(v["restraint_wt"], v["maxcyc"], v["ncyc"], v["drms"]) for v in p.values()],
             [(10.0, 5000, 1000, 0.01), (2.0, 5000, 500, 0.001)],
         )
-        for length in (118, 119):
+        for length in (118, 119, 127):
             for bound in (True, False):
                 case = SimpleNamespace(bound=bound, length=length, system="CD3-VHH" if bound else "VHH")
                 for name, params in p.items():
@@ -74,8 +75,8 @@ class Settings(Temporary):
         self.assertFalse(matches_snapshot(CONFIG, snapshot.sha256, load_config(self.toml)))
 
     def test_saved_build_version_scope(self):
-        for fw in (ADI, REPO / "h-NbBCII10"):
-            for path in (fw / "4_build").rglob("build.complete.json"):
+        for path in REPO.glob("*/4_build/**/build.complete.json"):
+            with self.subTest(record=path.relative_to(REPO)):
                 saved = json.loads(path.read_text())
                 self.assertTrue(common.build_matches(saved, path.parent))
                 saved["project_inputs"]["leap_build/config.py"] = "0" * 64

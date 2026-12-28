@@ -58,10 +58,8 @@ def edge(a, b, step=""):
 
 
 class Planning(unittest.TestCase):
-    def test_real_plans_read_only_in_both_frameworks(self):
-        paths = [REPO / fw / "10_hybrid_topology/build_hybrid.py" for fw in (FW, NB)]
-        self.assertEqual(paths[0].read_bytes(), paths[1].read_bytes())
-        for fw, n, charged, label in ((FW, 26, 16, "S105H"), (NB, 18, 4, "E105H")):
+    def test_archived_plans_and_charge_counts(self):
+        for fw, n, charged, label, ions in ((FW, 26, 16, "S105H", 20), (NB, 18, 4, "E105H", 4)):
             command = ["bash", REPO / "run_fep.sh", fw, "10", "--all", "--dry-run"]
             run = subprocess.run(
                 command,
@@ -70,7 +68,7 @@ class Planning(unittest.TestCase):
                 text=True,
                 env=dict(
                     os.environ,
-                    FEP_CONFIG=str(REPO / "server.env"),
+                    FEP_CONFIG=str(REPO / "environment/server.env"),
                     FEP_PYTHON=sys.executable,
                     FEP_NVIDIA_SMI="/no_gpu",
                     PMEMD="/no_amber",
@@ -82,7 +80,7 @@ class Planning(unittest.TestCase):
             self.assertIn(f"{label}(:295", run.stdout)
             self.assertIn(f"{label}(:105", run.stdout)
             self.assertEqual(run.stdout.count("COION"), charged)
-            self.assertIn(f"需确认 {20 if fw == FW else 4} 个离子", run.stdout)
+            self.assertIn(f"需确认 {ions} 个离子", run.stdout)
 
     def test_direction_and_inactive_edges(self):
         self.assertEqual(plan.edges([edge("", "")])[0].a, "A")

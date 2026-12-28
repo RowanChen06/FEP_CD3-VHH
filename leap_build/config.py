@@ -1,4 +1,4 @@
-"""读取仓库根目录的建模参数。检查拼写、类型和单位，生成两套 LEaP 模板共用的命令。"""
+"""读取 config/ 中的建模参数。检查拼写、类型和单位，生成两套 LEaP 模板共用的命令。"""
 
 import math
 from dataclasses import dataclass, replace
@@ -10,7 +10,9 @@ try:
 except ImportError:  # Python 3.10
     import tomli as tomllib
 
-CONFIG = Path(__file__).resolve().parents[1] / "simulation_config.toml"
+SIMULATION_REL = "config/simulation_config.toml"
+CONFIG = Path(__file__).resolve().parents[1] / SIMULATION_REL
+CONFIG_DIR = CONFIG.parent
 AVOGADRO = 6.02214076e23
 WATER = {"TIP3P": ("leaprc.water.tip3p", "TIP3PBOX", 3), "OPC": ("leaprc.water.opc", "OPCBOX", 4)}
 BOXES = {"truncated_octahedron": "solvateOct", "rectangular": "solvateBox"}

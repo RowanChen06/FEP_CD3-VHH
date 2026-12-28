@@ -86,7 +86,7 @@ class SelectionTests(unittest.TestCase):
                 {"p": parent, child["design_id"]: child, duplicate["design_id"]: duplicate}
             )
 
-    def test_both_reports_and_plans(self):
+    def test_archived_selection_counts_and_plans(self):
         for root, roles in ((ADI, [14, 9, 0, 13]), (NB, [3, 22, 2, 9])):
             with self.subTest(project=root.name):
                 inputs = read_csv(root / "design_manifest.csv")
@@ -183,7 +183,7 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(previous, current)
 
     @unittest.skipUnless(os.environ.get("RFD4_CHECKOUT"), "optional upstream retention audit")
-    def test_keep_matches_both_upstream_reports(self):
+    def test_archived_keep_matches_upstream_reports(self):
         for root in (ADI, NB):
             paths = read_csv(root / "0_initial_CIF/structure_sources.csv")
             origins = {

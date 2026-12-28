@@ -2,20 +2,20 @@
 
 对同一条 A → B 转换，分别构建复合物和游离 VHH。λ=0 对应 A，λ=1 对应 B。每支沿用自己的 A 端周期盒、溶剂和离子，将 B 的突变残基按局部骨架对齐到 A。第 10 步生成拓扑和检查记录，第 11 步才调用 PMEMD 验收并采样。
 
-[ADI 示例](../ADI-98218_seed_10086/10_hybrid_topology/) · [h-NbBCII10 示例](../h-NbBCII10/10_hybrid_topology/) · [参数](../hybrid_config.toml) · [第 9 步交接](../md_workflow/)
+[ADI 示例](../ADI-98218_seed_10086/10_hybrid_topology/) · [h-NbBCII10 示例](../h-NbBCII10/10_hybrid_topology/) · [参数](../config/hybrid_config.toml) · [第 9 步交接](../md_workflow/)
 
 ## 从一条比较开始
 
 在仓库根目录预览。`--dry-run` 使用第 4 步映射与摘要，`--check-inputs` 要求 A、B 的第 9 步报告通过且与当前末态一致。`WAITING` 表示缺少上游报告。
 
 ```bash
-fw=h-NbBCII10
-edge=p602__to__p602_f035_rep11
+fw=h-NbBCII10                      # 示例，目录名见 ./run_fep.sh --list-frameworks
+edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv 中的 comparison_id
 ./run_fep.sh "$fw" 10 --comparison "$edge" --dry-run
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-inputs
 ```
 
-默认检查两支。可用 `--system VHH` 选一支，或将 `--comparison "$edge"` 换成 `--all` 选整个框架。CPU 并发按 A 端分组，见 [server.env](../server.env) 的 `FEP_HYBRID_JOBS`。
+默认检查两支。可用 `--system VHH` 选一支，或将 `--comparison "$edge"` 换成 `--all` 选整个框架。CPU 并发按 A 端分组，见 [server.env](../environment/server.env) 的 `FEP_HYBRID_JOBS`。
 
 ## 先确认体相离子
 

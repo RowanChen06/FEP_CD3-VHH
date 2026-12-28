@@ -1,6 +1,6 @@
 # CD3–VHH 相对结合自由能的文献与可复用代码
 
-[第 11 步](README.md) · [参数](../window_config.toml) · [ADI](../ADI-98218_seed_10086/11_window_eq_prod/README.md) · [h-NbBCII10](../h-NbBCII10/11_window_eq_prod/README.md)
+[第 11 步](README.md) · [参数](../config/window_config.toml) · [ADI 示例](../ADI-98218_seed_10086/11_window_eq_prod/README.md) · [h-NbBCII10 示例](../h-NbBCII10/11_window_eq_prod/README.md)
 
 ## 对当前项目最有用的结论
 

@@ -2,7 +2,7 @@
 """第 10 步，按本 Framework 的转化清单构建复合物与游离 VHH 的 Amber 混合拓扑。
 --dry-run 仅查看转换方案。--check-inputs 只读核对两端，第 9 步通过后才可 --run。
 变电荷转换先用 --suggest 分析 A 端 npt3.nc 并写出 ion_review.csv，人工选定并填 YES。
---check-review 只读验表，--run 再次核验后才构建。参数见根目录 hybrid_config.toml。"""
+--check-review 只读验表，--run 再次核验后才构建。参数见config/hybrid_config.toml。"""
 
 import sys
 from pathlib import Path

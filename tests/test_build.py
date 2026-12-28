@@ -49,7 +49,7 @@ class Temporary(unittest.TestCase):
 
 class ConfigTests(Temporary):
     def test_shared_settings_and_rendering(self):
-        self.assertEqual(CONFIG, ROOT / "simulation_config.toml")
+        self.assertEqual(CONFIG, ROOT / "config/simulation_config.toml")
         self.assertEqual(self.cfg.solvation, "solvateOct mol TIP3PBOX 14.0")
         self.assertEqual(self.cfg.salt_molarity, 0.154)
         self.assertEqual(salt_pairs(1e6, self.cfg), 93)
@@ -373,7 +373,8 @@ class AuditTests(Temporary):
 
     def test_resume_uses_configuration_and_shared_code(self):
         repo = self.tmp
-        config = repo / CONFIG.name
+        config = repo / "config" / CONFIG.name
+        config.parent.mkdir()
         shutil.copyfile(CONFIG, config)
         code = repo / "leap_build"
         code.mkdir()
@@ -392,7 +393,17 @@ class AuditTests(Temporary):
             args = (case, 4, "build", [dependency], [CONFIG.name])
             with common.publish(*args) as work:
                 shutil.copyfile(config, work / CONFIG.name)
+            saved = json.loads(common.receipt(case, 4, "build").read_text())
+            key = "config/simulation_config.toml"
+            self.assertEqual(saved["project_inputs"][key], saved["outputs"][CONFIG.name])
+            self.assertNotIn(CONFIG.name, saved["project_inputs"])
+            (repo / CONFIG.name).write_text("invalid old file")
             self.assertTrue(common.already_done(case, 4))
+            saved["project_inputs"][CONFIG.name] = saved["project_inputs"][key]
+            self.assertFalse(common.build_matches(saved, case.directory(4)))
+            del saved["project_inputs"][key]
+            self.assertTrue(common.build_matches(saved, case.directory(4)))
+            self.assertIn(CONFIG.name, saved["project_inputs"])
             config.write_text(config.read_text().replace("14.0", "16.0"))
             with self.assertRaisesRegex(ValueError, "共享参数"):
                 common.already_done(case, 4)
@@ -412,7 +423,8 @@ class MockDriverTests(Temporary):
     def test_controller_without_external_programs(self):
         """两残基内存夹具检查三次模板渲染与结果发布。外部程序入口被完全替代。"""
         fw = self.tmp / "mock"
-        shutil.copyfile(CONFIG, self.tmp / CONFIG.name)
+        (self.tmp / "config").mkdir()
+        shutil.copyfile(CONFIG, self.tmp / "config" / CONFIG.name)
         engine = self.tmp / "not_executable"
         engine.write_text("mock")
         seq = hashlib.sha256(b"CC").hexdigest()

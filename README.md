@@ -4,7 +4,11 @@
 
 **ΔΔG_bind(B−A) = ΔG_CD3–VHH(A→B) − ΔG_VHH(A→B)**
 
-在同一参考态下，负值表示 B 结合更有利。两个框架的父代不同，不能直接用各自的 ΔΔG 给全部子代排序。
+在同一参考态下，负值表示 B 结合更有利。若参考父代不同，不能直接用各自的 ΔΔG 给子代跨组排序。
+
+## 已归档的比较示例
+
+下表记录已有批次。用 `./run_fep.sh --list-frameworks` 查看本项目已登记的框架。
 
 | 框架 | 父代 | 保留子代 / 全部 | 去重后比较 | 其中变电荷 | 已建模体系 |
 |---|---|---:|---:|---:|---:|
@@ -13,30 +17,43 @@
 
 **当前进度**　仓库保存了第 0–4 步的结构和建模记录。第 5–11 步已有脚本，尚无项目采样或亲和力结果。第 12–13 步预留给自由能分析和汇总。
 
+## 共享配置和启动入口
+
+项目下各框架从 [config/](config/) 读取计算参数，通过根目录的 [run_fep.sh](run_fep.sh) 调用各阶段。第 4 步每个端点内的同名 TOML 是建模时的快照，请保留原件。
+
+| 文件 | 用途 |
+|---|---|
+| [simulation_config.toml](config/simulation_config.toml) | 第 4–9 步建模、最小化、升温、NPT 和端点复核 |
+| [hybrid_config.toml](config/hybrid_config.toml) | 第 10 步混合拓扑、变电荷补偿和离子筛选 |
+| [window_config.toml](config/window_config.toml) | 第 11 步 λ 窗口、端点验证、采样和能量输出 |
+| [environment/server.env](environment/server.env) | Pro 6000 硬件、Amber 程序路径、选卡和并发 |
+
 ## 在仓库根目录检查环境
 
-**Pro 6000 直接用默认配置。** 两个框架共用 [server.env](server.env)。[入口脚本](run_fep.sh)显式激活 `amber26`，由 Conda 钩子加载一次 `amber.sh`。不需要运行 `setup`。
+Pro 6000 使用默认配置。入口显式激活 `amber26`，由 Conda 钩子加载一次 `amber.sh`。下列命令不启动模拟。
 
 ```bash
-./run_fep.sh doctor --strict          # 核对主机、8 卡、Amber、Python 依赖和参数
-./run_fep.sh doctor --his --strict    # 需重新生成 HIS 建议时，单独核对原工具版本
+./run_fep.sh doctor --strict    # 核对主机、显卡、软件和三个参数文件
+./run_fep.sh setup --his        # 只查看第 3 步需要补装的工具
 ```
 
-普通 `doctor` 提醒规格差异，`--strict` 将差异视为失败。体检不会启动模拟。卡数按系统实际可见范围、指定卡号和负载决定，每卡一个任务。详见[项目依赖](ADI-98218_seed_10086/requirements.txt)和 [HIS 工具安装](his_protonation/README.md)。
+普通 `doctor` 提醒规格差异，`--strict` 将差异视为失败。显卡按可见范围、指定卡号和负载选择，每卡一个任务。详见[项目依赖](environment/requirements.txt)和 [HIS 工具安装](his_protonation/README.md)。
 
-**换服务器时**，先用[准备脚本](prepare_environment.py)预览。若新环境激活时会自动加载 Amber，保留 `--conda-sh`。否则去掉这一项，入口会直接加载新安装的 `amber.sh`。
+**换服务器时**，用[准备脚本](environment/prepare_environment.py)预览路径。若激活环境时会自动加载 Amber，保留 `--conda-sh`。否则去掉这一项，入口会直接加载新安装的 `amber.sh`。
 
 ```bash
 ./run_fep.sh setup --amberhome /opt/amber26 --conda-prefix /opt/conda/envs/amber26 \
-  --conda-sh /opt/conda/etc/profile.d/conda.sh --gpu-ids auto --cpu-jobs 4 --dry-run
+  --conda-sh /opt/conda/etc/profile.d/conda.sh --user-tools "$HOME/.local/share/fep-vhh/amber26-py312" \
+  --gpu-ids auto --cpu-jobs 4 --dry-run
 ```
 
-改成实际路径，去掉 `--dry-run` 生成 `server.local.env`，再运行 `./run_fep.sh doctor`。脚本不安装软件、不覆盖旧文件。本机配置不提交到 Git，显式指定的 `FEP_CONFIG` 优先。复制整个目录时留意旧的本机配置。
+改成实际路径，去掉 `--dry-run` 生成 `environment/server.local.env`，再运行 `./run_fep.sh doctor`。本机配置不会提交到 Git，也不会覆盖旧文件。读取顺序为显式 `FEP_CONFIG`、`environment/server.local.env`、旧根目录的 `server.local.env`。未指定的值由 `environment/server.env` 提供。
 
 ## 检查项目和预览任务
 
 ```bash
-fw=ADI-98218_seed_10086            # 或 h-NbBCII10
+./run_fep.sh --list-frameworks
+fw=ADI-98218_seed_10086            # 示例，换成上面列出的目标目录名
 ./run_fep.sh "$fw" 0 --kept --check-only
 ./run_fep.sh "$fw" 4 --all --status --verify-all
 ./run_fep.sh "$fw" 5 --all --dry-run
@@ -44,6 +61,14 @@ fw=ADI-98218_seed_10086            # 或 h-NbBCII10
 ```
 
 以上命令只检查环境、文件和计划。每次调用只处理一个阶段。第 0–9 步用 `--design ID` 选设计，第 10–11 步用 `--comparison ID` 选比较。`--all` 选择该阶段全部独立任务。第 0 步用 `--kept` 可同时核查同序列的保留子代。
+
+## 加入新框架
+
+1. 在仓库根目录新建框架目录，沿用各阶段的脚本、输入模板和框架内的 Python 模块。不要复制其他框架的确认表、完成记录或计算结果。
+2. 在新目录准备 `design_manifest.csv`、`transformation_manifest.csv` 和 `0_initial_CIF/structure_sources.csv`，按索引放入 RFD4 原件和 CD3 参考结构。每个父代用独立的 `parent_id`，比较方向和目录由转化清单指定。
+3. 入口按一级目录内的 `design_manifest.csv` 发现框架，无需添加名称列表。先运行上面的列目录和第 0 步检查，再按阶段处理。第 4 步的状态检查适用于已有建模结果的批次。
+
+当前流程按 CD3 的 D/E 链和 VHH 的 H 链读取结构，按各设计的 H 链长度编号。若链定义不同或 H 链的 Cys 数量不等于 2，需先复核链映射或二硫键规则。
 
 ## 计算流程
 
@@ -59,4 +84,4 @@ fw=ADI-98218_seed_10086            # 或 h-NbBCII10
 
 第 1 步用 `./run_fep.sh "$fw" 1 --all --select-only` 只更新筛选表，改用 `--run` 才生成两支 CIF。第 2、3 步已有确认表，可直接用 `--check-review` 核对。新建批次或处理第 10 步变电荷转换时，依次执行 `--suggest`、编辑主表、`--check-review`，确认无误后再执行 `--run`。
 
-[建模与 MD 参数](simulation_config.toml) · [混合拓扑参数](hybrid_config.toml) · [窗口参数](window_config.toml) · [文献与代码](window_sampling/REFERENCES.md)
+[文献与代码](window_sampling/REFERENCES.md)

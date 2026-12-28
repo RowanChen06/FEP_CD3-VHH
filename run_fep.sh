@@ -4,14 +4,12 @@
 # 第 11 步把写输入、Amber 端点验证和 FEP 生产分开。--prepare 不启动模拟。
 set -eo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-config="${FEP_CONFIG:-$root/server.env}"
-if [[ -z ${FEP_CONFIG:-} && -f "$root/server.local.env" ]]; then
-    config="$root/server.local.env"
-fi
-if [[ $config != /* ]]; then config="$PWD/$config"; fi
+env_dir="$root/environment"
+prepare="$env_dir/prepare_environment.py"
 usage() {
     cat <<'EOF'
 用法
+  ./run_fep.sh --list-frameworks                 # 按设计清单列出框架，无需激活 Amber
   ./run_fep.sh doctor [--strict]                  # 只读体检，严格模式将规格不符也视为失败
   ./run_fep.sh doctor --his                       # 只查第 3 步建议工具和字典，无需 GPU
   ./run_fep.sh setup --his [--dry-run]           # 先检查，列出缺项和安装目录，不写文件
@@ -25,7 +23,7 @@ usage() {
   ./run_fep.sh <Framework目录名> 2 --all --check-review
   ./run_fep.sh <Framework目录名> 3 --all --suggest [--ph 7.35]
   ./run_fep.sh <Framework目录名> 3 --all --check-review [--ph 7.35]
-  ./run_fep.sh <Framework目录名> 4 --all --dry-run  # 读取 simulation_config.toml
+  ./run_fep.sh <Framework目录名> 4 --all --dry-run  # 读取 config/simulation_config.toml
   ./run_fep.sh <Framework目录名> <1-9> --all --status --verify-all
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
   ./run_fep.sh <Framework目录名> 10 --all --dry-run
@@ -42,26 +40,41 @@ EOF
 }
 case "${1:-}" in
     ""|-h|--help) usage; exit 0 ;;
+    --list-frameworks)
+        shift
+        exec python3 -B "$prepare" list-frameworks "$@"
+        ;;
     setup)
         umask 077
         # 换机生成配置只用系统 Python。检查与补装 HIS 必须使用项目自己的解释器。
         his_setup=0
         for arg in "$@"; do
             case "$arg" in
-                --help|-h) exec python3 -B "$root/prepare_environment.py" setup --help ;;
+                --help|-h) exec python3 -B "$prepare" setup --help ;;
                 --his) his_setup=1 ;;
             esac
         done
-        if (( ! his_setup )); then exec python3 -B "$root/prepare_environment.py" "$@"; fi
+        if (( ! his_setup )); then exec python3 -B "$prepare" "$@"; fi
         export PYTHONDONTWRITEBYTECODE=1
         ;;
 esac
 
-# 本机只需写差异项。先读显式配置或本地文件，再从 server.env 推导程序路径。
+config="${FEP_CONFIG:-$env_dir/server.env}"
+if [[ -z ${FEP_CONFIG:-} ]]; then
+    if [[ -f "$env_dir/server.local.env" ]]; then
+        config="$env_dir/server.local.env"
+    elif [[ -f "$root/server.local.env" ]]; then
+        # 兼容旧工作树中未纳入 Git 的本机配置，不自动移动用户文件。
+        config="$root/server.local.env"
+        echo "沿用根目录的 server.local.env，建议将它移到 environment/。" >&2
+    fi
+fi
+if [[ $config != /* ]]; then config="$PWD/$config"; fi
+# 本机只需写差异项。先读显式配置或本地文件，再从 environment/server.env 推导程序路径。
 [[ -f "$config" && -r "$config" ]] || { echo "无法读取服务器配置 $config" >&2; exit 2; }
 unset inherited_devices
 if [[ -v CUDA_VISIBLE_DEVICES ]]; then inherited_devices=$CUDA_VISIBLE_DEVICES; fi
-if [[ ! "$config" -ef "$root/server.env" ]]; then
+if [[ ! "$config" -ef "$env_dir/server.env" ]]; then
     set -a
     # shellcheck disable=SC1090
     source "$config"
@@ -71,8 +84,8 @@ if [[ ! "$config" -ef "$root/server.env" ]]; then
         export FEP_SERVER="${FEP_SERVER:-custom}"
     fi
 fi
-# shellcheck source=server.env
-source "$root/server.env"
+# shellcheck source=environment/server.env
+source "$env_dir/server.env"
 if [[ -v inherited_devices ]]; then
     export CUDA_VISIBLE_DEVICES=$inherited_devices
 elif [[ -v CUDA_VISIBLE_DEVICES ]]; then
@@ -83,7 +96,10 @@ if [[ $1 == doctor || $1 == setup ]]; then
     mode=$1
     shift
 else
-    [[ $1 != */* && -f "$root/$1/design_manifest.csv" ]] || { usage; exit 2; }
+    [[ $1 != */* && $1 != . && $1 != .. && -f "$root/$1/design_manifest.csv" ]] || {
+        echo "未找到框架 $1 的设计清单。用 ./run_fep.sh --list-frameworks 查看可选目录。" >&2
+        exit 2
+    }
     framework="$root/$1"
     entries=(0_initial_CIF/prepare_sources.py 1_ecto_CIF/prepare_ecto.py
              2_pdb/cif_to_pdb.py 3_leap_pdb/prepare_leap_pdb.py 4_build/run_leap_build.py
@@ -93,6 +109,9 @@ else
     [[ ${2:-} =~ ^([0-9]|10|11)$ ]] || { usage; exit 2; }
     stage=$2
     entry="$framework/${entries[$stage]}"
+    for required in "$framework/local_runtime.py" "$entry"; do
+        [[ -f "$required" ]] || { echo "框架 $1 缺少文件 $required" >&2; exit 2; }
+    done
     shift 2
     for arg in "$@"; do
         if [[ $arg == --status || $arg == --check-review || $arg == --check-inputs ]]; then mode=inspect; fi
@@ -134,7 +153,7 @@ elif [[ $mode == setup || $mode == doctor || $mode == suggest || ( $mode == exec
         # shellcheck disable=SC1090
         source "$AMBER_ENV"
     elif [[ -n $AMBER_ENV && $mode == execute && $stage != 10 ]]; then
-        echo "找不到 $AMBER_ENV，请检查 server.env 或显式设置 AMBER_ENV 为空。" >&2
+        echo "找不到 $AMBER_ENV，请检查 $config 或显式设置 AMBER_ENV 为空。" >&2
         exit 2
     fi
     export PATH="$FEP_AMBER_BIN:$FEP_CONDA_PREFIX/bin:$PATH"
@@ -164,9 +183,9 @@ if ! command -v -- "$python_cmd" >/dev/null || [[ $python_cmd == */* && ! -x $py
     fi
 fi
 if [[ $mode == doctor ]]; then
-    exec "$python_cmd" -B "$root/prepare_environment.py" doctor --config "$config" "$@"
+    exec "$python_cmd" -B "$prepare" doctor --config "$config" "$@"
 fi
 if [[ $mode == setup ]]; then
-    exec "$python_cmd" -B "$root/prepare_environment.py" setup "$@"
+    exec "$python_cmd" -B "$prepare" setup "$@"
 fi
 exec "$python_cmd" -B "$entry" "$@"

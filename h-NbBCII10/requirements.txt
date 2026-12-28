@@ -1,7 +1,2 @@
-gemmi>=0.7,<0.8
-tomli>=2.0; python_version < "3.11"
-# 第 7、8 步核对轨迹，第 10 步分析离子对。已安装 SciPy 且使用经典 NetCDF 时可直接复用。
-netCDF4>=1.6,<2
-# 第 10 步筛选离子和正式构建。旧版 ParmEd 4.3.0 使用 numpy.compat。
-numpy>=1.24,<2.3
-ParmEd>=4.3,<5
+# 兼容从框架目录读取依赖。版本约束在项目环境目录统一维护。
+-r ../environment/requirements.txt

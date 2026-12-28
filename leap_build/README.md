@@ -1,10 +1,10 @@
 # 第 4 步 · Amber 显式溶剂建模
 
-[ADI 结果](../ADI-98218_seed_10086/4_build/) · [h-NbBCII10 结果](../h-NbBCII10/4_build/) · [建模参数](../simulation_config.toml) · [程序路径与 CPU 并发](../server.env)
+[ADI 结果](../ADI-98218_seed_10086/4_build/) · [h-NbBCII10 结果](../h-NbBCII10/4_build/) · [建模参数](../config/simulation_config.toml) · [程序路径与 CPU 并发](../environment/server.env)
 
 ## 运行和复用
 
-在仓库根目录选择框架。以下两条阶段命令只预览和核验。
+在仓库根目录用 `./run_fep.sh --list-frameworks` 查看框架名，替换示例中的 `fw`。以下命令只预览和核验。
 
 ```bash
 fw=ADI-98218_seed_10086

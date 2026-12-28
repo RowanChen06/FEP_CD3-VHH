@@ -5,9 +5,9 @@ from functools import lru_cache
 from importlib import import_module
 from pathlib import Path
 
-from leap_build.config import tomllib
+from leap_build.config import CONFIG_DIR, tomllib
 
-CONFIG = Path(__file__).resolve().parents[1] / "hybrid_config.toml"
+CONFIG = CONFIG_DIR / "hybrid_config.toml"
 FIELDS = {
     "hybrid": {
         "pair_beta_carbon",
@@ -77,7 +77,7 @@ def runtime(engine):
             tip = (
                 "请核对所选 Amber 环境和 Python 接口"
                 if name == engine
-                else "请核对当前 Python 与 requirements.txt 中的版本"
+                else "请核对当前 Python 与 environment/requirements.txt 中的版本"
             )
             raise RuntimeError(f"第 10 步无法载入 {name}，{tip}。{exc}") from exc
         versions[name] = str(getattr(module, "__version__", "available"))

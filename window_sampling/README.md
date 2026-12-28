@@ -2,15 +2,15 @@
 
 Amber 26 的 `pmemd.cuda` 直接读取[第 10 步](../hybrid_topology/)的 `hybrid.prmtop` 和 `hybrid.rst7`。复合物与游离态同向做 A → B，保存每个采样构象在全部 λ 下的势能。后续用 AmberTools 做 MBAR，计算 **ΔΔG_bind = ΔG_CD3–VHH − ΔG_VHH**。Amber 日志中的 `TI region` 是区域名，本流程不积分 `DV/DL`。
 
-[ADI 示例](../ADI-98218_seed_10086/11_window_eq_prod/) · [E105H 示例](../h-NbBCII10/11_window_eq_prod/) · [窗口参数](../window_config.toml) · [服务器](../server.env) · [文献与代码](REFERENCES.md)
+[ADI 示例](../ADI-98218_seed_10086/11_window_eq_prod/) · [E105H 示例](../h-NbBCII10/11_window_eq_prod/) · [窗口参数](../config/window_config.toml) · [服务器](../environment/server.env) · [文献与代码](REFERENCES.md)
 
 ## 1. 先预览，再准备输入
 
 在仓库根目录选一条比较。以下命令只读。`--dry-run` 用第 4 步元数据预览，`--status` 在缺少混合拓扑时显示 `WAITING`。
 
 ```bash
-fw=h-NbBCII10
-edge=p602__to__p602_f035_rep11
+fw=h-NbBCII10                      # 示例，目录名见 ./run_fep.sh --list-frameworks
+edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv 中的 comparison_id
 ./run_fep.sh "$fw" 11 --comparison "$edge" --dry-run
 ./run_fep.sh "$fw" 11 --comparison "$edge" --status
 ```

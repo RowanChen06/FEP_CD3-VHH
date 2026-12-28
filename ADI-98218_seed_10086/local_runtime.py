@@ -34,7 +34,7 @@ def engine(stage, preview=False):
         return binary
     found = shutil.which(binary)
     if not found:
-        raise RuntimeError(f"未找到 {binary}。请在 server.env 核对 {variable}。")
+        raise RuntimeError(f"未找到 {binary}。请在 environment/server.env 核对 {variable}。")
     return os.path.abspath(found)
 
 
@@ -81,7 +81,7 @@ def eligible(cards, requested):
             return list(cards)
         indices = [aliases.get(s, s) for s in values]
         if not set(indices) <= cards.keys() or len(set(indices)) != len(indices):
-            raise ValueError(f"GPU 不存在或重复 {text}，请核对 server.env")
+            raise ValueError(f"GPU 不存在或重复 {text}，请核对 environment/server.env")
         return indices
 
     visible = resolve(os.environ.get("CUDA_VISIBLE_DEVICES", "auto"))
