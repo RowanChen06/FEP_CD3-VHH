@@ -8,7 +8,7 @@
 - 第 10 步用 `--comparison ID` 选择一条比较，可重复指定。也可用 `--all` 选择所有启用的比较。
 - 第 0 步另外支持 `--kept`，包含所有父代与保留子代，保留同序列设计的原始文件。也可以用 `--design` 单独核查未保留样本。
 - 第 1–10 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
-- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录，第 9 步用它只读复查末态。[第 2 步](2_pdb/README.md) 和 [第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8 步会调用 PMEMD。
+- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录，第 9 步用它只读复查末态。[第 2 步](2_pdb/README.md)、[第 3 步](3_leap_pdb/README.md) 和[第 10 步](10_hybrid_topology/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8 步会调用 PMEMD。
 
 ### 从第 0 步到第 2 步，哪些子代进入计算
 
@@ -99,7 +99,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [7 · heat.py](7_heating/heat.py) | 从最小化后的坐标升温。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
 | [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。每段分别核验后再继续。|
 | [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。`--all --run` 另在阶段根目录写 `endpoint_summary_<体系选项>.csv`，按本次检查覆盖同名报告。单独复查某个设计后，如需最新总表应重新汇总。|
-| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
+| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 变电荷转换先确认本支的补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
 
 ### 第 10 步
 
@@ -110,7 +110,9 @@ python 10_hybrid_topology/build_hybrid.py --comparison p602__to__p602_f035_rep11
 python 10_hybrid_topology/build_hybrid.py --all --check-inputs
 ```
 
-共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。正式构建使用 NumPy 和 ParmEd，按 [requirements.txt](requirements.txt) 检查环境。
+共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。筛选使用 NumPy、ParmEd 和 NetCDF 读取库，按 [requirements.txt](requirements.txt) 检查环境。
+
+有净电荷变化的任务先执行 `python 10_hybrid_topology/build_hybrid.py --all --suggest`。对照 `10_hybrid_topology/ion_candidates.csv` 编辑 `10_hybrid_topology/ion_review.csv` 的 `manual_atom`、`confirmed`、`note` 三列，逐行确认后填 `YES`。`python 10_hybrid_topology/build_hybrid.py --all --check-review` 只读验表。仅单独使用 `--run` 才会构建。可将 `--all` 换为 `--comparison ID`。
 
 ## 本机并发
 

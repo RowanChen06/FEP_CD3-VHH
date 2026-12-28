@@ -16,6 +16,7 @@ FIELDS = {
         "multi_site_review_from",
     },
     "charge": {"mode", "min_solute_angstrom", "min_site_angstrom", "min_ion_separation_angstrom"},
+    "ion_pair": {"tail_ps", "min_frames", "contact_angstrom", "stable_fraction", "stable_span_ps"},
     "validation": {
         "single_point",
         "cutoff_angstrom",
@@ -29,7 +30,7 @@ FIELDS = {
 def load(path=CONFIG):
     data = tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
     if data.keys() != FIELDS.keys():
-        raise ValueError("hybrid_config.toml 需要 hybrid、charge、validation 三节")
+        raise ValueError("hybrid_config.toml 需要 hybrid、charge、ion_pair、validation 四节")
     cfg = {}
     for section, keys in FIELDS.items():
         table = data[section]
@@ -43,7 +44,7 @@ def load(path=CONFIG):
             valid = value in ("off", "openmm", "sander")
         elif key == "pair_beta_carbon":
             valid = type(value) is bool
-        elif key == "multi_site_review_from":
+        elif key in ("multi_site_review_from", "min_frames"):
             valid = type(value) is int and value >= 2
         else:
             valid = type(value) in (float, int) and math.isfinite(value) and value > 0
@@ -51,6 +52,8 @@ def load(path=CONFIG):
             raise ValueError(f"第 10 步配置无效 {key}={value!r}")
     if cfg["charge_tolerance_e"] >= 0.5:
         raise ValueError("电荷容差应小于 0.5 e")
+    if cfg["stable_fraction"] > 1 or cfg["stable_span_ps"] >= cfg["tail_ps"]:
+        raise ValueError("离子对接触占比应在 (0,1] 内，连续跨度必须短于分析时窗")
     return cfg
 
 

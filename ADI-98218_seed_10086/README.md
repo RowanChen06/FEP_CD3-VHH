@@ -68,7 +68,7 @@ python 5_constrained_minimization/minimize.py --design p246 --dry-run
 
 - `parent_vs_parent/A__to__B/` 用于父代间比较。父子代使用 `parent_vs_offspring/<父代>/A__to__B/`。子代间使用 `offspring_vs_offspring/A__to__B/`。每个任务下分别保留 `CD3-VHH/` 与 `VHH/`。
 - `comparison_id` 指研究问题，方向固定为 `endpoint_a` → `endpoint_b`。`transformation_id`、`step_from`、`step_to` 同时留空时按一段直接转换处理。明确拆分路径时，每段各占一行，填齐三列，共用原比较编号。
-- [第 10 步](10_hybrid_topology/README.md) 调用[共享程序](../hybrid_topology/README.md)，统一读取 [hybrid_config.toml](../hybrid_config.toml)。预览只需第 4 步映射及摘要，正式构建会核对两端的第 9 步报告。
+- [第 10 步](10_hybrid_topology/README.md) 调用[共享程序](../hybrid_topology/README.md)，统一读取 [hybrid_config.toml](../hybrid_config.toml)。预览只需第 4 步映射及摘要，正式构建会核对两端的第 9 步报告。变电荷转换先根据第 8 步末段轨迹[筛选并确认离子](10_hybrid_topology/README.md#净电荷变化时先确认离子)。
 - [第 13 步](13_results_summary/) 按比较类别汇总，并保留 `free_energy_network/` 和 `figures/`。仅在有合格结果时填写 ΔΔG，方向为 B 的结合自由能减去 A 的结合自由能。
 
 ## 结构追溯

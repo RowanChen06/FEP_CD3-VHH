@@ -18,17 +18,29 @@ sys.path[:0] = [str(REPO / FW), str(REPO)]
 
 import fep_common as common
 
-from hybrid_topology import cli, config, plan, records
+from hybrid_topology import cli, config, ion_review, plan, records
 
 try:
     import numpy as np
-    from hybrid_toy import fixture
+    from hybrid_toy import fixture, write_bath
     from parmed.amber import AmberParm, Rst7
 except ImportError:
     HAVE_PARMED = False
 else:
     HAVE_PARMED = True
-    from hybrid_topology import assembly, build, geometry, validation
+    from hybrid_topology import assembly, build, geometry, ion_pairs, validation
+
+
+def chosen(task, a):
+    """已知玩具体系的前几个同号离子均符合距离要求，单测只提供明确选中的原编号。"""
+    if not task.delta:
+        return []
+    species = "Na+" if task.delta > 0 else "Cl-"
+    return [
+        dict(atom=atom.idx + 1, species=species, decision_id="toy", stable_partners="")
+        for atom in a.parm.atoms
+        if atom.residue.name == species
+    ][: abs(task.delta)]
 
 
 def edge(a, b, step=""):
@@ -70,6 +82,7 @@ class Planning(unittest.TestCase):
             self.assertIn(f"{label}(:295", run.stdout)
             self.assertIn(f"{label}(:105", run.stdout)
             self.assertEqual(run.stdout.count("COION"), charged)
+            self.assertIn(f"需确认 {20 if fw == FW else 4} 个离子", run.stdout)
 
     def test_direction_and_inactive_edges(self):
         self.assertEqual(plan.edges([edge("", "")])[0].a, "A")
@@ -142,6 +155,10 @@ class Planning(unittest.TestCase):
                 ("0.0001", "0.51"),
                 ("pair_beta_carbon = true", "pair_beta_carbon = 1"),
                 ("multi_site_review_from", "multi"),
+                ("stable_fraction = 0.30", "stable_fraction = 1.01"),
+                ("stable_span_ps = 50.0", "stable_span_ps = 1000.0"),
+                ("min_frames = 20", "min_frames = 1"),
+                ("contact_angstrom = 3.5", "contact_angstrom = 0.0"),
             ):
                 path.write_text(config.CONFIG.read_text().replace(src, dest))
                 with self.assertRaises(ValueError):
@@ -222,6 +239,9 @@ class Planning(unittest.TestCase):
                     path = work / filename
                     path.parent.mkdir(exist_ok=True)
                     path.write_text("fake")
+                (work / "coions.json").write_text(
+                    json.dumps(dict(delta_charge_e=0, mode=cfg["mode"], selected=[]))
+                )
                 common.write_csv(work / "validation/geometry_review.csv", [], ["lambda", "issue"])
                 common.write_csv(
                     work / "validation/endpoint_validation.csv",
@@ -338,21 +358,61 @@ class HybridTopology(unittest.TestCase):
                 patch.object(cli, "metadata", side_effect=lambda x: meta[x.name]),
                 patch.object(build, "load_physical", wraps=build.load_physical) as reader,
             ):
-                rows = cli.group([first, second], cfg, "run", False)
+                dest.mkdir()
+                write_bath(first.a.directory(8) / "npt3.nc", a)
+                with patch.object(cli, "verify_disulfides"):
+                    args = SimpleNamespace(mode="suggest", jobs=1, verify_all=False)
+                    suggested = cli.run_groups([first, second], args, cfg)
+                    self.assertEqual([r["status"] for r in suggested], ["SUGGESTED"])
+                    args.mode = "run"
+                    with self.assertRaisesRegex(ValueError, "未确认"):
+                        cli.run_groups([first, second], args, cfg)
+                self.assertFalse(first.directory.exists())
+                self.assertFalse(second.directory.exists())
+                decisions = common.read_csv(dest / ion_review.TABLE)
+                self.assertEqual(len(decisions), 1)
+                eligible = [r for r in common.read_csv(dest / ion_review.DETAILS) if not r["exclusion"]]
+                selected = eligible[-1]["atom"]
+                self.assertNotEqual(decisions[0]["suggested_atom"], selected)
+                decisions[0].update(confirmed="YES", manual_atom=selected)
+                common.write_csv(dest / ion_review.TABLE, decisions)
+                book = ion_review.Review(dest)
+                reader.reset_mock()
+                verify.reset_mock()
+                rows = cli.group([first, second], cfg, "run", False, book=book)
                 self.assertEqual([x["status"] for x in rows], ["BUILT", "BUILT"], rows)
                 self.assertEqual(reader.call_count, 3)
                 self.assertEqual(verify.call_count, 3)
                 self.assertEqual(rows[1]["quality"], "REVIEW")
+                saved = json.loads((second.directory / "coions.json").read_text())["selected"]
+                self.assertEqual([r["atom"] for r in saved], [int(selected)])
+                self.assertGreater(saved[0]["hybrid_atom"], saved[0]["atom"])
                 cli.summary(rows, SimpleNamespace(all=True, system="both"))
                 self.assertEqual(len(common.read_csv(dest / "hybrid_build_summary.csv")), 2)
                 self.assertEqual(cli.group([first], cfg, "run", False)[0]["status"], "SKIP")
-                self.assertEqual(cli.group([second], cfg, "status", True)[0]["status"], "VERIFIED")
+                self.assertEqual(
+                    cli.group([second], cfg, "status", True, book=book)[0]["status"], "VERIFIED"
+                )
+                self.assertEqual(reader.call_count, 3)
+                # 改选有效离子也不能复用旧拓扑，单独补充备注不应使结果失效。
+                decisions[0].update(manual_atom="")
+                common.write_csv(dest / ion_review.TABLE, decisions)
+                revised = ion_review.Review(dest)
+                self.assertEqual(
+                    cli.group([second], cfg, "run", False, book=revised)[0]["status"], "FAIL"
+                )
+                decisions[0].update(manual_atom=selected, note="核对通过")
+                common.write_csv(dest / ion_review.TABLE, decisions)
+                book = ion_review.Review(dest)
+                self.assertEqual(cli.group([second], cfg, "run", False, book=book)[0]["status"], "SKIP")
                 self.assertEqual(reader.call_count, 3)
                 done = second.directory / records.MANIFEST_NAME
                 detail = json.loads(done.read_text())
                 detail["result"].update(quality="PASS", review_codes="")
                 done.write_text(json.dumps(detail))
-                self.assertEqual(cli.group([second], cfg, "status", False)[0]["status"], "FAIL")
+                self.assertEqual(
+                    cli.group([second], cfg, "status", False, book=book)[0]["status"], "FAIL"
+                )
 
     def test_npt_restart_and_solute_templates(self):
         task, a, _ = fixture(["ALA", "SER", "ALA"], ["ALA", "THR", "ALA"])
@@ -395,7 +455,7 @@ class HybridTopology(unittest.TestCase):
                 work = Path(tmp)
                 task, a, b = fixture(["ALA", *x, "ALA"], ["ALA", *y, "ALA"], 109.471219)
                 cfg = config.load()
-                outcome = build.build(work, task, a, b, cfg)
+                outcome = build.build(work, task, a, b, cfg, approved=chosen(task, a))
                 self.assertEqual(outcome["coion_count"], nions)
                 self.assertEqual(outcome["pmemd_status"], "NOT_RUN")
                 masks = json.loads((work / "masks.json").read_text())
@@ -423,11 +483,13 @@ class HybridTopology(unittest.TestCase):
             task, a, b = fixture(["ALA", x, "ALA"], ["ALA", y, "ALA"])
             cfg = config.load()
             placement = geometry.graft(a, b, task.changes, cfg)
-            ions = geometry.choose_coions(a, b, placement, task.delta, cfg)
+            ions = ion_pairs.validated_ions(a, b, placement, task.delta, cfg, chosen(task, a))
             self.assertEqual(ions[0]["charge_e"], charge)
             self.assertEqual(ions[0]["species"], "Cl-" if charge < 0 else "Na+")
             with self.assertRaisesRegex(ValueError, "体相"):
-                geometry.choose_coions(a, b, placement, task.delta, dict(cfg, min_solute_angstrom=200))
+                ion_pairs.validated_ions(
+                    a, b, placement, task.delta, dict(cfg, min_solute_angstrom=200), chosen(task, a)
+                )
 
     def test_nonzero_cross_terms_cannot_be_removed(self):
         task, a, b = fixture(["ALA", "SER", "ALA"], ["ALA", "THR", "ALA"])
@@ -448,7 +510,7 @@ class HybridTopology(unittest.TestCase):
         task, a, b = fixture(["ALA", "SER", "ALA"], ["ALA", "ASP", "ALA"])
         cfg = config.load()
         placement = geometry.graft(a, b, task.changes, cfg)
-        ions = geometry.choose_coions(a, b, placement, task.delta, cfg)
+        ions = ion_pairs.validated_ions(a, b, placement, task.delta, cfg, chosen(task, a))
         parm, rows = assembly.assemble(a, b, placement, ions)
         mask = assembly.make_masks(parm, rows, task)["atom_indices_1_based"]
         ion = next(i for i, r in enumerate(rows) if r["role"] == "a_coion")

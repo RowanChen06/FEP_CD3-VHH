@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 读取仓库根目录的服务器配置，检查软件，或在本机启动指定 Framework 的单个阶段。
-# 第 2、3 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
+# 第 2、3、10 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
 set -eo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 config="${FEP_CONFIG:-$root/server.env}"
@@ -23,6 +23,8 @@ usage() {
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
   ./run_fep.sh <Framework目录名> 10 --all --dry-run
   ./run_fep.sh <Framework目录名> 10 --comparison ID --check-inputs
+  ./run_fep.sh <Framework目录名> 10 --all --suggest
+  ./run_fep.sh <Framework目录名> 10 --all --check-review
 每次只运行指定步骤。用 --help 查看每步的参数。
 EOF
 }
@@ -48,7 +50,7 @@ else
     for arg in "$@"; do
         if [[ $arg == --run || $arg == --check-only || $arg == --select-only ]]; then mode=execute; fi
         if [[ $arg == --suggest && $stage == 3 ]]; then mode=suggest; fi
-        if [[ $stage == 2 && ( $arg == --suggest || $arg == --check-review ) ]]; then mode=execute; fi
+        if [[ ( $stage == 2 || $stage == 10 ) && ( $arg == --suggest || $arg == --check-review ) ]]; then mode=execute; fi
     done
 fi
 
@@ -113,6 +115,7 @@ cfg = load_config()
 print(f"第 4 步 {cfg.solvation}，中和后添加 {cfg.salt_molarity:g} M {cfg.salt}")
 missing = False
 hybrid = hybrid_config()
+print(f"离子筛选取 npt3 最后 {hybrid['tail_ps']:g} ps，{hybrid['contact_angstrom']:g} Å 内同一伙伴占比 ≥ {hybrid['stable_fraction']:.0%} 或连续跨度 ≥ {hybrid['stable_span_ps']:g} ps 时排除")
 print(f"第 10 步净电荷策略 {hybrid['mode']}，物理投影单点 {hybrid['single_point']}，并发 {os.environ.get('FEP_HYBRID_JOBS','1')}")
 try:
     print("第 10 步依赖", runtime(hybrid["single_point"]))

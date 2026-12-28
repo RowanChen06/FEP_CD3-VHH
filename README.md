@@ -31,7 +31,7 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/4_build/) | 14 + 14 | [28 份](ADI-98218_seed_10086/4_build/stage4_handoff.csv) | [汇总](ADI-98218_seed_10086/4_build/build_summary.csv) · [警告](ADI-98218_seed_10086/4_build/build_warnings.csv) | [短接触](ADI-98218_seed_10086/4_build/contact_review.csv) · [离子](ADI-98218_seed_10086/4_build/ion_review.csv) | 8 |
 | [h-NbBCII10](h-NbBCII10/4_build/) | 10 + 10 | [20 份](h-NbBCII10/4_build/stage4_handoff.csv) | [汇总](h-NbBCII10/4_build/build_summary.csv) · [警告](h-NbBCII10/4_build/build_warnings.csv) | [短接触](h-NbBCII10/4_build/contact_review.csv) · [离子](h-NbBCII10/4_build/ion_review.csv) | 2 |
 
-48 对拓扑和坐标均通过完整校验及 ParmEd 独立读回。`REVIEW` 表示有需要查看的警告，包括 PDB 末端改名、短接触和部分偏短的二硫键。两个框架的结果页分别列出了编号和距离。各子代在复合物与游离态中相对父本的电荷变化量一致。第 10 步默认预选体相离子来补偿电荷，净电荷改变的比较一律列入人工复核。
+48 对拓扑和坐标均通过完整校验及 ParmEd 独立读回。`REVIEW` 表示有需要查看的警告，包括 PDB 末端改名、短接触和部分偏短的二硫键。两个框架的结果页分别列出了编号和距离。各子代在复合物与游离态中相对父本的电荷变化量一致。这里的 `4_build/ion_review.csv` 仅报告初始建模时的离子距离。第 10 步的补偿离子将另行筛选和确认。
 
 ## 第 0–10 步脚本
 
@@ -60,7 +60,9 @@
 
 [共用构建与验收逻辑](hybrid_topology/README.md) · [第 10 步参数](hybrid_config.toml) · [ADI 入口](ADI-98218_seed_10086/10_hybrid_topology/) · [h-NbBCII10 入口](h-NbBCII10/10_hybrid_topology/)
 
-从本框架的 `transformation_manifest.csv` 选取比较。当前 22 条 A → B 转换对应 44 个构建任务，其中 10 条转换改变净电荷。预览可用现有第 4 步文件，正式构建须等待两端的第 9 步检查通过。每个任务沿用本支 A 的周期盒与溶剂，按实际突变生成配对和软核掩码，回读拓扑后分别核对两个物理端点。第 10 步尚未生成项目混合拓扑或运行窗口。
+从本框架的 `transformation_manifest.csv` 选取比较。当前 22 条 A → B 转换对应 44 个构建任务，其中 10 条转换改变净电荷。预览可用现有第 4 步文件，正式构建须等待两端的第 9 步检查通过。每个任务沿用本支 A 的周期盒与溶剂，按实际突变生成配对和软核掩码，回读拓扑后分别核对两个物理端点。第 10 步尚未生成项目离子确认表、构建混合拓扑或运行窗口。
+
+**净电荷变化时先确认离子。** 在各自框架第 10 步用 `--suggest` 读取本支 A 端第 8 步末段轨迹，排除形成稳定 Na⁺–Cl⁻ 配对的离子。按[离子确认说明](hybrid_topology/README.md#先确认体相离子)编辑 `10_hybrid_topology/ion_review.csv` 的 K–M 列，用 `--check-review` 只读核对。两支各自确认，缺少有效 `YES` 时不会开始构建。按当前清单预计 ADI 需 20 行，h-NbBCII10 需 4 行。
 
 ## 在服务器上逐步检查
 

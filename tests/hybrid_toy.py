@@ -138,3 +138,33 @@ def fixture(a_names, b_names, angle=90.0):
         ("COION",) if delta else (),
     )
     return plan, a, b
+
+
+def write_bath(path, endpoint, edit=None):
+    """在临时目录内写入合成的 Amber 小轨迹，可插入离子对等测试情形。"""
+    from synthetic_nc import make_trajectory
+
+    from md_workflow.config import dynamics
+
+    try:
+        from netCDF4 import Dataset
+    except ImportError:
+        from scipy.io import netcdf_file as Dataset
+
+    p = dynamics()["npt3"]
+    n = p["frames"]
+    dt = p["dt_ps"] * p["ntwx"]
+    make_trajectory(path, len(endpoint.parm.atoms), n, p["end_ps"], dt)
+    with Dataset(str(path), "a") as nc:
+        v = nc.variables
+        v["coordinates"][:] = np.repeat(endpoint.xyz[None, :, :], n, axis=0)
+        for key, values, unit in (
+            ("cell_lengths", endpoint.box.values[:3], "angstrom"),
+            ("cell_angles", endpoint.box.values[3:], "degree"),
+        ):
+            v[key][:] = np.tile(values, (n, 1))
+            v[key].units = unit
+        v["coordinates"].units = "angstrom"
+        v["time"].units = "picosecond"
+        if edit is not None:
+            edit(v)

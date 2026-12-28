@@ -2,6 +2,7 @@
 所有文件定位均相对于当前仓库。只在专属转换目录写入，最后发布完成记录。
 """
 
+import csv
 import fcntl
 import json
 import os
@@ -18,7 +19,7 @@ from md_workflow import endpoints
 from .config import load, runtime
 from .plan import HERE, MANIFEST, edges
 
-VERSION = 1
+VERSION = 2
 MANIFEST_NAME = "build_manifest.json"
 REQUIRED = {
     "hybrid.prmtop",
@@ -82,6 +83,16 @@ def verify_endpoint(case, disulfides=None):
         )
 
 
+def trajectory_digest(case):
+    """补偿离子需要逐帧证据，显式核对 A 端轨迹和第 8 步原始完成记录。"""
+    npt = case.directory(8)
+    path = npt / "npt3.nc"
+    receipt = json.loads((npt / "npt3.complete.json").read_text(encoding="utf-8"))
+    value = digest(path)
+    require(receipt["outputs"].get(path.name) == value, f"第 8 步轨迹与完成记录不符 {path}")
+    return value
+
+
 def fingerprints(plan):
     repo = ROOT.parent
     scripts = sorted((repo / "hybrid_topology").glob("*.py"))
@@ -95,7 +106,13 @@ def fingerprints(plan):
         *endpoint_paths(plan.a),
         *endpoint_paths(plan.b),
     ]
-    return {p.relative_to(repo).as_posix(): digest(p) for p in paths}
+    if plan.delta:
+        paths.extend([repo / "md_workflow/config.py", repo / "md_workflow/trajectory.py"])
+    result = {p.relative_to(repo).as_posix(): digest(p) for p in paths}
+    if plan.delta:
+        path = plan.a.directory(8) / "npt3.nc"
+        result[path.relative_to(repo).as_posix()] = trajectory_digest(plan.a)
+    return result
 
 
 def identity(plan, cfg):
@@ -137,6 +154,42 @@ def verify_quality(dest, expected, result):
     )
 
 
+def verify_ions(dest, expected, result):
+    """把批准的原拓扑编号与成品里的 A 端映射、软核掩码和离子记录逐项对齐。"""
+    delta = expected["task"]["delta_charge_e"]
+    approved = expected.get("ion_review", [])
+    require(result["coion_count"] == len(approved) == abs(delta), "电荷补偿离子数量不一致")
+    data = json.loads((dest / "coions.json").read_text(encoding="utf-8"))
+    selected = data["selected"]
+    require(
+        data["delta_charge_e"] == delta
+        and data["mode"] == expected["settings"]["mode"]
+        and len(selected) == len(approved),
+        "补偿离子记录与转换不符",
+    )
+    if not delta:
+        return
+    masks = json.loads((dest / "masks.json").read_text(encoding="utf-8"))["atom_indices_1_based"]
+    # 映射可能包含数十万个水原子，逐行读取，避免为复核再装载整张表。
+    with (dest / "atom_mapping.csv").open(encoding="utf-8-sig", newline="") as handle:
+        mapped = {
+            int(r["source_a_atom"]): int(r["hybrid_atom"])
+            for r in csv.DictReader(handle)
+            if r["role"] == "a_coion"
+        }
+    require(len(mapped) == len(approved), "补偿离子映射数量不符")
+    for row, choice in zip(selected, approved, strict=True):
+        hybrid = mapped.get(choice["atom"])
+        require(
+            all(row.get(k) == v for k, v in choice.items())
+            and row["hybrid_atom"] == hybrid
+            and hybrid in masks["scmask1"]
+            and hybrid in masks["timask1"]
+            and row["charge_e"] == (1 if delta > 0 else -1),
+            "补偿离子与已确认编号、映射或掩码不符",
+        )
+
+
 def verify_result(dest, expected):
     require(not (dest / MANIFEST_NAME).is_symlink(), "混合拓扑完成记录不能是符号链接")
     manifest = json.loads((dest / MANIFEST_NAME).read_text(encoding="utf-8"))
@@ -157,7 +210,7 @@ def verify_result(dest, expected):
         )
     result = manifest["result"]
     verify_quality(dest, expected, result)
-    require(result["coion_count"] == abs(expected["task"]["delta_charge_e"]), "电荷补偿离子数量不一致")
+    verify_ions(dest, expected, result)
     require(
         result["numerical_status"]
         == ("NOT_RUN" if expected["settings"]["single_point"] == "off" else "PASS"),
@@ -167,7 +220,7 @@ def verify_result(dest, expected):
 
 
 @contextmanager
-def publication(plan, expected):
+def publication(plan, expected, *, reviews=()):
     dest = plan.directory
     dest.mkdir(parents=True, exist_ok=True)
     fd = os.open(dest, os.O_RDONLY | os.O_DIRECTORY)
@@ -184,6 +237,7 @@ def publication(plan, expected):
             yield work, result
             require(result.get("quality") in {"PASS", "REVIEW"}, "验收未完成")
             verify_quality(work, expected, result)
+            verify_ions(work, expected, result)
             require(
                 load() == expected["settings"]
                 and plan.edge in edges(read_csv(MANIFEST), [plan.edge.comparison])
@@ -205,6 +259,10 @@ def publication(plan, expected):
             items = [p for p in work.iterdir() if p != done] + [done]
             for path in items:
                 require(not os.path.lexists(dest / path.name), f"拒绝覆盖 {dest / path.name}")
+            # 在耗时的拓扑回读、映射核验和文件摘要之后，最后再检查人工决定。
+            for book in reviews:
+                if book is not None:
+                    book.check_unchanged()
             for path in items:
                 path.rename(dest / path.name)
             work.rmdir()

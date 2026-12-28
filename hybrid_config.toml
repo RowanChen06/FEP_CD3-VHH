@@ -13,6 +13,15 @@ min_solute_angstrom = 12.0        # 对 A 和投影 B 的全部溶质重原子�
 min_site_angstrom = 20.0          # 到突变位置
 min_ion_separation_angstrom = 12.0 # 多个参与去耦的离子之间
 
+[ion_pair]
+# 仅筛查 A 端 npt3.nc 中同一对 Na+ / Cl- 的直接接触，按各帧的周期盒计算。
+# 这些是本项目待验证的筛查初值，不代表测得的离子对寿命或第 11 步约束。
+tail_ps = 1000.0                  # 取末段最后的时长。当前每 5 ps 一帧，共 200 帧
+min_frames = 20                  # 时间窗或数据不足时停止，不能退回单帧选择
+contact_angstrom = 3.5           # 同一对离子距离 ≤ 此值，记作一次接触
+stable_fraction = 0.30           # 同一伙伴的占比 ≥ 此值，或
+stable_span_ps = 50.0            # 连续接触首末观测帧时间差 ≥ 此值，即排除
+
 [validation]
 # 总是核查两端物理投影、非键排除和 1–4。可选单点只在显式 --run 时执行。
 single_point = "off"             # off、openmm 或 sander

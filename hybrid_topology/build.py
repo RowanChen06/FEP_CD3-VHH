@@ -1,5 +1,5 @@
 """加载通过第 9 步检查的端点，构建两端物理投影，并对磁盘回读后的混合拓扑验收。
-仅由第 10 步显式 --run 调用。不会写回上游，不会初始化速度或运行窗口采样。
+离子建议只读取物理端点。仅显式 --run 才组装已确认的体系，不会写回上游或运行窗口采样。
 """
 
 import json
@@ -15,7 +15,8 @@ from fep_common import require, write_csv
 from parmed.amber import AmberParm, Rst7
 
 from .assembly import assemble, make_masks, reference_b
-from .geometry import Box, Physical, choose_coions, graft
+from .geometry import Box, Physical, graft
+from .ion_pairs import validated_ions
 from .plan import risk_flags
 from .single_point import compare_single_point
 from .validation import (
@@ -114,18 +115,21 @@ def serialize(work, parm, rows, plan):
     return loaded, masks
 
 
-def build(work, plan, a, b, cfg):
+def build(work, plan, a, b, cfg, *, approved=()):
     placed = graft(a, b, plan.changes, cfg)
     delta = math.fsum(x.charge for x in b.parm.atoms[: b.solute]) - math.fsum(
         x.charge for x in a.parm.atoms[: a.solute]
     )
     require(abs(delta - plan.delta) < cfg["charge_tolerance_e"], "实际电荷变化与转换计划不符")
-    coions = choose_coions(a, b, placed, plan.delta, cfg)
+    coions = validated_ions(a, b, placed, plan.delta, cfg, approved)
     require(sum(r["charge_e"] for r in coions) == plan.delta, "离子未补偿全部净电荷")
-    dump(work / "coions.json", dict(delta_charge_e=plan.delta, mode=cfg["mode"], selected=coions))
     table = [asdict(x) | {"mutation": x.mutation} for x in plan.changes]
     write_csv(work / "mutations.csv", table)
     parm, rows = assemble(a, b, placed, coions)
+    mapped = {r["source_a_atom"]: r["hybrid_atom"] for r in rows if r["role"] == "a_coion"}
+    for ion in coions:
+        ion["hybrid_atom"] = mapped[ion["atom"]]
+    dump(work / "coions.json", dict(delta_charge_e=plan.delta, mode=cfg["mode"], selected=coions))
     loaded, masks = serialize(work, parm, rows, plan)
     del parm
     checks, alerts = [], []
