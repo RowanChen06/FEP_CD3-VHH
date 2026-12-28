@@ -1,19 +1,18 @@
-# h-NbBCII10 · 第 11 步
+# 第 11 步 · h-NbBCII10 的 Amber FEP 窗口
 
-[本框架](../README.md) · [转换清单](../transformation_manifest.csv) · [共用参数](../../window_config.toml) · [执行与验收](../../window_sampling/README.md) · [方法参考](../../window_sampling/REFERENCES.md)
+[比较清单](../transformation_manifest.csv) · [脚本](prepare_windows.py) · [参数](../../window_config.toml) · [验收与续算](../../window_sampling/)
 
-本阶段只用 Amber 26 的 PMEMD 采样，保留 AmberTools 的 `edgembar` 所需跨状态能量。
+以 **E105H** 为例。[两支均采用 HIE](../3_leap_pdb/HIS_RESULTS.md)，GLU⁻ → HIE 使溶质电荷增加 1 e。每支去耦一颗已确认的 Na⁺，用单侧平底约束限制其接近蛋白。结果对应固定的 HIE 微观态。
 
-本框架有 9 条父子代转换，其中 2 条改变净电荷。以 `p602__to__p602_f035_rep11` 的 E105H 为例，当前[确认的组氨酸](../3_leap_pdb/HIS_RESULTS.md)在两支均为 HIE。GLU⁻ → HIE 使蛋白净电荷增加 1 e。两支各将一颗 Na⁺ 变成无普通非键作用的虚原子，保留单侧平底约束。
-
-在仓库根目录可先只读预览。预览只检查比较和模板，不会选择离子。
+在仓库根目录只读预览或查进度。
 
 ```bash
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --dry-run
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --status
+fw=h-NbBCII10
+edge=p602__to__p602_f035_rep11
+./run_fep.sh "$fw" 11 --comparison "$edge" --dry-run
+./run_fep.sh "$fw" 11 --comparison "$edge" --status
 ```
 
-1. 等[第 10 步](../10_hybrid_topology/README.md)完成后，用 `--check-inputs` 复核两支各自的确认表、掩码及 `coions.json`。复合物约束覆盖 CD3 和 VHH 的共用 Cα，游离态只覆盖 VHH。原子序号来自本支混合拓扑。
-2. 用 `--prepare` 写本阶段输入，检查 `run_manifest.json`、`ions.RST` 和生产输入的 `mbar_lambda`。此操作不启动 Amber。
-3. `--validate` 会调用 PMEMD。重点查看 λ=1 关闭约束后单独移动 Na⁺ 的能量和力，以及打开约束后的入墙和周期像对照。每支需独立通过。查看[完整验收条件](../../window_sampling/README.md#4-端点与补偿离子验收)。
-4. 正式 `--run` 后保留生产段的所有跨状态能量。后续分析要复查离子接触、重叠和重复性。固定 HIE 给出的是指定微观状态下的相对结合自由能，pH 7.35 的多质子化态加权不包含在本步骤中。
+1. [第 10 步](../10_hybrid_topology/)完成后，用 `--check-inputs` 核对两支各自的 `coions.json` 和离子确认表。`--prepare` 只写输入，查看 `ions.RST`。复合物覆盖 CD3 和 VHH 的共用 Cα，游离态只覆盖 VHH。
+2. **`--validate` 启动 GPU 验证。** 检查 λ=1 关闭约束后移动 Na⁺ 的能量与力，再看打开约束后的响应和周期像测试。
+3. 两支通过后，另用 **`--run` 启动 GPU 采样**。保留生产段 `mdout` 供 MBAR 分析，复查 `window_status*.csv` 中的离子接触。

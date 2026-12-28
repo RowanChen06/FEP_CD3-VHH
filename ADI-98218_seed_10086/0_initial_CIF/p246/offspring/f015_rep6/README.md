@@ -1,17 +1,11 @@
 # p246_f015_rep6
 
-保留，H 链序列与父代相同。
+保留。H 链与父代 [p246](../../parent/) 相同，复用父代端点。
 
-原设计 `design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6`。
+| 本地 CIF | 用途 | 上游 |
+|---|---|---|
+| [RFD4 复合物](generated.cif) | 原始设计存档 | [原件](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/refine_output/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046/f015/inference_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated.cif) |
+| [AF3 复合物](af3_ppi_refolded.cif) | 结构对照 | [原件](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/eval_output/evaluation_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d_af3_ppi_refolded.cif) |
+| [AF3 游离态](af3_apo_refolded.cif) | 结构对照 | [原件](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/eval_output/evaluation_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d_apo_af3_apo_refolded.cif) |
 
-端点索引为 `p246`。
-
-与 p246 的 H 链序列差异为 `无`。
-
-本目录包含三份原始 CIF。[generated.cif](generated.cif) 是两支 MD 的唯一坐标来源。[AF3 复合物](af3_ppi_refolded.cif) 和 [AF3 游离态](af3_apo_refolded.cif) 仅供参考。
-
-下列链接指向上游归档版本。
-
-- [generated.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/refine_output/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046/f015/inference_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated.cif)
-- [af3_ppi_refolded.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/eval_output/evaluation_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d_af3_ppi_refolded.cif)
-- [af3_apo_refolded.cif](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P12/ADI-98218_seed_10086/seed_44_rep0/eval_output/evaluation_samples/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d/design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6_generated_41a96a6d_apo_af3_apo_refolded.cif)
+原设计 `design_P12_ADI-98218_seed_10086_seed_44_rep0_s54_rep046__f015_rep6`

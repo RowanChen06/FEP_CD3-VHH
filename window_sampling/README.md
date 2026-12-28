@@ -1,120 +1,69 @@
-# 第 11 步 · CD3–VHH 相对结合自由能 FEP
+# 第 11 步 · Amber 26 FEP 窗口
 
-[项目首页](../README.md) · [统一参数](../window_config.toml) · [服务器](../server.env) · [第 10 步](../hybrid_topology/README.md) · [论文与可用代码](REFERENCES.md)
+Amber 26 的 `pmemd.cuda` 直接读取[第 10 步](../hybrid_topology/)的 `hybrid.prmtop` 和 `hybrid.rst7`。复合物与游离态同向做 A → B，保存每个采样构象在全部 λ 下的势能。后续用 AmberTools 做 MBAR，计算 **ΔΔG_bind = ΔG_CD3–VHH − ΔG_VHH**。Amber 日志中的 `TI region` 是区域名，本流程不积分 `DV/DL`。
 
-**每个比较都按 A → B 同向采样两支。** 在 `CD3-VHH` 中变换结合态，在 `VHH` 中变换游离态。多段比较按清单路径逐段处理。第 11 步交付原始跨状态能量、轨迹和分段索引。后续第 12 步应分别估计各支的 ΔG，再计算
+[ADI 示例](../ADI-98218_seed_10086/11_window_eq_prod/) · [E105H 示例](../h-NbBCII10/11_window_eq_prod/) · [窗口参数](../window_config.toml) · [服务器](../server.env) · [文献与代码](REFERENCES.md)
 
-```text
-ΔΔG_bind(B−A) = Σ ΔG_CD3-VHH(A→B) − Σ ΔG_VHH(A→B)
-```
+## 1. 先预览，再准备输入
 
-物理状态和必要校正一致时，负值表示 B 结合更有利。单个窗口的势能、平均能量差、通过端点验收都不能给出亲和力排名。
-
-**只用 Amber 体系。** 第 10 步的 `hybrid.prmtop`、`hybrid.rst7` 直接交给 Amber 26 的 `pmemd.cuda`。Python 用于调度和校验，读取现有 ParmEd、NumPy 和 NetCDF 依赖。不转换拓扑，不需要额外的模拟引擎。第 12 步拟使用配套 AmberTools 的 [edgembar 和 edgembar-amber2dats.py](https://ambermd.org/doc12/Amber26.pdf#page=1007)。`./run_fep.sh doctor` 只报告这两个分析工具是否可见，缺少它们不会阻塞第 11 步。
-
-## 1. 第一次检查
-
-从项目根目录调用。下列命令只读，不要求已经有第 10 步产物。
+在仓库根目录选一条比较。以下命令只读。`--dry-run` 用第 4 步元数据预览，`--status` 在缺少混合拓扑时显示 `WAITING`。
 
 ```bash
-./run_fep.sh ADI-98218_seed_10086 11 --comparison p246__to__p246_f025_rep11 --dry-run
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --dry-run
-./run_fep.sh h-NbBCII10 11 --all --status
+fw=h-NbBCII10
+edge=p602__to__p602_f035_rep11
+./run_fep.sh "$fw" 11 --comparison "$edge" --dry-run
+./run_fep.sh "$fw" 11 --comparison "$edge" --status
 ```
 
-| 操作 | 写文件 | 启动 Amber | 作用 |
-| --- | --- | --- | --- |
-| `--dry-run` | 否 | 否 | 只读比较清单和第 4 步元数据，列出突变、方向、ΔQ、任务量 |
-| `--check-inputs` | 否 | 否 | 追溯第 9 步记录，复核第 10 步构建、离子决定、端点电荷、掩码和初始距离 |
-| `--status` | 否 | 否 | 尚未构建时显示 WAITING。已准备的窗口检查端点验证和分段记录 |
-| `--prepare` | 是 | 否 | 仅写本阶段的批次记录、探针模板、各窗输入及适用的约束 |
-| `--validate` | 是 | 是 | 用 PMEMD 实测端点、内部响应和补偿离子。不启动平衡或生产 |
-| `--run` | 是 | 是 | 必须有本支有效验证记录。只补算缺失的平衡或生产段 |
-
-**第 10 步构建完毕后**，可先写 E105H 的输入检查。两支分别读取自己的 `coions.json`，复核离子表是否仍为 YES。若第 10 步另有 `SOFTCORE_CONTACT`、`GRAFT_BOND`、`MULTI_SITE`、`PRO_RING` 或 `GLY_CHIRALITY`，先看相应的几何或突变记录，决定是否适合这条路径。确认后在 `--validate` 命令附加 `--accept-review 实际复核码`，每个码一次。该选项不能跳过离子确认、文件校验或数值检查。
+第 10 步完成后，先核验两支的构建记录、掩码和离子决定，再写第 11 步输入。两条命令均不启动 PMEMD。
 
 ```bash
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --check-inputs
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --prepare
+./run_fep.sh "$fw" 11 --comparison "$edge" --check-inputs
+./run_fep.sh "$fw" 11 --comparison "$edge" --prepare
 ```
 
-**下面两条命令会占用 GPU。** 先单独运行第一条并检查两支的报告，确认具备正式采样条件后再用第二条。脚本不会替用户执行前面的阶段。
+**以下两步分别占用 GPU，须分开执行。**
 
-```bash
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --validate --jobs 1
-./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --run
-```
+1. 验证用 `./run_fep.sh "$fw" 11 --comparison "$edge" --validate --jobs 1`。如第 10 步有 `MULTI_SITE`、`SOFTCORE_CONTACT` 等复核码，先查看原记录。接受后仅在验证命令中逐项加 `--accept-review CODE`。
+2. 查看两支的 `validation/attempts/*/report.json` 和 `validation/complete.json`。通过后用 `./run_fep.sh "$fw" 11 --comparison "$edge" --run` 启动平衡和生产。
 
-- 用 `--comparison ID` 选择一个或多个比较，也可用 `--all`。指定单个比较后可用 `--transformation ID` 选某一段。默认 `--system both`，可指定 `CD3-VHH` 或 `VHH`。
-- `--replica 1`、`--lambda 0.4667` 可重复。只缩小采样任务范围，生产仍覆盖全部评估状态。验证针对本支的哈密顿量，每支做一次。若只准备了部分窗口，验证和运行时沿用相同选择，或补齐准备。
-- `--jobs` 和 `--gpus 0,2` 只在验证和正式执行时使用。遵循 `server.env` 或 `server.local.env` 的 PMEMD 路径、可见卡和实时负载，复用本机 GPU 锁，一卡一次一个任务。验证时每个进程还需要多份含水拓扑，初次建议限制并发。
-- 只需现有两个框架的 `requirements.txt` 所列依赖，实际验证须有兼容这些参数和力输出的 Amber 26 PMEMD。换二进制、路径参数或脚本后用新 `--label` 独立保存，例如 `--label grid24`。同一批次的准备、验证、运行及查询要使用同一标签。标签也参与随机种子生成。
+## 2. 每个窗口采集什么
 
-## 2. 采样和能量估计的边界
+| 参数 | 当前默认值 |
+|---|---|
+| 任务 | 16 个 λ，含 0 和 1，每窗 1 个重复。22 条比较 × 2 支，共 704 个窗口 |
+| 条件 | 300 K、1 bar、1 fs 步长、10 Å 截断。每窗从无速度坐标独立初始化 |
+| 平衡 | 1 ns，`ifmbar=0`，不计入生产样本 |
+| 生产 | 5 × 2 ns，`ifmbar=1`，`mbar_lambda` 包含全网格。各段只接续本窗上段的坐标和速度 |
 
-这里使用固定 λ 的多窗口平衡态 **FEP**。[Amber 26 手册 §27.1.9](https://ambermd.org/doc12/Amber26.pdf#page=574) 说明了怎样在同一构象上收集其他 λ 状态的势能。
+`--system VHH`、`--replica 1`、`--lambda 0.4667` 可缩小任务范围，仍评估完整 λ 网格。变电荷网格由 `charged_lambdas` 指定，留空沿用 `lambdas`。改网格后旧日志缺少新列，需用新 `--label` 分批保存。
 
-- `icfe=1`、`ifsc=1`、`timask1/2`、`scmask1/2` 和 `clambda` 定义每个窗口的炼金体系。Amber 在日志中使用 “TI region” 命名。**本项目不对 DV/DL 积分**，只有导数的文件不能通过生产验收。
-- 平衡用 `ifmbar=0`。生产用 `ifmbar=1`、`mbar_states=K` 和完整 `mbar_lambda`。对每个被记录的抽样构象保存 K 个状态的势能。原始 `mdout` 是第 12 步 MBAR 的数据来源，还可做相邻状态双向 BAR 核对。当前脚本不实现第 12 步估计器。
-- 每个重复从本支第 10 步无速度混合坐标独立初始化。平衡后仅接续同一窗口前一段通过检查的速度和坐标。固定初始构象的多次速度重复不能代表独立初始构象。当前没有 HREX 或 REST 交换。
+## 3. 净电荷变化和单侧约束
 
-| 默认初值 | 数值 |
-| --- | --- |
-| λ 与重复 | 16 个状态，含 0 和 1，1 个重复 |
-| 采样 | 300 K、1 bar、Langevin γ = 2 ps⁻¹、MC 控压、10 Å 截断 |
-| 积分 | 1 fs，`ntc=2, ntf=1, tishake=1` |
-| 每窗 | 1 ns 平衡，10 ns 生产，分 5 段，每段 2 ns |
-| 输出 | 常规日志每 2 ps，轨迹每 50 ps，MBAR 以实际能量块间隔为准 |
-
-全量按当前 22 条转换、两支、16 窗、一次重复共 **704 个窗口**，平衡和生产合计 7.744 μs，不含验证。建议先检查代表性转换的重叠和重复性。加密变电荷路径时可单独设置 `[windows].charged_lambdas`，留空沿用 `lambdas`。两支共用同一网格，最多四位小数。提高 `replicas` 后只需补准备新重复。改网格要重新评估能量覆盖，旧日志没有新增 λ 列，不能直接拼接。
-
-## 3. 净电荷变化时
-
-由第 4 步实际模板及第 10 步验收决定路径。E105H 当前两支是 GLU(−1) → HIE(0)，从各支 A 浴去耦一个 Na⁺。负向变化去耦 Cl⁻，ΔQ = −2 时每支逐个检查两个 Cl⁻。使用 `hybrid_atom`，不能直接使用第 4 步原子号。核对掩码、成对原子顺序、离子种类和数量，不重选离子。
-
-| 路径 | 设置 |
-| --- | --- |
-| ΔQ = 0 | `gti_add_sc=1, gti_bat_sc=1`，无补偿离子约束 |
-| ΔQ ≠ 0 | `aces26=1`，SC/CC 缩放 `ele,vdw,ele14,vdw14`，SC/SC 缩放 `ele,vdw`，不混用旧版开关 |
-| 带约束的平衡和生产 | `nmropt=1, gti_nmropt=0`，每个窗口及每个分段使用相同的 `ions.RST` |
-
-新版设置会同时改变两端软核侧链内部的普通静电和范德华作用，保留软核内部 1–4 项。不能只选定 Na⁺–GLU 那一对。采用 `gti_lam_sch=0`，按两端实际有效电荷核对线性插值，不把包含两套残基的文件总电荷误认为物理端点电荷。
-
-**单侧下限是待验证的项目初值。** 每个离子与两端共同、完全位于变换区域外的蛋白 Cα 逐对施加下限。一般下限 10 Å，按 H 链序号距每个突变最近的未突变 Cα 为 16 Å，并列者均取，每对仅一次。复合物也覆盖 CD3，游离态只覆盖 VHH。低于下限时每对增加 `rk2 × (r − r2)²`，初值 `rk2 = 1 kcal/(mol·Å²)`，上侧 `rk3 = 0`。同一离子的多个接触项会相加。此距离与第 10 步选离子用的 12/20 Å 重原子距离口径不同。Cα 约束不能保证与每个侧链重原子始终相隔固定距离。
+- **Δq = 0** 使用 `gti_add_sc=1`、`gti_bat_sc=1`，无补偿离子。
+- **Δq ≠ 0** 使用 `aces26=1`。`gti_sc_cc_energy_terms` 缩放 `ele,vdw,ele14,vdw14`，`gti_sc_sc_energy_terms` 缩放 `ele,vdw`。这影响两端整个软核区的普通非键项，保留软核内部 1–4 项。
+- 按 `coions.json` 的 `hybrid_atom` 定位已选离子。平衡和生产使用相同 `ions.RST`，设置 `nmropt=1`、`gti_nmropt=0`。离子与未突变的共用蛋白 Cα 下限为 10 Å，与序列上距各突变最近的未突变 VHH Cα 下限为 16 Å。低于下限时每对增加 `rk2 × (r − r2)²`，`rk2 = 1 kcal/(mol·Å²)`，上侧无约束。
 
 ## 4. 端点与补偿离子验收
 
-[实际检查代码](validation.py) 从头生成自己的探针，不改动第 10 步及其旧探针。每个探针在固定盒、无热浴、无 SHAKE 条件下取一个极小时间步（10⁻⁶ ps），读取势能与 `ntwf=1` 的 NetCDF 力。探针不进入生产样本。
+[验证脚本](validation.py)在固定盒内用极小步长读取能量和力，不计入生产。以下默认值仍需在目标 Amber 26 环境实测。
 
-**先验证 FEP 能量输出。** 使用与生产相同的 λ 列表和约束，对同一个初始构象分别从 λ=0 和 λ=1 请求整组势能。每次要求一个完整能量块，统一减去该组第一列的能量后逐列比较，两组的最大偏差记录在 `matrix_max_error_kcal_mol`。缺列、全部列相同或超出能量容差都会停止。即使给出正常的导数，也不能替代这项验证。
+| 检查 | 通过条件 |
+|---|---|
+| 全 λ 能量 | 同一构象从 λ=0 和 1 分别输出全列，减去各自首列后逐列一致。拒绝缺列、全列相同和超差 |
+| 物理端点 | 核对投影与物理参考的势能和力，检查 λ=0、0.5、1 的数值及端点对同一水分子平移的响应 |
+| 离子去耦 | λ=1 关闭约束，每次只移动一颗补偿离子，分别测试 2、5、9 Å。能量变化和离子残余力须在容差内 |
+| 单侧约束 | 核对下限外和下限内的能量、力及其 λ 一致性。λ=1 另做跨周期像测试 |
 
-1. **物理参考。** 在相同坐标、周期盒、截断下比较活动原子投影与独立参考的势能和逐原子受力。λ=0 参考是 A。λ=1 参考是 B 的蛋白参数和投影坐标，加上 A 浴扣除补偿离子后的溶剂。
-2. **实际炼金体系。** 在 λ=0、0.5、1 检查能量与力有限。端点比较活动软核及溶剂原子受力，另对同一颗邻近水做相同刚体平移，比较势能变化。这样避免将 Dummy 保留的成键内能直接计入物理端点差。公共骨架与 Dummy 连接处的受力未据此证明完全等价。
-3. **残余作用。** 在 λ=1 关闭距离约束，固定其他所有原子，每次只移动一颗补偿离子，相对原点分别移动 2、5、9 Å，并排除与其他原子重叠的点。记录各区势能改变与离子力范数。缺少力输出、候选点不足或超限均停止。
-4. **约束正对照。** 比较同一构象开关约束的差值，原位应为零，进入下限内后应符合所有相关原子对的解析能量和力。在 0、0.5、1 验证，并在 λ=1 再平移一个晶胞向量检查最近周期像。若本机 PMEMD 忽略周期像、约束取错原子、约束随 λ 消失或不支持力输出，就不能放行。不要直接关闭约束或调大容差。
-5. 试验容差为能量 0.05 kcal/mol、力 0.05 kcal/(mol·Å)、已去耦离子力 0.01 kcal/(mol·Å)。在真实服务器上校准前，这些数值和 Amber 26 组合均待验证。
+默认容差为能量 0.05 kcal/mol、力 0.05 kcal/(mol·Å)、去耦离子残余力 0.01 kcal/(mol·Å)。缺力输出或超差时停止，先查输入和 PMEMD 支持情况。
 
-## 5. 复核与续算
+## 5. 结果、复查与续算
 
-输出目录为 `<Framework>/11_window_eq_prod/<relative_dir>/<system>/[transformation_id/]runs/<label>/`。默认标签为 `default`。生成目录已从 Git 跟踪中排除，请在服务器另行备份。
+结果在 `11_window_eq_prod/<relative_dir>/<system>/[transformation_id/]runs/<label>/`，默认标签 `default`。这些文件保存在运行机器上，需另行备份。
 
-| 路径 | 用途 |
-| --- | --- |
-| `run_manifest.json`、`ions.RST` | 当前输入来源和参数，变电荷路径才有离子约束 |
-| `validation/templates/` | 复核探针参数。实际执行时自动把约束放到各工作目录 |
-| `validation/attempts/*/report.json`、`validation/complete.json` | 端点响应、移动位置、残余力、约束误差、完成记录和引擎摘要 |
-| `rep_01/lambda_0.0000/` | 平衡及各生产段的输入、验收记录和 `attempts/` 原始文件 |
-| `production_segments.json` | 每个完成窗口的生产段顺序、时段、原始日志和轨迹相对路径、采样温度、λ 列表、AmberTools 两支和重复标识。排除平衡 |
-| `window_status*.csv` | 本支正式运行的进度、能量块计数、相邻状态 ΔU、补偿离子最短距离和接触统计。部分选择有独立后缀 |
+- `run_manifest.json` 记录输入。每段启动和发布完成记录前复查上游及人工决定。撤回 HIS 确认或第 6 步异常批准会阻止相关端点继续通过验收。
+- `window_status*.csv` 列出进度和能量块数。[日志检查](logs.py)按每个 `NSTEP` 核对累计块数，忽略重复区域和平均值。整段每帧各 λ 势能都相同时拒收。相邻状态的 ΔU 仅用于诊断。
+- 轨迹每 50 ps 保存一帧。补偿离子距溶质重原子小于 5 Å 标记 `ION_CONTACT`。保存帧可能漏掉短时接触，后续还需评估约束自由能和有限尺寸效应。
+- 中断后用相同命令和标签补算缺段。换机可加 `--verify-all` 深检。更换 PMEMD 或修改协议时使用新标签重新准备和验证。
 
-每个生产能量块逐列检查顺序、完整性、有限值与计数。若日志未给出可识别的有效能量间隔，用 `ntpr` 核对并标注来源。报告的 `lower/upper_dU_mean` 和 `_sd` 是从当前状态到邻近 λ 的势能差均值与总体标准差，单位 kcal/mol。它们供定位异常窗口使用，不代表自由能或估计误差。
-
-轨迹按保存帧的实际晶胞监测离子到两套溶质重原子并集的最近距离，含未完全耦合的侧链。距离低于 5 Å 标 `ION_CONTACT`，保留记录并返回复核状态。每 50 ps 的抽样会遗漏短暂接触。两支的约束自由能、可用体积和剩余有限尺寸效应应单独评估，未自动扣除或假设相消。
-
-失败尝试留在单独目录。重新执行同一命令时仅从缺失分段的开头继续。输入、引擎、重启或已登记结果出现冲突时停止。常规续跑根据文件大小、修改与变更时间、设备和 inode 快检已验收轨迹，`--verify-all` 重算内容摘要。检查合格仅说明对应交接与数值测试通过，不能替代后续重叠、有效样本数、重复及收敛性分析。
-
-## 6. 留给第 12 步的 AmberTools 交接
-
-`production_segments.json` 的 `edgembar` 字段把 `CD3-VHH` 对应到 `target`，`VHH` 对应到 `reference`。两支的 λ 顺序都是 A → B，结果取 target 减 reference。分段路径按 `transformation_id` 区分 stage，直接转换使用 `direct`。同一重复的多个生产分段组成一条轨迹，一个 trial 包括该重复的全部 λ 窗口。
-
-按 [Amber 26 手册第 43 章](https://ambermd.org/doc12/Amber26.pdf#page=1007)，后续从 PMEMD 的 `mdout` 读取跨状态势能，用 `edgembar-amber2dats.py` 整理，核对 `efep` 文件后由 `edgembar --mode=MBAR` 估计。温度必须显式传实际的 `temp_K`，当前 300 K。可用同一工具的 `--mode=BAR` 做相邻窗口核对。导数文件不用于本项目的估计。这里仅定义交接，未运行或实现第 12 步。
+`production_segments.json` 按顺序索引生产段 `mdout`。第 12 步计划用 AmberTools 的 `edgembar-amber2dats.py` 和 `edgembar --mode=MBAR` 处理，按实际温度分别估计复合物（target）和游离态（reference），再检查相邻 BAR、重叠和收敛性。
