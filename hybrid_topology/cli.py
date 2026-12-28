@@ -22,6 +22,7 @@ from .records import (
     endpoint_paths,
     identity,
     publication,
+    verify_disulfides,
     verify_endpoint,
     verify_result,
 )
@@ -55,7 +56,7 @@ def result(plan):
     )
 
 
-def group(plans, cfg, mode, deep):
+def group(plans, cfg, mode, deep, disulfides=None):
     """单个工作进程只缓存一个 A 端。共享输入按文件摘要确认后复用。"""
     fep_common.STRICT_VERIFY = deep
     original = None
@@ -78,11 +79,11 @@ def group(plans, cfg, mode, deep):
                     continue
             files = endpoint_paths(plan.a)
             if seen is None:
-                verify_endpoint(plan.a)
+                verify_endpoint(plan.a, disulfides)
                 seen = [digest(path) for path in files]
             else:
                 require([digest(path) for path in files] == seen, "A 端输入变化，不能继续复用")
-            verify_endpoint(plan.b)
+            verify_endpoint(plan.b, disulfides)
             if mode == "check":
                 row.update(status="READY")
                 continue
@@ -103,6 +104,8 @@ def group(plans, cfg, mode, deep):
                     outcome.update(build(work, plan, original, mutant, cfg))
                 finally:
                     del mutant
+                if disulfides is not None:
+                    disulfides.check_unchanged()
             row.update(outcome, status="BUILT")
         except Exception as exc:
             # ParmEd 和可选数值引擎各有自己的异常类型。单个坏端点不能打断其他任务。
@@ -121,7 +124,16 @@ def run_groups(plans, args, cfg):
     grouped = defaultdict(list)
     for plan in plans:
         grouped[plan.a.name, plan.a.system].append(plan)
-    tasks = [(items, cfg, args.mode, args.verify_all) for items in grouped.values()]
+    fep_common.STRICT_VERIFY = args.verify_all
+    candidates = {
+        case.name: case
+        for p in plans
+        if (p.directory / MANIFEST_NAME).is_file()
+        or (args.mode != "status" and all(endpoint_paths(c)[-1].is_file() for c in (p.a, p.b)))
+        for case in (p.a, p.b)
+    }
+    disulfides = verify_disulfides(list(candidates.values()), args.verify_all) if candidates else None
+    tasks = [(items, cfg, args.mode, args.verify_all, disulfides) for items in grouped.values()]
     count = min(args.jobs, len(tasks))
     if count <= 1:
         return [row for task in tasks for row in group(*task)]
@@ -204,7 +216,10 @@ def main(description):
                     )
                 )
     if args.mode != "preview":
-        rows.extend(run_groups(plans, args, cfg))
+        try:
+            rows.extend(run_groups(plans, args, cfg))
+        except fep_common.ERRORS as exc:
+            parser.error(str(exc))
     if args.mode == "run":
         summary(rows, args)
     statuses = Counter(row["status"] for row in rows)

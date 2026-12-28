@@ -233,15 +233,23 @@ def risk_flags(changes, delta, cfg):
 
 
 def paired_plans(edge, lookup, cache, cfg):
-    """即使只构建一支，也先核对两支的位点、Amber 模板及净电荷变化。"""
+    """即使只构建一支，也核对四个端点的参数来源和两支的模板、净电荷变化。"""
     plans = []
+    sources = set()
     for system in SYSTEMS:
         a, b = [lookup[name, system] for name in (edge.a, edge.b)]
         for case in (a, b):
             key = (case.name, case.system)
             if key not in cache:
                 cache[key] = metadata(case)
+            source = cache[key][1]["amber_inputs_sha256"]
+            require(
+                isinstance(source, str) and re.fullmatch(r"[0-9a-f]{64}", source),
+                f"{key} 缺少有效的 Amber 参数摘要",
+            )
+            sources.add(source)
         plans.append(describe(edge, a, b, cache[a.name, system], cache[b.name, system], cfg))
+    require(len(sources) == 1, f"{edge.comparison} 复合物和游离态的 Amber 参数来源不一致")
 
     def signature(plan):
         return (plan.delta, [(c.mutation, c.template_a, c.template_b) for c in plan.changes])

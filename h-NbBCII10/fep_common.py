@@ -340,11 +340,16 @@ def main(
 
     failures, skipped, pending = 0, 0, []
     outcomes = {}
+    existing_segments = {}
     previews = set()
     for case in selected:
         path = case.local if stage == 0 else case.directory(stage)
         label = f"[{stage}] {case.name} {case.system} -> {path.relative_to(ROOT)}"
         if stage in LABELS and not args.dry_run:
+            if stage in (5, 7, 8) and args.run:
+                existing_segments[case.name, case.system] = tuple(
+                    name for name in LABELS[stage] if receipt(case, stage, name).is_file()
+                )
             try:
                 if already_done(case, stage):
                     quality = ""
@@ -378,7 +383,7 @@ def main(
                         require_ready(case)
             except ERRORS as error:
                 print(f"{label}  FAILED {error}", file=sys.stderr)
-                outcomes[case.name, case.system] = {"status": "FAIL", "error": str(error)}
+                outcomes[case.name, case.system] = {"status": "FAIL", "error": str(error), "blocked": True}
                 failures += 1
                 continue
         print(label, flush=True)
@@ -406,10 +411,12 @@ def main(
             print(f"FAILED {exc}", file=sys.stderr)
             if not report_batch or not args.run:
                 return 1
-            results = [{"status": "FAIL", "error": str(exc)} for _ in pending]
+            results = [{"status": "FAIL", "error": str(exc), "blocked": True} for _ in pending]
     if report_batch and args.run:
         # 一次汇总本次选择的完整批次，包含跳过和失败的端点。预览及只读检查不写表。
         outcomes.update(((c.name, c.system), r) for c, r in zip(pending, results, strict=True))
+        for key, labels in existing_segments.items():
+            outcomes[key] = dict(outcomes[key], existing_segments=labels)
         try:
             report_batch(selected, outcomes, args)
         except ERRORS as exc:

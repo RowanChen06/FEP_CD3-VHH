@@ -63,6 +63,8 @@ fw=ADI-98218_seed_10086
 
 第 9 步的 `--status` 只读复查 NPT 末态，`--run` 写出各端点 `endpoint_check.csv` 和全批 `endpoint_summary_both.csv`。查看 `status`、`notes`、`mutations_amber`、重原子键偏差和复合物界面。报告包含用于交接的 `npt3_receipt_sha256`。`PASS` 仅说明这些检查通过，尚不能证明采样充分或推断相对结合自由能。
 
+第 5、7、8 步按计算段记录汇总状态。`DONE` 表示本次完成，`SKIP` 表示复用已核验的段。`FAIL` 标识失败或完成记录失效的段，`BLOCKED` 表示启动前受阻，后续未执行段标为 `NOT_RUN`。中途失败仍保留前面有效段的指标。
+
 ## 避免重复计算
 
 - `--status --verify-all` 强制逐文件校验。平时大文件在大小、修改时间都匹配时可快检。换机器或移动数据后建议深检一次。

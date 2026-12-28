@@ -11,7 +11,7 @@ from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
-from fep_common import ROOT, digest, read_csv, require
+from fep_common import ROOT, digest, disulfide_review, read_csv, require
 
 from md_workflow import endpoints
 
@@ -55,7 +55,12 @@ def endpoint_paths(case):
     )
 
 
-def verify_endpoint(case):
+def verify_disulfides(cases, deep=False):
+    """整批只做一次第 2 步复核，复用前和发布前还需确认表格没有改变。"""
+    return disulfide_review().preflight(cases, SimpleNamespace(verify_all=deep), stage=10)
+
+
+def verify_endpoint(case, disulfides=None):
     """第 9 步表需与当前重启、参数及拓扑相符。只读复核不改写原表。"""
     report = endpoint_paths(case)[-1]
     require(report.is_file(), f"缺少第 9 步末态报告 {report.relative_to(ROOT)}")
@@ -63,6 +68,9 @@ def verify_endpoint(case):
     require(
         len(rows) == 1 and rows[0]["status"] == "PASS", f"第 9 步尚未通过 {report.relative_to(ROOT)}"
     )
+    if disulfides is None:
+        disulfides = verify_disulfides([case])
+    disulfides.check_unchanged()
     args = SimpleNamespace(status=True, dry_run=False)
     endpoints.prepare(args)
     current = endpoints.check(case, args)
@@ -101,6 +109,34 @@ def identity(plan, cfg):
     )
 
 
+def verify_quality(dest, expected, result):
+    """复核码必须与计划、几何明细和两份物理端点验收结果一致。"""
+    report = dest / "validation"
+    issues = {"0": set(), "1": set()}
+    for row in read_csv(report / "geometry_review.csv"):
+        require(
+            row["lambda"] in issues and row["issue"] in {"GRAFT_BOND", "SOFTCORE_CONTACT"},
+            "几何复核表含未知端点或异常类型",
+        )
+        issues[row["lambda"]].add(row["issue"])
+    checks = read_csv(report / "endpoint_validation.csv")
+    require(len(checks) == 2 and {r["lambda"] for r in checks} == issues.keys(), "端点验收记录不完整")
+    for row in checks:
+        status = "REVIEW" if issues[row["lambda"]] else "PASS"
+        require(
+            row["topology_status"] == "PASS"
+            and row["geometry_status"] == status
+            and row["numerical_status"] == result["numerical_status"],
+            f"λ={row['lambda']} 的端点验收与几何明细或数值状态不一致",
+        )
+    codes = set(expected["required_reviews"]).union(*issues.values())
+    require(
+        "|".join(sorted(codes)) == result["review_codes"]
+        and result["quality"] == ("REVIEW" if codes else "PASS"),
+        f"混合拓扑验收状态与复核项不一致 {dest}",
+    )
+
+
 def verify_result(dest, expected):
     require(not (dest / MANIFEST_NAME).is_symlink(), "混合拓扑完成记录不能是符号链接")
     manifest = json.loads((dest / MANIFEST_NAME).read_text(encoding="utf-8"))
@@ -120,12 +156,7 @@ def verify_result(dest, expected):
             f"混合拓扑产物发生变化 {path}",
         )
     result = manifest["result"]
-    codes = set(filter(None, result["review_codes"].split("|")))
-    require(
-        set(expected["required_reviews"]) <= codes
-        and result["quality"] == ("REVIEW" if codes else "PASS"),
-        f"混合拓扑验收状态与复核项不一致 {dest}",
-    )
+    verify_quality(dest, expected, result)
     require(result["coion_count"] == abs(expected["task"]["delta_charge_e"]), "电荷补偿离子数量不一致")
     require(
         result["numerical_status"]
@@ -152,6 +183,7 @@ def publication(plan, expected):
         try:
             yield work, result
             require(result.get("quality") in {"PASS", "REVIEW"}, "验收未完成")
+            verify_quality(work, expected, result)
             require(
                 load() == expected["settings"]
                 and plan.edge in edges(read_csv(MANIFEST), [plan.edge.comparison])

@@ -399,6 +399,13 @@ class Handoff(Temporary):
         with self.assertRaisesRegex(ValueError, "Amber"):
             self.segment(5)
         self.assertFalse(common.already_done(self.case, 5))
+        reports.simulation_summary(
+            5, [self.case], {("toy", "VHH"): dict(status="FAIL", error="min failed")}, self.args
+        )
+        rows = common.read_csv(self.root / common.STAGES[5] / "min_summary.csv")
+        self.assertEqual([r["status"] for r in rows], ["DONE", "FAIL"])
+        self.assertTrue(rows[0]["energy_final"])
+        self.assertEqual([r["error"] for r in rows], ["", "min failed"])
         first = common.receipt(self.case, 5, "min1")
         stamp = common.stamp(first)
         self.failing = ""
@@ -418,6 +425,32 @@ class Handoff(Temporary):
         self.change("salt_molarity = 0.154", "salt_molarity = 0.1")
         with self.assertRaisesRegex(ValueError, "第 4 步"):
             common.verify(self.case, 5, "min1")
+
+    def test_failed_middle_npt_reports_each_segment(self):
+        self.segment(5)
+        self.inspect()
+        self.segment(7)
+        self.failing = "npt2"
+        with self.assertRaisesRegex(ValueError, "Amber"):
+            self.segment(8)
+
+        def results(**outcome):
+            reports.simulation_summary(8, [self.case], {("toy", "VHH"): outcome}, self.args)
+            return common.read_csv(self.root / common.STAGES[8] / "npt_summary.csv")
+
+        rows = results(status="FAIL", error="npt2 failed")
+        self.assertEqual([r["status"] for r in rows], ["DONE", "FAIL", "NOT_RUN"])
+        self.assertEqual([r["error"] for r in rows], ["", "npt2 failed", ""])
+        self.assertEqual(int(rows[0]["frames"]), self.args.settings["npt1"]["frames"])
+        self.failing = ""
+        self.segment(8)
+        self.assertEqual(
+            [r["status"] for r in results(status="DONE", existing_segments=("npt1",))],
+            ["SKIP", "DONE", "DONE"],
+        )
+        (self.case.directory(8) / "npt1.nc").write_bytes(b"bad")
+        rows = results(status="FAIL", error="damaged")
+        self.assertEqual([r["status"] for r in rows], ["FAIL", "NOT_RUN", "NOT_RUN"])
 
     def test_review_and_heating_chain(self):
         self.high_gradient = True

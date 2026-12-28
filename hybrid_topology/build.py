@@ -131,7 +131,7 @@ def build(work, plan, a, b, cfg):
     checks, alerts = [], []
     flags = list(risk_flags(plan.changes, plan.delta, cfg))
     folder = work / "validation"
-    for k, side in enumerate(("a", "b")):
+    for k in (0, 1):
         label = masks[f"lambda{k}"]
         active = {
             r["hybrid_atom"] - 1: r[f"lambda{k}_atom"] - 1
@@ -140,7 +140,8 @@ def build(work, plan, a, b, cfg):
         }
         ref = a.parm if k == 0 else reference_b(a, b, placed, {x["atom"] - 1 for x in coions})
         q, omitted = compare_topologies(loaded, ref, active, cfg["charge_tolerance_e"])
-        contacts = check_contacts(loaded, rows, active, a.box, side, cfg)
+        softcore = masks["atom_indices_1_based"][f"scmask{k + 1}"]
+        contacts = check_contacts(loaded, softcore, active, a.box, cfg)
         flags.extend(row["issue"] for row in contacts)
         alerts.extend({"lambda": k, **item} for item in contacts)
         report = {

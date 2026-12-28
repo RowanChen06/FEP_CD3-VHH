@@ -2,7 +2,7 @@
 
 import json
 
-from fep_common import LABELS, ROOT, STAGES
+from fep_common import ERRORS, LABELS, ROOT, STAGES, receipt, verify
 
 from leap_build.report import _write_reports, report_suffix
 
@@ -16,6 +16,28 @@ def identity(case):
         parent_id=case.row["parent_id"],
         mutations=case.row["mutations"],
     )
+
+
+def segment_results(case, stage, result):
+    """以逐段完成记录为准。保留失败前已发布的段，后续未执行段不继承报错。"""
+    stopped = False
+    for label in LABELS[stage]:
+        if stopped:
+            yield label, "NOT_RUN", ""
+            continue
+        if receipt(case, stage, label).is_file():
+            try:
+                verify(case, stage, label)
+            except ERRORS as exc:
+                stopped = True
+                yield label, "FAIL", str(exc)
+            else:
+                reused = result["status"] == "SKIP" or label in result.get("existing_segments", ())
+                yield label, "SKIP" if reused else "DONE", ""
+            continue
+        stopped = True
+        status = "BLOCKED" if result.get("blocked") else "FAIL"
+        yield label, status, result.get("error") or f"缺少 {label} 的完成记录"
 
 
 def simulation_summary(stage, selected, outcomes, args):
@@ -40,17 +62,17 @@ def simulation_summary(stage, selected, outcomes, args):
     rows = []
     for case in selected:
         result = outcomes[case.name, case.system]
-        for label in LABELS[stage]:
+        for label, status, error in segment_results(case, stage, result):
             params = args.settings[label]
             folder = case.directory(stage)
             row = dict(
                 identity(case),
                 segment=params.get("round", label),
-                status=result["status"],
+                status=status,
                 endpoint=folder.relative_to(directory).as_posix(),
-                error=result.get("error", ""),
+                error=error,
             )
-            if result["status"] != "FAIL":
+            if status in {"DONE", "SKIP"}:
                 if stage == 5:
                     data = json.loads((folder / f"{label}_metrics.json").read_text())
                     first, final = data["first"], data["final"]

@@ -200,17 +200,18 @@ def compare_topologies(hybrid, reference, active, tolerance):
     return charge, omitted
 
 
-def check_contacts(parm, rows, active, box, side, cfg):
+def check_contacts(parm, softcore, active, box, cfg):
     """仅测量物理端点中实际存在的软核重原子，忽略 1–2、1–3、1–4 以及其他排除对。"""
-    role = side + "_softcore"
-    targets = {i for i in active if rows[i]["role"] == role and parm.atoms[i].atomic_number > 1}
+    # 直接使用已展开核验的 scmask，避免漏掉与蛋白同时去耦的离子。
+    soft = {index - 1 for index in softcore}
+    require(soft.issubset(active), "软核掩码包含不属于当前物理端点的原子")
+    targets = {i for i in soft if parm.atoms[i].atomic_number > 1}
     excluded = {i: set() for i in targets}
     for i, j in excluded_pairs(parm, {idx: idx for idx in active}):
         if i in targets:
             excluded[i].add(j)
         if j in targets:
             excluded[j].add(i)
-    soft = {i for i in active if rows[i]["role"] == role}
     xyz = parm.coordinates
     flags = []
     for bond in parm.bonds:

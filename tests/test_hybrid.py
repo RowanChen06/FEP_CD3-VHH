@@ -121,6 +121,13 @@ class Planning(unittest.TestCase):
         self.assertEqual(plans[0].mutations, "S27D S56D")
         with self.assertRaisesRegex(ValueError, "净电荷变化"):
             plan.paired_plans(edges[0], lookup, cache, dict(cfg, mode="reject"))
+        free = [cache[n, "VHH"][1] for n in (edges[0].a, edges[0].b)]
+        with (
+            patch.dict(free[0], amber_inputs_sha256="a" * 64),
+            patch.dict(free[1], amber_inputs_sha256="a" * 64),
+            self.assertRaisesRegex(ValueError, "复合物和游离态的 Amber 参数来源"),
+        ):
+            plan.paired_plans(edges[0], lookup, cache, cfg)
         metrics = cache[edges[0].b, "VHH"][1]
         metrics["solute_charge_e"] += 1
         with self.assertRaisesRegex(ValueError, "两支"):
@@ -162,6 +169,7 @@ class Planning(unittest.TestCase):
             patch.object(records, "ROOT", Path(tmp)),
             patch.object(records.endpoints, "prepare"),
             patch.object(records.endpoints, "check") as check,
+            patch.object(records, "disulfide_review") as ss,
         ):
             case = SimpleNamespace(name="example", system="VHH", directory=lambda step: Path(tmp))
             report = Path(tmp) / "endpoint_check.csv"
@@ -169,6 +177,12 @@ class Planning(unittest.TestCase):
             check.return_value = source
             common.write_csv(report, [source], records.endpoints.FIELDS)
             records.verify_endpoint(case)
+            ss.return_value.preflight.assert_called_once()
+            self.assertEqual(ss.return_value.preflight.call_args.kwargs["stage"], 10)
+            ss.return_value.preflight.side_effect = ValueError("二硫键 HOLD")
+            with self.assertRaisesRegex(ValueError, "HOLD"):
+                records.verify_endpoint(case)
+            ss.return_value.preflight.side_effect = None
             check.return_value = dict(source, restart_natom=124)
             with self.assertRaisesRegex(ValueError, "restart_natom"):
                 records.verify_endpoint(case)
@@ -208,6 +222,19 @@ class Planning(unittest.TestCase):
                     path = work / filename
                     path.parent.mkdir(exist_ok=True)
                     path.write_text("fake")
+                common.write_csv(work / "validation/geometry_review.csv", [], ["lambda", "issue"])
+                common.write_csv(
+                    work / "validation/endpoint_validation.csv",
+                    [
+                        {
+                            "lambda": k,
+                            "topology_status": "PASS",
+                            "geometry_status": "PASS",
+                            "numerical_status": "NOT_RUN",
+                        }
+                        for k in range(2)
+                    ],
+                )
                 out.update(quality="PASS", review_codes="", coion_count=0, numerical_status="NOT_RUN")
             with records.publication(task, expected) as (work, out):
                 self.assertIsNone(work)
@@ -217,6 +244,40 @@ class Planning(unittest.TestCase):
             (task.directory / "hybrid.rst7").write_text("truncated")
             with self.assertRaises(ValueError):
                 records.verify_result(task.directory, expected)
+
+    def test_geometry_alerts_cannot_be_erased_on_resume(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            (path / "validation").mkdir()
+            geometry = path / "validation/geometry_review.csv"
+            endpoints = path / "validation/endpoint_validation.csv"
+            common.write_csv(
+                geometry,
+                [{"lambda": 1, "issue": "SOFTCORE_CONTACT"}, {"lambda": 0, "issue": "GRAFT_BOND"}],
+            )
+            common.write_csv(
+                endpoints,
+                [
+                    {
+                        "lambda": i,
+                        "topology_status": "PASS",
+                        "geometry_status": "REVIEW",
+                        "numerical_status": "NOT_RUN",
+                    }
+                    for i in range(2)
+                ],
+            )
+            expected = dict(required_reviews=[])
+            valid = dict(
+                numerical_status="NOT_RUN", review_codes="GRAFT_BOND|SOFTCORE_CONTACT", quality="REVIEW"
+            )
+            records.verify_quality(path, expected, valid)
+            for change in (dict(quality="PASS", review_codes=""), dict(review_codes="GRAFT_BOND")):
+                with self.assertRaisesRegex(ValueError, "复核项"):
+                    records.verify_quality(path, expected, valid | change)
+            common.write_csv(geometry, [{"lambda": 1, "issue": "SOFTCORE_CONTACT"}])
+            with self.assertRaisesRegex(ValueError, "几何明细"):
+                records.verify_quality(path, expected, valid)
 
 
 @unittest.skipUnless(HAVE_PARMED, "安装兼容的 NumPy 与 ParmEd 后进行小型图构建测试")
@@ -382,6 +443,30 @@ class HybridTopology(unittest.TestCase):
         bad.type.k = 1.0
         with self.assertRaisesRegex(ValueError, "力常数"):
             validation.clean_cross_endpoint_terms(parm, mask)
+
+    def test_coion_contact_with_water_is_reviewed(self):
+        task, a, b = fixture(["ALA", "SER", "ALA"], ["ALA", "ASP", "ALA"])
+        cfg = config.load()
+        placement = geometry.graft(a, b, task.changes, cfg)
+        ions = geometry.choose_coions(a, b, placement, task.delta, cfg)
+        parm, rows = assembly.assemble(a, b, placement, ions)
+        mask = assembly.make_masks(parm, rows, task)["atom_indices_1_based"]
+        ion = next(i for i, r in enumerate(rows) if r["role"] == "a_coion")
+        oxygen = next(
+            i for i, atom in enumerate(parm.atoms) if atom.residue.name == "WAT" and atom.name == "O"
+        )
+        xyz = parm.coordinates
+        xyz[oxygen] = xyz[ion] + [1.3, 0, 0]
+        parm.coordinates = xyz
+        active = {i for i, row in enumerate(rows) if row["lambda0_atom"] is not None}
+        issues = validation.check_contacts(parm, mask["scmask1"], active, a.box, cfg)
+        self.assertTrue(
+            any(
+                row["issue"] == "SOFTCORE_CONTACT"
+                and {row["atom1"], row["atom2"]} == {ion + 1, oxygen + 1}
+                for row in issues
+            )
+        )
 
     def test_projection_detects_parameter_corruption(self):
         task, a, b = fixture(["ALA", "SER", "ALA"], ["ALA", "THR", "ALA"])
