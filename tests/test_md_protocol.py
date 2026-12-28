@@ -137,29 +137,44 @@ class Settings(Temporary):
                 self.assertIsNone(compat.legacy_inputs(saved, current, ADI))
 
     def test_previous_three_round_version_only_accepts_the_same_first_two_inputs(self):
-        """用已归档的三轮版脚本摘要覆盖在该版本下首次完成前两轮的情况。"""
+        """用 e34c277 的脚本和模板摘要模拟旧版收据，不依赖某次试算的输出。"""
         case = common.cases(SimpleNamespace(design=["p246"], system="VHH"), 5)[0]
-        prior = json.loads(common.receipt(case, 5, "min3").read_text())
+        prior_code = {
+            "md_workflow/__init__.py": "7d466b0754dfe239bfb3baa9f1539b975c638a0e1fb5ce5fb447f6d02e5ba1e1",
+            "md_workflow/config.py": "201919af52fe154feebca5798d6de2aadfac95cdd29fb070f2d4dc4547c118bb",
+            "md_workflow/engine.py": "a8c202c8c85e7e89f6322bffdd3cdac353a8a6fc9defd995f9eb17d4edf60706",
+            "md_workflow/logs.py": "41e093c7919184c1caa4437d650c3cd5653ecc5179e46db9c06397ea410fbcce",
+        }
+        prior_inputs = {
+            f"{common.STAGES[5]}/min.in": "e480f36fcdf70bedf1b4235a6edc0f6ffa2dbf7f3cf06f3e7bac330d3cc01177",
+            f"{common.STAGES[5]}/minimize.py": "a9bc44483a2135545946d53744d33c72d3022a7b4e7320ccee7900ef9884fd4d",
+        }
         for label in ("min1", "min"):
             current = common.protocol_inputs(5, label)
             saved = json.loads(common.receipt(case, 5, label).read_text())
-            saved["project_inputs"]["code"] = prior["project_inputs"]["code"]
-            for name in ("min.in", "minimize.py"):
-                path = f"{common.STAGES[5]}/{name}"
-                saved["inputs"][path] = prior["inputs"][path]
+            saved["project_inputs"]["code"] = prior_code
+            saved["inputs"].update(prior_inputs)
             self.assertIsNotNone(compat.legacy_inputs(saved, current, ADI))
             current["code"]["md_workflow/engine.py"] = "0" * 64
             self.assertIsNone(compat.legacy_inputs(saved, current, ADI))
 
     def test_archived_min3_logs_keep_their_original_step_limit(self):
-        for case in common.cases(SimpleNamespace(design=["p246"], system="both"), 5):
-            log = case.directory(5) / "min3.out"
-            _, final = logs.minimum_records(log)
-            archived = logs.read_metrics(case, "min3")["final"]
-            self.assertEqual(int(final[0]), archived["step"])
-            self.assertGreater(int(final[0]), 5000)
-            self.assertEqual(float(final[2]), archived["rms_gradient"])
-            self.assertEqual(float(final[3]), archived["gmax"])
+        log = self.tmp / "min3.out"
+        log.write_text(min_log(7500, "0.025"))
+        record = {
+            "stage": 5,
+            "label": "min3",
+            "outputs": {log.name: common.digest(log)},
+            "project_inputs": {"parameters": {"maxcyc": 10000, "drms": 0.001}},
+        }
+        log.with_suffix(".complete.json").write_text(json.dumps(record))
+        _, final = logs.minimum_records(log)
+        self.assertEqual((int(final[0]), float(final[2]), float(final[3])), (7500, 0.025, 0.3))
+        with self.assertRaisesRegex(ValueError, "无效的最小化步数"):
+            logs.minimum_records(log, maxcyc=5000)
+        log.write_text(min_log(7501, "0.025"))
+        with self.assertRaisesRegex(ValueError, "历史最小化日志与完成记录不一致"):
+            logs.minimum_records(log)
 
     def test_reject_bad_controls(self):
         for loader, src, dst in (
