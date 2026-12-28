@@ -33,7 +33,7 @@
 
 48 对拓扑和坐标均通过完整校验及 ParmEd 独立读回。`REVIEW` 表示有需要查看的警告，包括 PDB 末端改名、短接触和部分偏短的二硫键。两个框架的结果页分别列出了编号和距离。各子代在复合物与游离态中相对父本的电荷变化量一致。这里的 `4_build/ion_review.csv` 仅报告初始建模时的离子距离。第 10 步的补偿离子将另行筛选和确认。
 
-## 第 0–10 步脚本
+## 第 0–11 步脚本
 
 [ADI-98218_seed_10086 操作说明](ADI-98218_seed_10086/SCRIPTS.md) · [h-NbBCII10 操作说明](h-NbBCII10/SCRIPTS.md)
 
@@ -64,6 +64,14 @@
 
 **净电荷变化时先确认离子。** 在各自框架第 10 步用 `--suggest` 读取本支 A 端第 8 步末段轨迹，排除形成稳定 Na⁺–Cl⁻ 配对的离子。按[离子确认说明](hybrid_topology/README.md#先确认体相离子)编辑 `10_hybrid_topology/ion_review.csv` 的 K–M 列，用 `--check-review` 只读核对。两支各自确认，缺少有效 `YES` 时不会开始构建。按当前清单预计 ADI 需 20 行，h-NbBCII10 需 4 行。
 
+## 第 11 步 FEP 窗口
+
+[统一参数](window_config.toml) · [采样和验收方法](window_sampling/README.md) · [ADI 示例](ADI-98218_seed_10086/11_window_eq_prod/README.md) · [h-NbBCII10 的 E105H](h-NbBCII10/11_window_eq_prod/README.md) · [文献与开源代码](window_sampling/REFERENCES.md)
+
+本项目采用 **Amber 26 和配套 AmberTools**。在复合物和游离 VHH 中分别沿 A → B 做多窗口 FEP。PMEMD 直接读取本支的 Amber 拓扑和坐标。生产段保存全部 λ 状态的势能，后续第 12 步计划用 AmberTools 的 `edgembar` 做 MBAR 和相邻 BAR 交叉检查。目标量为 **ΔΔG_bind(B−A) = ΔG_CD3-VHH − ΔG_VHH**。不使用导数积分。两个框架采用相同的 [window_sampling](window_sampling/) 程序，变电荷路径使用 Amber 26 的软核控制和单侧平底约束。
+
+第 11 步只读第 10 步交接结果。`--prepare` 只写第 11 步输入。`--validate` 调用 PMEMD 验证端点、离子移动和约束，通过后才可单独执行 `--run`。仓库目前只提供脚本，尚无实际端点验收或 FEP 结果。
+
 ## 在服务器上逐步检查
 
 仓库根目录的 [server.env](server.env) 统一管理主机信息、Amber、Python、程序路径、显卡和 CPU 并发。[run_fep.sh](run_fep.sh) 每次只调用一个 Framework 的一个阶段，直接在本机运行。以下例子均不启动模拟。
@@ -76,12 +84,14 @@
 ./run_fep.sh h-NbBCII10 5 --all --gpus 0,2,4,6 --jobs 4 --dry-run
 ./run_fep.sh ADI-98218_seed_10086 10 --comparison p246__to__p246_f025_rep11 --dry-run
 ./run_fep.sh h-NbBCII10 10 --all --dry-run
+./run_fep.sh ADI-98218_seed_10086 11 --comparison p246__to__p246_f015_rep11 --dry-run
+./run_fep.sh h-NbBCII10 11 --comparison p602__to__p602_f035_rep11 --dry-run
 ```
 
 - 在新机器上复制 `server.env` 为 `server.local.env`，只修改本地副本。也可用 `FEP_CONFIG=/path/to/custom.env` 指定整份配置。三者优先级为显式路径、本地副本、仓库默认值。环境变量可覆盖默认值。
 - 当前配置为用户提供的 8 张 RTX PRO 6000、Amber 26 和 Python 3.12 环境。首次使用先运行 `doctor` 检查路径、Gemmi、NumPy、ParmEd 和显卡信息。该命令不执行 PMEMD，不验证二进制的实际计算性能。核验轨迹需要 netCDF4 或支持经典 NetCDF 的 SciPy。若环境缺少依赖，依照各项目的 `requirements.txt` 安装。
-- 第 5、7、8 步使用 CUDA。默认按可见 GPU 自动识别卡数，可以用 `FEP_GPU_IDS` 限定卡号。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个独立端点，已有完成记录的任务先核对再跳过。
-- 第 3 步的 `--suggest` 以及第 4、6、9 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。第 10 步按 A 端和支路分组，`FEP_HYBRID_JOBS` 默认为 1。其他 CPU 阶段默认顺序处理。第 1–10 步均支持 `--status`。改为 `--run` 后，脚本才会实际处理对应阶段。
+- 第 5、7、8、11 步使用 CUDA。默认按可见 GPU 自动识别卡数，可以用 `FEP_GPU_IDS` 限定卡号。`--gpus` 只能缩小允许范围。启动前跳过显存或利用率超过配置阈值的卡。每卡一次运行一个端点、验证任务或窗口，已有完成记录的任务先核对再跳过。
+- 第 3 步的 `--suggest` 以及第 4、6、9 步的 CPU 并发由服务器配置中的 `FEP_CPU_JOBS` 指定，可通过 `--jobs` 调整。第 10 步按 A 端和支路分组，`FEP_HYBRID_JOBS` 默认为 1。其他 CPU 阶段默认顺序处理。第 1–11 步均支持只读 `--status`。第 11 步把验证和正式采样分开调用。
 
 ## 检查一个设计
 

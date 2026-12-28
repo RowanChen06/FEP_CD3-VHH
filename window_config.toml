@@ -1,0 +1,53 @@
+# 两个 Framework 共用的第 11 步。独立 λ 窗口做平衡态相对结合自由能 FEP。
+# 只用 Amber 26 的 PMEMD 做动力学。第 12 步计划用 AmberTools 的 edgembar 处理 mdout 中的跨状态能量。
+# 这里不读取 dV/dλ 做积分。修改本文件不改变第 10 步及之前的完成记录。
+[windows]
+lambdas = [
+  0.0000, 0.0667, 0.1333, 0.2000, 0.2667, 0.3333, 0.4000, 0.4667,
+  0.5333, 0.6000, 0.6667, 0.7333, 0.8000, 0.8667, 0.9333, 1.0000,
+]
+charged_lambdas = []              # 空表沿用上面的 λ。也可单独填写含 0 和 1 的加密网格
+replicas = 1                       # 首轮每窗一条链。增加重复时给每条链独立种子
+seed = 10086
+estimator = "MBAR"                 # 对应 edgembar --mode=MBAR，必须采集全状态能量矩阵
+
+[dynamics]
+temperature_K = 300.0
+pressure_bar = 1.0
+cutoff_angstrom = 10.0
+gamma_ln = 2.0
+dt_ps = 0.001                     # tishake=1，最多 1 fs
+eq_steps = 1000000                # 各窗独立平衡 1 ns
+production_steps = 10000000       # 平衡不计入生产 10 ns
+segment_steps = 2000000           # 每 2 ns 一个可续算段
+ntpr = 2000
+ntwx = 50000                      # 每 50 ps 一帧，监测离子接触，不能证明帧间无接触
+ntwr = 100000
+
+# 不改变净电荷时维持常规处理。变电荷路径使用下面独立的一组参数。
+[neutral]
+gti_add_sc = 1
+gti_bat_sc = 1
+
+[charged]
+aces26 = 1
+gti_sc_cc_energy_terms = "ele,vdw,ele14,vdw14"
+gti_sc_sc_energy_terms = "ele,vdw"  # 对两端软核区内所有普通非键项生效
+gti_nmropt = 0                      # 距离约束保持到 dummy 端点
+
+# 初始试验值。每个已批准离子对未突变的蛋白 Cα 施加单侧下限。
+# 离突变最近的未突变 VHH Cα 使用较大下限，同一对只写一次。
+[restraint]
+protein_min_A = 10.0
+site_min_A = 16.0
+rk2 = 1.0                          # kcal/(mol·Å²)，Amber 势为 rk2 × (r-r2)²
+contact_review_A = 5.0             # 保存帧中离子到溶质重原子小于此值标为复核
+
+# 验证参数和容差均是待本机 Amber 26 校准的起点，超限停止，不自动放宽。
+[validation]
+energy_tolerance_kcal_mol = 0.05
+force_tolerance_kcal_mol_A = 0.05
+ion_force_tolerance_kcal_mol_A = 0.01
+move_distances_A = [2.0, 5.0, 9.0] # 对每一个离子独立测试，以原坐标为起点
+probe_clearance_A = 1.4            # 移动点与其余原子的最小间隔
+wall_penetration_A = 1.0           # 进入下限内，核对势能与力、周期像和 λ 不变性

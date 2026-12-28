@@ -4,3 +4,5 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+# 第 11 步新生成的输入、探针和采样数据只保存在运行机器
+/*/11_window_eq_prod/**/runs/

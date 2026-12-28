@@ -1,0 +1,587 @@
+"""第 11 步离线回归。临时目录、合成坐标和模拟输出，不调用任何 Amber 程序或 GPU。"""
+
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(REPO / "ADI-98218_seed_10086"), str(REPO), str(REPO / "tests")]
+
+from fep_common import digest, write_csv
+
+from window_sampling import (
+    cli,
+    config,
+    handoff,
+    inputs,
+    logs,
+    restraints,
+    runner,
+    storage,
+)
+
+try:
+    import numpy as np
+    from hybrid_toy import fixture
+    from netCDF4 import Dataset
+    from synthetic_nc import make_trajectory
+
+    from hybrid_topology import assembly, geometry
+    from hybrid_topology import config as hconfig
+    from hybrid_topology.validation import clean_cross_endpoint_terms
+    from window_sampling import validation
+except ImportError:
+    HAVE_NUMERIC = False
+else:
+    HAVE_NUMERIC = True
+
+
+def example(root, delta=1):
+    cfg = config.load()
+    cfg["windows"]["lambdas"] = [0, 0.5, 1]
+    cfg["dynamics"].update(
+        eq_steps=100, production_steps=200, segment_steps=100, ntwr=100, ntwx=50, ntpr=50
+    )
+    ions = [
+        {
+            "hybrid_atom": 8 + i,
+            "atom": 4 + i,
+            "species": "Na+" if delta > 0 else "Cl-",
+            "charge_e": 1 if delta > 0 else -1,
+        }
+        for i in range(abs(delta))
+    ]
+    extra = [r["hybrid_atom"] for r in ions]
+    group = {"timask1": [3, 4] + extra, "timask2": [5, 6], "scmask1": [4] + extra, "scmask2": [6]}
+    masks = {key: "@" + ",".join(map(str, vals)) for key, vals in group.items()}
+    masks["timask1"] = masks["timask1"].replace("@3,4", "@3-4")
+    masks.update(lambda0="a", lambda1="b", matched_pairs_1_based=[[3, 5]], atom_indices_1_based=group)
+    plan = SimpleNamespace(delta=delta, identity={"system": "VHH"}, edge=SimpleNamespace(a="a", b="b"))
+    start = root / "upstream.rst7"
+    start.write_text("immutable")
+    return SimpleNamespace(
+        plan=plan,
+        ions=ions,
+        anchors=[(1, 10.0), (2, 16.0)] if ions else [],
+        heavy=[1, 2],
+        key="toy/VHH",
+        dest=root / "stage11",
+        source={"test": True},
+        natom=9,
+        initial=start,
+        topology=root / "unset",
+        cfg=cfg,
+        grid=config.labels(cfg, delta),
+        unchanged=lambda: None,
+        masks=masks,
+        reviews=[],
+    )
+
+
+def sample_log(grid, bad="", probe=False):
+    lines = [f"bar_intervall = {1 if probe else 50}"]
+    for i in (1,) if probe else (50, 100):
+        if i == 100:
+            lines.extend(
+                [
+                    " A V E R A G E S   O V E R   50 S T E P S",
+                    " NSTEP = 50",
+                    " EPtot = 999",
+                    " -----------",
+                ]
+            )
+        if grid:
+            lines.extend(
+                [
+                    "MBAR Energy analysis:",
+                    *(f"Energy at {s} = {-25.0 + float(s)}" for s in grid),
+                    " ------",
+                ]
+            )
+        lines.extend([f" NSTEP = {i}  TIME(PS) = 0.000", " EPtot = -25.0"])
+    lines += [bad, "  5. TIMINGS"]
+    return "\n".join(lines)
+
+
+def probe_records(job):
+    probes = {name: {} for name in inputs.required_probes(job)}
+    for label in (job.grid[0], job.grid[-1]):
+        probes[f"matrix_{label}"] = {
+            "lambda": label,
+            "wall": bool(job.ions),
+            "physical": False,
+            "mbar_kcal_mol": [float(x) - float(label) for x in job.grid],
+        }
+    return probes
+
+
+class Example(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.job = example(self.root)
+
+    def test_shared_config_and_both_launchers(self):
+        files = sorted(REPO.glob("*/11_window_eq_prod/prepare_windows.py"))
+        self.assertEqual(len(files), 2)
+        self.assertEqual(files[0].read_bytes(), files[1].read_bytes())
+        cfg = config.load()
+        self.assertEqual(len(config.labels(cfg)), 16)
+        self.assertEqual([s.end_ps for s in inputs.phases(cfg)], [1000, 3000, 5000, 7000, 9000, 11000])
+        args = cli.parse("test", ["--all", "--prepare", "--lambda", "0.5000"])
+        cfg["windows"]["charged_lambdas"] = [0, 0.5, 1]
+        self.assertEqual(cli.choose(cfg, -2, args), [(1, "0.5000")])
+        with self.assertRaises(ValueError):
+            cli.choose(cfg, 0, args)
+
+    def test_bad_config_stops(self):
+        for orig, edit in (
+            ("0.0667", "0.0000"),
+            ("dt_ps = 0.001", "dt_ps = 0.002"),
+            ("gti_nmropt = 0", "gti_nmropt = 1"),
+            ('"ele,vdw"', '"ele"'),
+            ("MBAR", "TI"),
+            ("ntpr = 2000", "ntpr = 2222"),
+            ("rk2 = 1.0", "rk2 = nan"),
+        ):
+            bad = self.root / "bad.toml"
+            bad.write_text(config.CONFIG.read_text().replace(orig, edit))
+            with self.subTest(change=edit), self.assertRaises(ValueError):
+                config.load(bad)
+
+    def test_charged_and_neutral_fep(self):
+        for delta in (0, 1, -1, -2):
+            job = example(self.root, delta)
+            handoff.validate_masks(job.plan, job.masks, job.ions, job.natom)
+            eq, first, second = list(inputs.phases(job.cfg))
+            start = inputs.sample(job, 1, "0.5000", eq)
+            production = inputs.sample(job, 1, "0.5000", first)
+            self.assertIn("ifmbar=0", start)
+            self.assertIn("irest=0, ntx=1", start)
+            self.assertIn("irest=1, ntx=5", production)
+            self.assertIn("ifmbar=1, mbar_states=3", production)
+            self.assertIn("mbar_lambda=0.0000, 0.5000, 1.0000", production)
+            for text in [start, production, inputs.probe(job, 1, wall=bool(delta))]:
+                self.assertIn("icfe=1, ifsc=1", text)
+                self.assertEqual("aces26=1" in text, bool(delta))
+                self.assertEqual("gti_add_sc=1" in text, not delta)
+                self.assertEqual("gti_bat_sc=1" in text, not delta)
+                self.assertEqual("gti_nmropt=0" in text, bool(delta))
+                self.assertEqual("DISANG=ions.RST" in text, bool(delta))
+            self.assertNotIn("DISANG", inputs.probe(job, 1))
+            self.assertEqual(restraints.disang(job).count("rk3=0.0"), abs(delta) * 2)
+            if delta:
+                self.assertIn("iat=8,2", restraints.disang(job))
+                self.assertNotIn("iat=4,2", restraints.disang(job))
+            self.assertNotEqual(
+                inputs.seed(1, job.key, 1, 0, first.name), inputs.seed(1, job.key, 1, 0, second.name)
+            )
+
+    def test_do_not_accept_wrong_coion_or_projection(self):
+        j = self.job
+        for field, bad in [("lambda0", "b"), ("timask1", "@3-4"), ("scmask2", "@4")]:
+            with self.assertRaises(ValueError):
+                handoff.validate_masks(j.plan, {**j.masks, field: bad}, j.ions, 9)
+        j.ions[0]["hybrid_atom"] = 7
+        with self.assertRaises(ValueError):
+            handoff.validate_masks(j.plan, j.masks, j.ions, 9)
+
+    def test_only_shared_ca_and_vhh_site_neighbors_are_anchors(self):
+        j = self.job
+        plan = j.plan
+        plan.directory = self.root
+        plan.a = SimpleNamespace(directory=lambda stage: self.root)
+        plan.changes = [SimpleNamespace(position=105)]
+        (self.root / "residue_map.csv").write_text(
+            "amber_resseq,pdb_resseq,pdb_chain\n1,105,D\n2,104,H\n3,105,H\n4,106,H\n5,107,H\n"
+        )
+        (self.root / "atom_mapping.csv").write_text(
+            "hybrid_residue,hybrid_atom,atom_name,hybrid_resname,role\n"
+            "1,1,CA,GLU,shared\n2,2,CA,TYR,shared\n3,3,CA,GLU,a_paired\n"
+            "3,4,OE1,GLU,a_softcore\n4,5,CA,SER,shared\n5,6,CA,TYR,shared\n"
+            "5,7,1HB,TYR,shared\n6,8,CA,HIE,b_paired\n6,9,ND1,HIE,b_softcore\n"
+            "7,10,O,WAT,shared\n8,11,Na+,Na+,a_coion\n"
+        )
+        masks = {"atom_indices_1_based": {"timask1": [3, 4, 11], "timask2": [8, 9]}}
+        refs, heavy = handoff.anchors(plan, masks, j.cfg)
+        self.assertEqual(refs, [(1, 10.0), (2, 16.0), (5, 16.0), (6, 10.0)])
+        self.assertEqual(heavy, [1, 2, 3, 4, 5, 6, 8, 9])
+        masks["atom_indices_1_based"]["timask1"] = [3, 4, 6]
+        with self.assertRaisesRegex(ValueError, "共用 Cα"):
+            handoff.anchors(plan, masks, j.cfg)
+
+    def test_endpoint_matrix_requires_same_relative_energies(self):
+        for delta in (0, 1, -2):
+            job = example(self.root, delta)
+            data = probe_records(job)
+            self.assertEqual(logs.matrix_error(job, data), 0.0)
+            self.assertIn(
+                "ifmbar=1, mbar_states=3", inputs.probe(job, "1.0000", wall=bool(delta), matrix=True)
+            )
+            for values in ([0, 0, 0], [0, 0.5], [0, 1, 0.5], [0, 0.8, 1], [0, float("inf"), 1]):
+                data["matrix_1.0000"]["mbar_kcal_mol"] = values
+                with self.assertRaises(ValueError):
+                    logs.matrix_error(job, data)
+
+    def test_combined_window_summary_is_weighted_by_frames(self):
+        j = self.job
+        item = runner.Window(j, 1, "0.0000", "mock")
+        stats = [
+            {"mbar_blocks": n, "neighbor_delta_kcal_mol": {"0.5000": {"mean": x, "sd": 0.0}}}
+            for n, x in ((1, 2.0), (3, 6.0))
+        ]
+        row = runner.neighbor_summary(item, stats)
+        self.assertIsNone(row["lower_dU_mean"])
+        self.assertEqual(row["upper_dU_mean"], 5.0)
+        self.assertAlmostEqual(row["upper_dU_sd"], 3**0.5)
+
+    def test_review_blocks_validation_before_gpu_work(self):
+        self.job.reviews = ["MULTI_SITE"]
+        args = cli.parse("test", ["--all", "--validate"])
+        with (
+            patch.object(runner.engine, "executable", return_value=("binary", {})),
+            patch.object(runner.engine, "scheduled", side_effect=AssertionError),
+            self.assertRaisesRegex(ValueError, "--accept-review MULTI_SITE"),
+        ):
+            runner.validate_selected([self.job], args)
+
+    def test_ambertools_environment_direction_and_trial(self):
+        j = self.job
+        for system, environment in (("CD3-VHH", "target"), ("VHH", "reference")):
+            j.plan.identity.update(system=system, transformation_id="step_2")
+            self.assertEqual(
+                runner.amber_target(j, 3),
+                {
+                    "environment": environment,
+                    "stage": "step_2",
+                    "trial": "rep_03",
+                    "mode": "MBAR",
+                    "temp_K": 300.0,
+                },
+            )
+
+    def test_full_matrix_mandatory_no_derivatives_required(self):
+        grid = self.job.grid
+        path = self.root / "mdout"
+        text = sample_log(grid)
+        path.write_text(text)
+        data = logs.log_values(path, 100, 50, grid, "0.5000")
+        self.assertEqual(data["mbar_blocks"], 2)
+        self.assertEqual(data["neighbor_delta_kcal_mol"]["0.0000"]["mean"], -0.5)
+        for bad in [
+            sample_log([], bad=" DV/DL = 12.3"),
+            "clambda = 0.0000\n" + text,
+            "mbar_states = 4\n" + text,
+            text.replace("1.0000", "0.5000"),
+            text.replace("-25.0", "NaN"),
+            text.replace("TIMINGS", ""),
+            text.replace("100 ", "95 "),
+            text.replace("0.5000", "0.4500"),
+            text.replace("intervall = 50", "intervall = 25"),
+            text.replace("Energy at 0.5000", "X", 1),
+        ]:
+            path.write_text(bad)
+            with self.assertRaises(ValueError):
+                logs.log_values(path, 100, 50, grid, "0.5000")
+
+    def test_no_writes_on_wait_no_implicit_upstream_or_simulation(self):
+        args = cli.parse("test", ["--all", "--prepare"])
+        job = self.job
+        job.plan.directory = self.root / "no_stage10"
+        with (
+            patch.object(handoff.records, "verify_endpoint", side_effect=AssertionError),
+            patch("subprocess.run", side_effect=AssertionError),
+            self.assertRaisesRegex(ValueError, "等待第 10 步"),
+        ):
+            handoff.verified_jobs([job.plan], job.cfg, {}, args)
+        self.assertFalse(job.plan.directory.exists())
+        self.assertFalse(job.dest.exists())
+
+    def test_generated_input_reuse_and_rejection(self):
+        j = self.job
+        selected = [(1, "0.5000")]
+        with patch("subprocess.run", side_effect=AssertionError):
+            storage.confirm_inputs(j, selected, True)
+            cfg = j.dest / "run_manifest.json"
+            stamp = cfg.stat().st_mtime_ns
+            storage.confirm_inputs(j, selected, True)
+            self.assertEqual(stamp, cfg.stat().st_mtime_ns)
+            storage.confirm_inputs(j, selected)
+            self.assertEqual(j.initial.read_text(), "immutable")
+            (j.dest / "ions.RST").write_text("tamper")
+            with self.assertRaises(ValueError):
+                storage.confirm_inputs(j, selected)
+            with self.assertRaises(ValueError):
+                storage.confirm_inputs(j, selected, True)
+
+    def test_no_run_without_valid_probes(self):
+        j = self.job
+        args = cli.parse("test", ["--all", "--run"])
+        with (
+            patch.object(runner.engine, "executable", return_value=("binary", {})),
+            patch.object(runner.engine, "scheduled", side_effect=AssertionError),
+            self.assertRaisesRegex(ValueError, "--validate"),
+        ):
+            runner.windows([j], {j.key: [(1, "0.5000")]}, args)
+
+    def test_symlink_to_step10_rejected(self):
+        j = self.job
+        j.dest.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            storage.confirm_inputs(j, [(1, "0.0000")], True)
+        self.assertFalse((self.root / "ions.RST").exists())
+
+
+@unittest.skipUnless(HAVE_NUMERIC, "需要 NumPy、ParmEd 和 netCDF4")
+class Synthetic(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.job = example(self.root, -2)
+        self.box = geometry.Box([90.0, 90.0, 90.0, 109.471219, 109.471219, 109.471219])
+        self.xyz = np.array(
+            [
+                [1, 2, 3],
+                [3, 0, 0],
+                [0, 0, 2],
+                [0, 3, 0],
+                [0, 4, 0],
+                [0, 0, 5],
+                [0, 0, 3],
+                [24, 0, 0],
+                [0, 24, 0],
+            ],
+            float,
+        )
+
+    def test_single_ion_moves_and_periodic_restraint(self):
+        j = self.job
+        for atom in (8, 9):
+            positions = list(restraints.test_positions(j, self.xyz, self.box, atom))
+            self.assertEqual([x for x, _ in positions], ["move"] * 3 + ["wall"])
+            moves = [np.linalg.norm(p - self.xyz[atom - 1]) for _, p in positions[:-1]]
+            np.testing.assert_allclose(moves, j.cfg["validation"]["move_distances_A"])
+            self.assertEqual(restraints.wall_value(j, self.xyz, self.box, atom)[0], 0)
+            point = positions[-1][1]
+            e, f = restraints.wall_at(j, self.xyz, self.box, point)
+            ep, fp = restraints.wall_at(j, self.xyz, self.box, point + self.box.matrix[1])
+            self.assertGreater(e, 0.9)
+            self.assertAlmostEqual(e, ep)
+            np.testing.assert_allclose(f, fp, atol=1e-8)
+            h = 1e-4
+            for dim, axis in enumerate(np.eye(3)):
+                plus, minus = (
+                    restraints.wall_at(j, self.xyz, self.box, point + sign * h * axis)[0]
+                    for sign in (1, -1)
+                )
+                self.assertAlmostEqual(f[dim], -(plus - minus) / (2 * h), places=4)
+
+    def test_probe_rejects_residual_force_or_energy_and_wrong_wall(self):
+        v = self.job.cfg["validation"]
+        base = (np.array([-55.0, -55.0]), np.zeros((9, 3)))
+        validation.movement_errors(base, base, 7, v)
+        f = base[1].copy()
+        f[7, 0] = 0.02
+        for wrong in [(base[0], f), (np.array([-55.0, -54.0]), base[1])]:
+            with self.assertRaises(ValueError):
+                validation.movement_errors(base, wrong, 7, v)
+        with self.assertRaises(ValueError):
+            validation.restraint_errors(base, base, 7, (1, np.ones(3)), v)
+
+    def test_force_file_and_two_ions(self):
+        (self.root / "mdout").write_text(sample_log([], probe=True))
+        forces = self.root / "forces.nc"
+        with Dataset(forces, "w") as nc:
+            for key, n in (("frame", 1), ("atom", 9), ("spatial", 3)):
+                nc.createDimension(key, n)
+            nc.createVariable("forces", "f", ("frame", "atom", "spatial"))[:] = 0
+        values, f, vector = logs.probe_values(self.root, 9, forces)
+        self.assertIsNone(vector)
+        self.assertEqual(values.tolist(), [-25.0])
+        self.assertEqual(f.shape, (9, 3))
+        with self.assertRaises(ValueError):
+            logs.probe_values(self.root, 8, forces)
+        (self.root / "mdout").write_text(sample_log(self.job.grid, probe=True))
+        _, _, vector = logs.probe_values(self.root, 9, forces, self.job.grid, "0.0000")
+        self.assertEqual(vector, [-25.0, -24.5, -24.0])
+        probes = object.__new__(validation.Probes)
+        probes.job, probes.xyz, probes.box = self.job, self.xyz, self.box
+        probes.v = self.job.cfg["validation"]
+
+        def model(name, lam, xyz, wall=False):
+            f = np.zeros_like(xyz)
+            e = 0
+            for ion in self.job.ions:
+                i = ion["hybrid_atom"]
+                if wall:
+                    value, force = restraints.wall_value(self.job, xyz, self.box, i)
+                    f[i - 1] = force
+                    e += value
+            return np.array([e, e]), f
+
+        base = {k: model("", k, self.xyz) for k in (0, 0.5, 1)}
+        probes.point = model
+        self.assertEqual(len(probes.check_ions(base)), 2)
+
+    def test_projected_reference_and_active_force_check(self):
+        # 纯内存玩具拓扑，所有“测量值”由测试桩给出，不运行第 10 步或 Amber。
+        p, a, b = fixture(["ALA", "ASP", "ALA"], ["ALA", "HIE", "ALA"])
+        placement = geometry.graft(a, b, p.changes, hconfig.load())
+        ion = next(x.idx + 1 for x in a.parm.atoms if x.residue.name == "Na+")
+        system, rows = assembly.assemble(a, b, placement, [{"atom": ion}])
+        masks = assembly.make_masks(system, rows, p)
+        clean_cross_endpoint_terms(system, masks)
+        probes = object.__new__(validation.Probes)
+        probes.xyz, probes.box, probes.scratch = system.coordinates, a.box, self.root
+        probes.job = SimpleNamespace(masks=masks)
+        probes.v = self.job.cfg["validation"]
+        probes.point = lambda name, label, xyz, top=None: (np.zeros(1), np.zeros_like(xyz))
+        for k, ref in enumerate([a.parm, assembly.reference_b(a, b, placement, {ion - 1})]):
+            mapping = {
+                r["hybrid_atom"] - 1: r[f"lambda{k}_atom"] - 1 for r in rows if r[f"lambda{k}_atom"]
+            }
+            base = (np.zeros(1), np.zeros_like(probes.xyz))
+            result = probes.physical(k, ref, system, mapping, base)
+            self.assertAlmostEqual(result["net_charge_e"], 0)
+            self.assertGreater(result["fep_compared_atoms"], 0)
+
+    def test_synthetic_validation_report_and_reuse(self):
+        # 仅使用测试目录中的假分子。替代引擎根据解析约束表达式返回能量和力。
+        # 此处验证探针调用、文件格式与完整性，不能用来证明 Amber 数值正确。
+        j = example(self.root)
+        p, a, b = fixture(["ALA", "ASP", "ALA"], ["ALA", "HIE", "ALA"])
+        j.plan.a, j.plan.b, j.plan.changes, j.plan.directory = p.a, p.b, p.changes, self.root
+        placed = geometry.graft(a, b, p.changes, hconfig.load())
+        ion = next(x.idx + 1 for x in a.parm.atoms if x.residue.name == "Na+")
+        system, rows = assembly.assemble(a, b, placed, [{"atom": ion}])
+        j.masks = assembly.make_masks(system, rows, p)
+        clean_cross_endpoint_terms(system, j.masks)
+        j.natom = len(rows)
+        j.topology = self.root / "toy.prmtop"
+        system.write_parm(str(j.topology))
+        state = validation.Rst7(natom=j.natom, title="toy", time=0)
+        state.coordinates, state.box = system.coordinates, a.box.values
+        state.write(str(j.initial), netcdf=False)
+        write_csv(self.root / "atom_mapping.csv", rows)
+        atom = next(r["hybrid_atom"] for r in rows if r["role"] == "a_coion")
+        j.ions = [{"atom": ion, "hybrid_atom": atom, "species": "Na+", "charge_e": 1}]
+        j.anchors = [
+            (r["hybrid_atom"], 16.0) for r in rows if r["atom_name"] == "CA" and r["role"] == "shared"
+        ]
+        binary = self.root / "not-an-executable"
+        binary.write_text("mock")
+        version = {"sha256": digest(binary)}
+        source = digest(j.topology), digest(j.initial)
+
+        def fake_engine(job, exe, gpu, folder, text, top, start, wall, *, forces, restart):
+            xyz = validation.Rst7.open(str(start)).coordinates.reshape(-1, 3)
+            f, e = np.zeros_like(xyz), 0.0
+            if wall:
+                e, f[atom - 1] = restraints.wall_value(job, xyz, a.box, atom)
+            grid = job.grid if "ifmbar=1" in text else []
+            output = sample_log(grid, probe=True).replace("EPtot = -25.0", f"EPtot = {e - 25.0}")
+            (folder / "mdout").write_text(output)
+            (folder / "mdin").write_text(text)
+            with Dataset(forces, "w") as nc:
+                for key, n in (("frame", 1), ("atom", len(xyz)), ("spatial", 3)):
+                    nc.createDimension(key, n)
+                nc.createVariable("forces", "f", ("frame", "atom", "spatial"))[:] = f
+
+        with (
+            patch("subprocess.run", side_effect=AssertionError),
+            patch.object(validation.engine, "execute", side_effect=fake_engine),
+            patch.object(validation, "metadata", return_value=None),
+            patch.object(validation, "load_physical", side_effect=[a, b]),
+            redirect_stdout(StringIO()),
+        ):
+            validation.validate(j, binary, "mock", runner.probe_binding(j, version))
+            self.assertTrue(runner.verified_probe(j, version))
+            self.assertEqual((digest(j.topology), digest(j.initial)), source)
+            report_path = next((j.dest / "validation/attempts").glob("*/report.json"))
+            report = json.loads(report_path.read_text())
+            self.assertEqual(len(report["probes"]), 27)
+            self.assertEqual(report["matrix_max_error_kcal_mol"], 0.0)
+            report_path.write_text("{}")
+            with self.assertRaises(ValueError):
+                runner.verified_probe(j, version)
+
+    def test_fake_segment_chain_resume_and_tamper(self):
+        j = self.job
+        rep, label = 1, "0.5000"
+        storage.confirm_inputs(j, [(rep, label)], True)
+        version = {"sha256": digest(j.initial)}
+        root = j.dest / "validation"
+        work = storage.attempt(root, "probes")
+        report = work / "report.json"
+        probes = probe_records(j)
+        wall = [{"clambda": k, "image": i} for k, i in [(0, 0), (0.5, 0), (1, 0), (1, 1)]]
+        report.write_text(
+            json.dumps(
+                {
+                    "probes": probes,
+                    "matrix_max_error_kcal_mol": 0.0,
+                    "lambda_states": j.grid,
+                    "endpoints": [0, 1],
+                    "ions": [{"hybrid_atom": k, "moves": [1, 2, 3], "wall": wall} for k in [8, 9]],
+                }
+            )
+        )
+        storage.seal(
+            root / "complete.json",
+            runner.probe_binding(j, version),
+            work,
+            [report],
+            {"status": "PASS", "endpoints": 2, "coions": 2, "probes": len(probes)},
+            "mock",
+        )
+        proof = runner.verified_probe(j, version)
+        with self.assertRaises(ValueError):
+            runner.verified_probe(j, {"sha256": "different"})
+        item = runner.Window(j, rep, label, proof)
+        phases = list(inputs.phases(j.cfg))
+        calls = []
+
+        def simulate(job, binary, gpu, folder, text, top, start, wall):
+            p = phases[len(calls)]
+            if p.production:
+                self.assertEqual(start, calls[-1] / "restart.rst7")
+            calls.append(folder)
+            (folder / "mdin").write_text(text)
+            (folder / "ions.RST").write_text(restraints.disang(j))
+            (folder / "mdout").write_text(sample_log(j.grid if p.production else []))
+            values = [0.0] * 54 + [50.0, 50.0, 50.0, 90.0, 90.0, 90.0]
+            data = "".join(f"{n:12.7f}" for n in values)
+            (folder / "restart.rst7").write_text(f"Toy\n9 {p.end_ps}\n" + data + "\n")
+            nc = folder / "trajectory.nc"
+            make_trajectory(nc, 9, 2, p.end_ps, 0.05)
+            with Dataset(nc, "a") as ds:
+                ds.variables["coordinates"][:] = np.repeat(self.xyz[None, :, :], 2, axis=0)
+
+        with patch.object(runner.engine, "execute", side_effect=simulate), redirect_stdout(StringIO()):
+            records, complete = item.inspect(j.initial, "mock")
+            self.assertTrue(complete)
+            self.assertEqual(len(calls), 3)
+            self.assertEqual([s["mbar_blocks"] for s in records], [0, 2, 2])
+            self.assertEqual(len(records[1]["ions"]), 2)
+            index = json.loads((item.path / "production_segments.json").read_text())
+            self.assertEqual(index["edgembar"]["environment"], "reference")
+            self.assertEqual(index["edgembar"]["stage"], "direct")
+            self.assertEqual([s["name"] for s in index["production"]], ["prod_001", "prod_002"])
+            item.inspect(j.initial, "mock")
+            self.assertEqual(len(calls), 3)
+            (calls[0] / "restart.rst7").write_text("changed")
+            with self.assertRaises(ValueError):
+                item.inspect()
+        self.assertEqual(j.initial.read_text(), "immutable")
+
+
+if __name__ == "__main__":
+    unittest.main()
