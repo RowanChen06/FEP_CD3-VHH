@@ -114,7 +114,8 @@ class Case:
         return ROOT / STAGES[0] / relative(self.source["local_path"])
 
     def directory(self, stage):
-        return ROOT / STAGES[stage] / self.system / relative(self.row["endpoint_subdir"])
+        base = MIN_CHECK_DIR if stage == 6 else STAGES[stage]
+        return ROOT / base / self.system / relative(self.row["endpoint_subdir"])
 
     @property
     def identity(self):
@@ -220,17 +221,19 @@ LABELS = {
     2: ("pdb",),
     3: ("leap_pdb",),
     4: ("build",),
-    5: ("min1", "min", "min3"),
+    5: ("min1", "min", "min3_sd"),
     6: ("check",),
     7: ("heat",),
     8: ("npt1", "npt2", "npt3"),
 }
+# 复核输出按末轮文件前缀分开保存。入口和模板仍在第 6 步根目录。
+MIN_CHECK_DIR = Path(STAGES[6]) / LABELS[5][-1]
 # 依赖按实际交接顺序核验。缺失中间一段时不允许从孤立的末段记录继续。
 PREVIOUS = {
     (5, "min1"): (4, "build"),
     (5, "min"): (5, "min1"),
-    (5, "min3"): (5, "min"),
-    (6, "check"): (5, "min3"),
+    (5, LABELS[5][-1]): (5, "min"),
+    (6, "check"): (5, LABELS[5][-1]),
     (7, "heat"): (6, "check"),
     (8, "npt1"): (7, "heat"),
     (8, "npt2"): (8, "npt1"),
@@ -373,7 +376,10 @@ def main(
                     partial = [k for k in LABELS[stage] if receipt(case, stage, k).is_file()]
                     if stage == 5:
                         names = [args.settings[k]["round"] for k in partial]
-                        todo = [p["round"] for k, p in args.settings.items() if k not in partial]
+                        todo = [
+                            k if k == LABELS[5][-1] else p["round"]
+                            for k, p in args.settings.items() if k not in partial
+                        ]
                         print(f"{label}  PENDING {','.join(todo)} (verified {','.join(names) or '-'})")
                     else:
                         print(

@@ -1,9 +1,9 @@
 # 说明 第 6 步比较复合物初始及三轮最小化后的主链、短接触和 CD3–VHH 界面。
-# Frames: 1 build, 2 min1, 3 min2, 4 min3.
+# Frames: 1 build, 2 min1, 3 min2, 4 min3_sd.
 trajin before.inpcrd
 trajin min1.rst7
 trajin min.rst7
-trajin min3.rst7
+trajin min3_sd.rst7
 reference before.inpcrd
 check @SOLUTE@&!@/H cut @HEAVY_CUT@ nobondcheck reportfile solute_short_contacts.txt
 check @CD3@&!@/H around @VHH@&!@/H cut @HEAVY_CUT@ nobondcheck reportfile interface_short_contacts.txt

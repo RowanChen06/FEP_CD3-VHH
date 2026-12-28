@@ -74,6 +74,14 @@ class ManifestTests(unittest.TestCase):
                     if i in (5, 6, 7, 8):
                         self.assertIn(f":1-84,86-189,191-{190 + h}@N,CA,C,O,OXT", plan)
                         self.assertIn(f":1-{h}@N,CA,C,O,OXT", plan)
+                        self.assertIn("min3_sd.rst7", plan)
+                        self.assertNotIn("min3.rst7", plan)
+                    if i == 5:
+                        self.assertIn("ntmin = 2, maxcyc = 5000, drms = 0.001, dx0 = 0.001,", plan)
+                        self.assertIn("-c min.rst7 -ref system.inpcrd -> min3_sd.rst7", plan)
+                    if i == 6:
+                        self.assertIn("6_min_check/min3_sd/", plan)
+                        self.assertIn("trajin min3_sd.rst7", plan)
                     env = dict(
                         os.environ,
                         FEP_PYTHON=sys.executable,
@@ -248,7 +256,10 @@ class ToyTests(unittest.TestCase):
         )
 
     def output(self, stage, bound=True):
-        return entry(self.root, stage).parent / ("CD3-VHH" if bound else "VHH") / "toy/parent"
+        directory = entry(self.root, stage).parent
+        if stage == 6:
+            directory /= "min3_sd"
+        return directory / ("CD3-VHH" if bound else "VHH") / "toy/parent"
 
     def test_source_integrity_and_no_fallback(self):
         text = (self.root / "toy_generated.cif").read_bytes()
@@ -450,7 +461,7 @@ class ToyTests(unittest.TestCase):
             if stage == 6:
                 # 临时夹具保留原坐标，故意存在短接触，显式验证复核后才能继续。
                 self.stage(6, expected=1)
-                path = self.root / "6_min_check/min_review.csv"
+                path = self.root / "6_min_check/min3_sd/min_review.csv"
                 rows = read_csv(path)
                 self.assertTrue(rows)
                 for row in rows:

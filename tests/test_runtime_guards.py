@@ -102,7 +102,7 @@ def approval_copy(framework, sample):
                 case.directory(6).mkdir(parents=True)
                 (case.directory(6) / "check_summary.json").write_text(json.dumps({"quality": quality}))
                 common.receipt(case, 6, "check").write_text(case.name)
-            minimum = root / common.STAGES[6] / "min_review.csv"
+            minimum = root / common.MIN_CHECK_DIR / "min_review.csv"
             row = dict(
                 zip(review.FIELDS, (*review.key(child), "GMAX", "APPROVE", "已复核"), strict=True)
             )

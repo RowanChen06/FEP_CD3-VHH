@@ -39,12 +39,13 @@ def md_input(path, case, rows, label, params):
             ROUND=p["round"],
             NTMIN=p["ntmin"],
             MAXCYC=p["maxcyc"],
-            NCYC=p["ncyc"],
+            NCYC=f" ncyc = {p['ncyc']}," if "ncyc" in p else "",
             DRMS=p["drms"],
             DX0=f" dx0 = {p['dx0']}," if "dx0" in p else "",
         )
-        if "dx0" in p:
-            required["dx0"] = p["dx0"]
+        for key in ("dx0", "ncyc"):
+            if key in p:
+                required[key] = p[key]
         required.update(
             imin=1,
             irest=0,
@@ -56,7 +57,6 @@ def md_input(path, case, rows, label, params):
             ntwx=0,
             ntmin=p["ntmin"],
             maxcyc=p["maxcyc"],
-            ncyc=p["ncyc"],
             drms=p["drms"],
         )
     else:
@@ -87,8 +87,10 @@ def md_input(path, case, rows, label, params):
             values.update(PRESSURE=p["pressure_bar"])
             required.update(irest=1, ntx=5, ntb=2, ntp=1, pres0=p["pressure_bar"])
     text = render(path, case, rows, atoms=p["restraint_atoms"], markers=values)
-    if label in ROUNDS and "dx0" not in p:
-        require(not re.search(r"\bdx0\s*=", text, re.I), f"前两轮应沿用默认步长 {path}")
+    if label in ROUNDS:
+        for key in ("dx0", "ncyc"):
+            if key not in p:
+                require(not re.search(rf"\b{key}\s*=", text, re.I), f"{label} 不应指定 {key} {path}")
     for key, value in required.items():
         fields = re.findall(r"\b" + key + r"\s*=\s*([^,\s]+)", text, flags=re.I)
         require(len(fields) == 1 and float(fields[0]) == value, f"模板 {path} 与配置中的 {key} 不一致")

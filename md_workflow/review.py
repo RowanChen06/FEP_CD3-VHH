@@ -9,7 +9,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from fep_common import ROOT, STAGES, digest, receipt, require, write_csv
+from fep_common import MIN_CHECK_DIR, ROOT, digest, receipt, require, write_csv
 
 from leap_build.report import _write_reports, report_suffix
 
@@ -20,6 +20,10 @@ FIELDS = ("design_id", "system", "check_sha256", "review_codes", "decision", "re
 SUMMARY = (
     "quality",
     "review_codes",
+    "final_restart",
+    "min3_converged",
+    "rms_review",
+    "gmax_review",
     *(f"{name}_{key}" for name in ROUNDS.values() for key in ("steps", "rms", "gmax", "gmax_site")),
     "peptide_flags",
     "ss_flags",
@@ -62,7 +66,7 @@ def disposition(case, table=None):
     if data["quality"] == "PASS":
         return "PASS"
     if table is None:
-        table = decisions(ROOT / STAGES[6] / "min_review.csv")
+        table = decisions(ROOT / MIN_CHECK_DIR / "min_review.csv")
     row = table.get(key(case))
     if row and row["decision"].strip().upper() == "APPROVE" and row["reason"].strip():
         return "APPROVED"
@@ -72,7 +76,7 @@ def disposition(case, table=None):
 def require_ready(case):
     require(
         disposition(case) in ("PASS", "APPROVED"),
-        f"{case.name} {case.system} 第 6 步仍有异常，请先查看报告并填写 6_min_check/min_review.csv",
+        f"{case.name} {case.system} 第 6 步仍有异常，请先查看报告并填写 {MIN_CHECK_DIR}/min_review.csv",
     )
 
 
@@ -97,7 +101,9 @@ def merge_reviews(path, requests):
 
 
 def check_summary(selected, outcomes, args):
-    directory = ROOT / STAGES[6]
+    directory = ROOT / MIN_CHECK_DIR
+    # 若全批在前置检查时失败，仍须在独立目录写失败汇总。
+    directory.mkdir(parents=True, exist_ok=True)
     requests, rows = [], []
     for case in selected:
         result = outcomes[case.name, case.system]

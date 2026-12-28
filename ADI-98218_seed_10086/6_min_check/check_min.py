@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""第 6 步，逐体系复核三轮最小化。对照建模初态和三轮末态，以 min3 作为升温前的末态。
-参数取自 config/simulation_config.toml。复核表 min_review.csv 只列出需人工判断的端点。
+"""第 6 步，对照建模初态和三轮末态，按 min3_sd 的 RMS、GMAX 及结构质量验收。
+阈值取自 config/simulation_config.toml。异常提前停止、线搜索失败等需单独复核。
+新报告及异常端点的 min_review.csv 写入 6_min_check/min3_sd/，不沿用旧确认。
 --dry-run 仅预览，不读取模拟结果，不调用 CPPTRAJ。"""
 
 import sys

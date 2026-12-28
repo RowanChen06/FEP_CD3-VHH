@@ -1,5 +1,5 @@
 """按阶段提取 config/simulation_config.toml 中的科学参数。各轮只记录本轮生效的参数。
-第 5 步保留 min.* 作为第二轮输出名，第三轮单独使用 min3.*。
+第 5 步保留 min.* 作为第二轮输出名，纯最速下降第三轮独立使用 min3_sd.*。
 """
 
 import math
@@ -9,7 +9,7 @@ from pathlib import Path
 from leap_build.config import CONFIG, load_config, tomllib
 
 # 键为实际文件名前缀，值为配置段和报告中的轮次名称。
-ROUNDS = {"min1": "min1", "min": "min2", "min3": "min3"}
+ROUNDS = {"min1": "min1", "min": "min2", "min3_sd": "min3"}
 FINAL_MIN = next(reversed(ROUNDS))
 MIN_RESTART = f"{FINAL_MIN}.rst7"
 BACKBONE = {"N", "CA", "C", "O", "OXT"}
@@ -19,6 +19,7 @@ REVIEW_NUMBERS = {
     "leap_contact_min_angstrom",
     "heavy_contact_min_angstrom",
     "interface_cutoff_angstrom",
+    "rms_review",
     "gmax_review",
 }
 
@@ -43,12 +44,12 @@ def _positive(key, value, integer=False):
 
 
 def rounds(path=CONFIG):
-    """三轮共用主链掩码，仅第三轮显式设置更小的最速下降初始步长。"""
+    """前两轮沿用混合算法。第三轮只做最速下降，禁止配置切换步数。"""
     data = _read(Path(path).read_bytes())
     common = _table(
         data,
         "minimization",
-        {"restraint_atoms", "ntmin", "ntpr", "ntwr", "cutoff_angstrom", *ROUNDS.values()},
+        {"restraint_atoms", "ntpr", "ntwr", "cutoff_angstrom", *ROUNDS.values()},
     )
     atoms = common["restraint_atoms"]
     if not (
@@ -58,23 +59,26 @@ def rounds(path=CONFIG):
         and len(set(atoms)) == len(atoms)
     ):
         raise ValueError("restraint_atoms 只能选择不重复的 N、CA、C、O、OXT")
-    controls = {key: _positive(key, common[key], integer=True) for key in ("ntmin", "ntpr", "ntwr")}
-    if controls["ntmin"] != 1:
-        raise ValueError("三轮均使用最速下降和共轭梯度，要求 ntmin = 1")
+    controls = {key: _positive(key, common[key], integer=True) for key in ("ntpr", "ntwr")}
     controls["cutoff_angstrom"] = _positive("cutoff_angstrom", common["cutoff_angstrom"])
     result = {}
     for label, name in ROUNDS.items():
-        fields = {"maxcyc", "ncyc", "restraint_wt", "drms"}
-        if label == "min3":
-            fields.add("dx0")
+        sd_only = label == FINAL_MIN
+        fields = {"ntmin", "maxcyc", "restraint_wt", "drms", "dx0" if sd_only else "ncyc"}
         values = _table(common, name, fields)
-        params = {k: _positive(f"{name}.{k}", v, k in {"maxcyc", "ncyc"}) for k, v in values.items()}
-        if params["ncyc"] >= params["maxcyc"]:
+        params = {
+            k: _positive(f"{name}.{k}", v, k in {"ntmin", "maxcyc", "ncyc"})
+            for k, v in values.items()
+        }
+        expected = 2 if sd_only else 1
+        if params["ntmin"] != expected:
+            raise ValueError(f"{name} 要求 ntmin = {expected}，请检查最小化算法")
+        if not sd_only and params["ncyc"] >= params["maxcyc"]:
             raise ValueError(f"{name} 需要 ncyc < maxcyc")
         result[label] = dict(params, **controls, restraint_atoms=list(atoms), round=name)
     if result["min1"]["restraint_wt"] <= result["min"]["restraint_wt"]:
         raise ValueError("第二轮 restraint_wt 应低于第一轮")
-    if result["min3"]["restraint_wt"] != result["min"]["restraint_wt"]:
+    if result[FINAL_MIN]["restraint_wt"] != result["min"]["restraint_wt"]:
         raise ValueError("第三轮应保持第二轮的主链约束强度")
     return result
 

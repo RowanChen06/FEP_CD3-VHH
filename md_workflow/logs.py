@@ -8,7 +8,7 @@ import re
 from bisect import bisect_right
 
 from amber_io import amber_float
-from fep_common import require
+from fep_common import digest, require
 
 BAD_LOG = re.compile(
     r"(?i)\b(?:NaN|Infinity|Inf|FATAL|vlimit\s+exceeded|SHAKE cannot|CUDA error|GPU run failed)\b"
@@ -51,10 +51,22 @@ def _extract(text, log, maxcyc, drms=None):
 
 
 def minimum_records(log, maxcyc=None):
+    """单独查阅旧 min3.out 时按原收据解析，不用新方案的 5000 步上限截断历史。"""
     from .config import rounds
 
-    settings = rounds()
-    params = settings.get(log.stem, settings["min"])
+    record = log.with_suffix(".complete.json")
+    if log.stem == "min3" and record.is_file():
+        saved = json.loads(record.read_text())
+        require(
+            saved["stage"] == 5
+            and saved["label"] == log.stem
+            and saved["outputs"].get(log.name) == digest(log),
+            f"历史最小化日志与完成记录不一致 {log}",
+        )
+        params = saved["project_inputs"]["parameters"]
+    else:
+        settings = rounds()
+        params = settings.get(log.stem, settings["min"])
     if maxcyc is None:
         maxcyc = params["maxcyc"]
     return _extract(log.read_text(errors="replace"), log, maxcyc, params["drms"])
@@ -126,8 +138,8 @@ def read_metrics(case, label):
     return data
 
 
-def review_issues(history, gmax_review):
-    """末轮判断 RMS 和 GMAX。前轮达到步数上限只留在明细，其他异常仍提示复核。"""
+def review_issues(history, cfg):
+    """仅按末轮梯度验收。drms 判断优化器收敛，各轮异常停止等独立触发复核。"""
     issues = [
         f"{data['round']}_{code}"
         for data in history
@@ -135,9 +147,9 @@ def review_issues(history, gmax_review):
         if code != "RMS_ABOVE_TARGET"
     ]
     final = history[-1]
-    if final["final"]["rms_gradient"] > final["drms"]:
-        issues.append(f"{final['round']}_RMS_ABOVE_TARGET")
-    if final["final"]["gmax"] > gmax_review:
+    if final["final"]["rms_gradient"] > cfg["rms_review"]:
+        issues.append(f"{final['round']}_RMS_ABOVE_LIMIT")
+    if final["final"]["gmax"] > cfg["gmax_review"]:
         issues.append("GMAX")
     return issues
 

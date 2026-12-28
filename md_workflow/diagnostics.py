@@ -1,5 +1,5 @@
 """第 6 步。比较建模初态和三轮最小化末态，逐项追踪第 4 步的几何预警。
-三轮日志均进入明细，最终梯度和几何取自 min3。仅复合物做界面分析。
+三轮日志均进入明细，最终梯度和几何取自 min3_sd。仅复合物做界面分析。
 """
 
 import csv
@@ -12,7 +12,7 @@ from amber_io import amber_float, check_restart, load_build
 from fep_common import ROOT, STAGES, publish, read_csv, require, verify, write_csv
 
 from . import geometry as geo
-from .config import FINAL_MIN, ROUNDS, review, rounds
+from .config import FINAL_MIN, MIN_RESTART, ROUNDS, review, rounds
 from .engine import render
 from .logs import read_metrics, review_issues
 from .review import disposition
@@ -24,7 +24,7 @@ def prepare(args):
     args.cfg = review()
     args.atoms = rounds()[FINAL_MIN]["restraint_atoms"]
     if args.dry_run:
-        print("第 6 步比较 system.inpcrd → min1.rst7 → min.rst7 → min3.rst7。核查三轮日志。")
+        print(f"第 6 步比较 system.inpcrd → min1.rst7 → min.rst7 → {MIN_RESTART}。核查三轮日志。")
         print(json.dumps(args.cfg, sort_keys=True))
 
 
@@ -97,9 +97,16 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
     ions = geo.interface_ions(top, rows, atoms, frames, read_csv(build / "initial_ions.csv"), cfg)
     write_csv(work / "interface_ions.csv", ions, geo.ION_FIELDS)
     backbone = frame_values(work / "backbone_rmsd.dat")[-1][0]
-    issues = review_issues(metrics, cfg["gmax_review"])
+    issues = review_issues(metrics, cfg)
     summary = dict(
-        backbone_rmsd_A=backbone, interface_rmsd_A="", interface_contacts="", leap_pairs=len(leap)
+        final_restart=MIN_RESTART,
+        min3_converged=metrics[-1]["converged"],
+        rms_review=cfg["rms_review"],
+        gmax_review=cfg["gmax_review"],
+        backbone_rmsd_A=backbone,
+        interface_rmsd_A="",
+        interface_contacts="",
+        leap_pairs=len(leap),
     )
     for data in metrics:
         final = data["final"]

@@ -114,7 +114,7 @@ class EndpointApprovals:
         self.case = case
         self.his = fep_common.his_review()
         self.his_files = tuple(self.his.HERE / name for name in (TABLE, DETAILS, EXCEPTIONS))
-        self.minimum = ROOT / fep_common.STAGES[6] / "min_review.csv"
+        self.minimum = ROOT / fep_common.MIN_CHECK_DIR / "min_review.csv"
         self.fixed = {
             path: digest(path)
             for path in (

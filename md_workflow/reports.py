@@ -24,10 +24,12 @@ def minimum_status(case):
     history = [read_metrics(case, name) for name in ROUNDS]
     last = history[-1]
     final = last["final"]
-    issues = review_issues(history, review()["gmax_review"])
+    cfg = review()
+    issues = review_issues(history, cfg)
     return (
         f"steps={final['step']}/{last['maxcyc']} converged={last['converged']} "
-        f"RMS={final['rms_gradient']:g} GMAX={final['gmax']:g} "
+        f"RMS={final['rms_gradient']:g}/{cfg['rms_review']:g} "
+        f"GMAX={final['gmax']:g}/{cfg['gmax_review']:g} "
         f"{final['gmax_site']} #{final['gmax_atom_index']} "
         f"review_codes={'|'.join(issues) or '-'}"
     )
@@ -58,11 +60,13 @@ def segment_results(case, stage, result):
 def simulation_summary(stage, selected, outcomes, args):
     directory = ROOT / STAGES[stage]
     if stage == 5:
-        threshold = review()["gmax_review"]
+        cfg = review()
         fields = (
             "start",
+            "restart",
             "reference",
             "restraint_wt",
+            "ntmin",
             "maxcyc",
             "ncyc",
             "dx0",
@@ -76,6 +80,8 @@ def simulation_summary(stage, selected, outcomes, args):
             "converged",
             "reached_limit",
             "issues",
+            "rms_review",
+            "gmax_review",
             "review_codes",
         )
     else:
@@ -101,10 +107,12 @@ def simulation_summary(stage, selected, outcomes, args):
                     first, final = data["first"], data["final"]
                     row.update(
                         start=data["start"],
+                        restart=f"{label}.rst7",
                         reference=data["reference"],
                         restraint_wt=data["restraint_wt"],
+                        ntmin=params["ntmin"],
                         maxcyc=data["maxcyc"],
-                        ncyc=params["ncyc"],
+                        ncyc=params.get("ncyc", ""),
                         dx0=params.get("dx0", ""),
                         drms=data["drms"],
                         energy_first=first["energy_kcal_mol"],
@@ -118,7 +126,11 @@ def simulation_summary(stage, selected, outcomes, args):
                         issues="|".join(data["issues"]),
                     )
                     if label == FINAL_MIN:
-                        row["review_codes"] = "|".join(review_issues(history, threshold))
+                        row.update(
+                            rms_review=cfg["rms_review"],
+                            gmax_review=cfg["gmax_review"],
+                            review_codes="|".join(review_issues(history, cfg)),
+                        )
                 else:
                     row.update(
                         steps=params["nstlim"],
@@ -127,8 +139,8 @@ def simulation_summary(stage, selected, outcomes, args):
                         restraint_wt=params["restraint_wt"],
                     )
             rows.append(row)
-    # 三轮汇总单独命名，保留已有的两轮 min_summary*.csv。
-    stem = {5: "min_summary_3rounds", 7: "heat_summary", 8: "npt_summary"}[stage]
+    # 用新末轮前缀区分汇总，保留历史两轮及三轮汇总，包括相同的端点选择。
+    stem = {5: f"min_summary_{FINAL_MIN}", 7: "heat_summary", 8: "npt_summary"}[stage]
     name = stem + report_suffix(selected, args) + ".csv"
     columns = (*IDENTITY, "segment", "status", *fields, "endpoint", "error")
     _write_reports(directory, {name: (columns, rows)})
