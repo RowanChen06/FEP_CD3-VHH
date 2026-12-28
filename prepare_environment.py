@@ -1,5 +1,5 @@
 """通过 run_fep.sh 使用。setup 为新机器生成不进 Git 的配置，doctor 只读核对当前环境。
-主机参数统一来自 server.env。这里不安装依赖，不提交任务，也不打开或改写项目端点。
+setup --his 只预览，追加 --install 才向个人目录补装缺失工具。不改 Amber 环境和项目端点。
 """
 
 import argparse
@@ -18,6 +18,8 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 from pathlib import Path
 
+from his_environment import FOLDERS, WHEELS, his_tools, install_missing, tools_root
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -32,13 +34,24 @@ def schedulers():
 def setup(args):
     """只保存换机需要的变量。后续由 server.env 根据两个根目录重新推导所有工具路径。"""
     values = {"FEP_SERVER": "custom"}
-    paths = {"AMBERHOME": args.amberhome, "FEP_CONDA_PREFIX": args.conda_prefix}
+    paths = {
+        "AMBERHOME": args.amberhome or os.getenv("AMBERHOME"),
+        "FEP_CONDA_PREFIX": args.conda_prefix
+        or os.getenv("FEP_CONDA_PREFIX")
+        or os.getenv("CONDA_PREFIX"),
+    }
+    if args.user_tools is not None:
+        paths["FEP_USER_TOOLS"] = args.user_tools
     if args.conda_sh is not None:
         paths["FEP_CONDA_SH"] = args.conda_sh
     for key, path in paths.items():
         if not path or not Path(path).is_absolute() or any(c in path for c in ":\r\n"):
             raise ValueError(f"{key} 需要绝对路径，不能含冒号或换行")
         values[key] = str(Path(path))
+    if args.user_tools is not None:
+        tools_root(args.user_tools, values["AMBERHOME"], values["FEP_CONDA_PREFIX"])
+    args.cpu_jobs = 4 if args.cpu_jobs is None else args.cpu_jobs
+    args.gpu_ids = "auto" if args.gpu_ids is None else args.gpu_ids
     if args.cpu_jobs < 1:
         raise ValueError("--cpu-jobs 必须是正整数")
     for runtime in schedulers():
@@ -298,53 +311,35 @@ def activation(report):
                 )
 
 
-def his_tools(report, *, required=False):
-    """只查询工具版本。经典 Reduce 的 -version 写入 stderr，正常返回码可为 2。"""
-    print("\n[第 3 步 HIS]")
-    print("  --check-review 只验表。--run 复核二硫键需要 Gemmi。以下两种外部程序仅供 --suggest。")
-    try:
-        gemmi = import_module("gemmi")
-        print(f"  Gemmi = {gemmi.__version__}，{gemmi.__file__}")
-        if not gemmi.__version__.startswith("0.7."):
-            report.issue("项目需要 Gemmi 0.7.x")
-    except (ImportError, OSError, AttributeError) as exc:
-        report.issue(f"无法加载 Gemmi 0.7.x，{exc}")
-    for key, flag, pattern, reference in (
-        ("PROPKA", "--version", r"\bpropka3?\s+(\d+\.\d+(?:\.\d+)?)\b", "3.5.1"),
-        ("REDUCE", "-version", r"\breduce[.:\s]+(?:version\s+)?(\d+\.\d+)\b", "4.17"),
-    ):
-        program = os.environ[key]
-        if not (path := shutil.which(program)):
-            report.issue(f"未找到 {key}={program}，见 his_protonation/README.md", optional=not required)
-            continue
-        try:
-            result = subprocess.run(
-                [path, flag],
-                capture_output=True,
-                text=True,
-                timeout=15,
-                check=False,
-                env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
-            )
-            match = re.search(pattern, result.stdout + "\n" + result.stderr, re.IGNORECASE)
-            if not match or result.returncode not in ((0, 2) if key == "REDUCE" else (0,)):
-                raise ValueError(f"版本信息无效，退出码 {result.returncode}")
-            print(f"  {key} = {path}，版本 {match[1]}")
-            if match[1] != reference:
-                supported = key == "REDUCE" or match[1].startswith("3.5.")
-                report.issue(
-                    f"{key} 与原始证据版本 {reference} 不同，重算前请复核",
-                    optional=not required or (supported and not report.strict),
-                )
-        except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            report.issue(f"无法核对 {key}={path}，{exc}", optional=not required)
-    if value := os.environ.get("REDUCE_HET_DICT"):
-        if not Path(value).is_file() or not os.access(value, os.R_OK):
-            report.issue(f"REDUCE_HET_DICT 不可读 {value}", optional=not required)
-        else:
-            print(f"  REDUCE_HET_DICT = {value}")
-    else:
-        report.issue("未指定字典，将由 Reduce 自行查找，体检无法确认实际字典。", optional=True)
+def prepare_his(install):
+    """与 doctor 复用同一套检查。只读预览和显式补装都不生成 server.local.env。"""
+    if not os.environ.get("FEP_CONDA_PREFIX"):
+        raise ValueError("请通过 ./run_fep.sh setup --his 加载服务器配置")
+    report = Report()
+    activation(report)
+    if Path(sys.prefix).resolve() != Path(os.environ["FEP_CONDA_PREFIX"]).resolve():
+        raise ValueError("当前解释器并非项目配置的 Python，停止准备 HIS 工具")
+    missing = his_tools(report, required=True, planning=True)
+    if not missing and not report.errors:
+        print("所需工具均可复用，无需安装。")
+        return 0
+    if missing:
+        root = tools_root(os.environ.get("FEP_USER_TOOLS"), os.environ["AMBERHOME"], sys.prefix)
+        print("\n[待补装]")
+        for key in missing:
+            dest = root / FOLDERS[key]
+            print(f"  {WHEELS.get(key, key + ' 4.17')} → {dest}")
+            if os.path.lexists(dest):
+                report.issue(f"{dest} 已存在，未覆盖。请检查目录或使用其他 FEP_USER_TOOLS")
+    if report.errors:
+        print("已有路径、环境或版本异常，请先核对上面的失败项。未安装任何工具。")
+        return 1
+    if not install:
+        print("仅预览。执行 ./run_fep.sh setup --his --install 会重新检查并补齐缺项。")
+        return 0
+    install_missing(root, missing)
+    print("个人目录已就绪，后续启动自动识别。可执行 ./run_fep.sh doctor --his --strict 复核。")
+    return 0
 
 
 def tools(report):
@@ -472,19 +467,27 @@ def doctor(args):
 def main():
     parser = argparse.ArgumentParser(prog="./run_fep.sh", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    init = commands.add_parser("setup", help="生成 server.local.env，不安装软件或改动现有环境")
-    init.add_argument("--amberhome", default=os.environ.get("AMBERHOME"), help="Amber 安装根目录")
-    init.add_argument(
-        "--conda-prefix",
-        default=os.getenv("FEP_CONDA_PREFIX") or os.getenv("CONDA_PREFIX"),
-        help="含有 bin/python 的环境目录",
+    init = commands.add_parser(
+        "setup",
+        allow_abbrev=False,
+        help="生成换机配置，或用 --his 检查质子化工具",
+        description="换机时指定安装根目录生成本机配置。当前服务器可直接用 --his，无需配置换机参数。",
     )
     init.add_argument(
-        "--conda-sh", help="若激活后自动加载 Amber，指定 Conda 的 etc/profile.d/conda.sh 路径"
+        "--his", action="store_true", help="核对 Gemmi、PROPKA、Reduce 和字典，默认只列缺项"
     )
-    init.add_argument("--gpu-ids", default="auto", help="auto 或逗号分隔的卡号、GPU UUID")
-    init.add_argument("--cpu-jobs", type=int, default=4, help="CPU 作业并发上限")
-    init.add_argument("--dry-run", action="store_true", help="只打印配置，不写文件")
+    action = init.add_mutually_exclusive_group()
+    action.add_argument(
+        "--install", action="store_true", help="仅配合 --his 使用，检查后只在个人目录补缺"
+    )
+    action.add_argument("--dry-run", action="store_true", help="只显示计划或配置，不写文件")
+    host = init.add_argument_group("换机设置，与 --his 分开使用")
+    host.add_argument("--amberhome", help="Amber 安装根目录")
+    host.add_argument("--conda-prefix", help="含有 bin/python 的环境目录")
+    host.add_argument("--conda-sh", help="若激活后自动加载 Amber，指定 Conda 的 etc/profile.d/conda.sh")
+    host.add_argument("--user-tools", help="个人工具目录 FEP_USER_TOOLS，独立于 Amber 和 Conda")
+    host.add_argument("--gpu-ids", help="auto 或逗号分隔的卡号、GPU UUID")
+    host.add_argument("--cpu-jobs", type=int, help="CPU 作业并发上限，默认 4")
     check = commands.add_parser("doctor", help="核对当前机器、软件、力场文件与项目参数")
     check.add_argument(
         "--his", action="store_true", help="只核对激活环境、Gemmi、PROPKA 和 Reduce，不查询 GPU"
@@ -494,10 +497,26 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "setup":
+            if args.his:
+                if any(
+                    value is not None
+                    for value in (
+                        args.amberhome,
+                        args.conda_prefix,
+                        args.conda_sh,
+                        args.user_tools,
+                        args.gpu_ids,
+                        args.cpu_jobs,
+                    )
+                ):
+                    init.error("--his 使用当前服务器配置。请先单独配置换机参数")
+                return prepare_his(args.install)
+            if args.install:
+                init.error("--install 只用于 setup --his")
             setup(args)
             return 0
         return doctor(args)
-    except (OSError, ValueError, ImportError, KeyError) as exc:
+    except (OSError, ValueError, ImportError, KeyError, subprocess.SubprocessError) as exc:
         parser.error(str(exc))
 
 

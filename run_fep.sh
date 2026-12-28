@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# setup 为其他机器生成本地配置。doctor 核对环境和硬件。按框架和阶段调用时只运行指定步骤。
+# setup 为其他机器生成本地配置。setup --his 检查依赖，只有加 --install 才补缺。doctor 只读体检。
 # 第 2、3、10 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
 # 第 11 步把写输入、Amber 端点验证和 FEP 生产分开。--prepare 不启动模拟。
 set -eo pipefail
@@ -14,7 +14,10 @@ usage() {
 用法
   ./run_fep.sh doctor [--strict]                  # 只读体检，严格模式将规格不符也视为失败
   ./run_fep.sh doctor --his                       # 只查第 3 步建议工具和字典，无需 GPU
-  ./run_fep.sh setup --amberhome DIR --conda-prefix DIR [--conda-sh FILE] [--gpu-ids auto] [--cpu-jobs 4] [--dry-run]
+  ./run_fep.sh setup --his [--dry-run]           # 先检查，列出缺项和安装目录，不写文件
+  ./run_fep.sh setup --his --install             # 重新检查，只将缺项补到 FEP_USER_TOOLS
+  ./run_fep.sh setup --amberhome DIR --conda-prefix DIR [--conda-sh FILE] [--user-tools DIR]
+                     [--gpu-ids auto] [--cpu-jobs 4] [--dry-run]
   ./run_fep.sh <Framework目录名> <0-9> --design ID [--system VHH] --dry-run
   ./run_fep.sh <Framework目录名> <0-9> --all --dry-run
   ./run_fep.sh <Framework目录名> 1 --all --select-only
@@ -40,10 +43,17 @@ EOF
 case "${1:-}" in
     ""|-h|--help) usage; exit 0 ;;
     setup)
-        # 换机时旧 Python 路径可能已经失效。生成配置只需系统 Python 标准库。
-        shift
         umask 077
-        exec python3 -B "$root/prepare_environment.py" setup "$@"
+        # 换机生成配置只用系统 Python。检查与补装 HIS 必须使用项目自己的解释器。
+        his_setup=0
+        for arg in "$@"; do
+            case "$arg" in
+                --help|-h) exec python3 -B "$root/prepare_environment.py" setup --help ;;
+                --his) his_setup=1 ;;
+            esac
+        done
+        if (( ! his_setup )); then exec python3 -B "$root/prepare_environment.py" "$@"; fi
+        export PYTHONDONTWRITEBYTECODE=1
         ;;
 esac
 
@@ -69,8 +79,8 @@ elif [[ -v CUDA_VISIBLE_DEVICES ]]; then
     inherited_devices=$CUDA_VISIBLE_DEVICES
 fi
 mode=preview
-if [[ $1 == doctor ]]; then
-    mode=doctor
+if [[ $1 == doctor || $1 == setup ]]; then
+    mode=$1
     shift
 else
     [[ $1 != */* && -f "$root/$1/design_manifest.csv" ]] || { usage; exit 2; }
@@ -118,7 +128,7 @@ if [[ -n $FEP_CONDA_SH && $mode != preview ]]; then
         echo "无法读取 $FEP_CONDA_SH，换机请先执行 ./run_fep.sh setup --help" >&2
         exit 2
     fi
-elif [[ $mode == doctor || $mode == suggest || ( $mode == execute && ( ( $stage -ge 4 && $stage -le 8 ) || $stage == 10 || $stage == 11 ) ) ]]; then
+elif [[ $mode == setup || $mode == doctor || $mode == suggest || ( $mode == execute && ( ( $stage -ge 4 && $stage -le 8 ) || $stage == 10 || $stage == 11 ) ) ]]; then
     # 其他服务器可以用没有自动加载钩子的 Amber 安装。
     if [[ -n $AMBER_ENV && -f $AMBER_ENV && -r $AMBER_ENV ]]; then
         # shellcheck disable=SC1090
@@ -139,7 +149,7 @@ export OMP_NUM_THREADS=$FEP_OMP_THREADS OPENBLAS_NUM_THREADS=$FEP_OMP_THREADS MK
 if [[ -n $FEP_USER_TOOLS && -d "$FEP_USER_TOOLS/gemmi" ]]; then
     export PYTHONPATH="$FEP_USER_TOOLS/gemmi${PYTHONPATH:+:$PYTHONPATH}"
 fi
-if [[ ( $mode == doctor || $mode == suggest ) && -n $FEP_USER_TOOLS && $PROPKA == "$FEP_USER_TOOLS/propka/bin/propka3" ]]; then
+if [[ ( $mode == setup || $mode == doctor || $mode == suggest ) && -n $FEP_USER_TOOLS && $PROPKA == "$FEP_USER_TOOLS/propka/bin/propka3" ]]; then
     export PYTHONPATH="$FEP_USER_TOOLS/propka${PYTHONPATH:+:$PYTHONPATH}"
 fi
 set -u
@@ -155,5 +165,8 @@ if ! command -v -- "$python_cmd" >/dev/null || [[ $python_cmd == */* && ! -x $py
 fi
 if [[ $mode == doctor ]]; then
     exec "$python_cmd" -B "$root/prepare_environment.py" doctor --config "$config" "$@"
+fi
+if [[ $mode == setup ]]; then
+    exec "$python_cmd" -B "$root/prepare_environment.py" setup "$@"
 fi
 exec "$python_cmd" -B "$entry" "$@"

@@ -63,6 +63,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(config["FEP_CONDA_TARGET"], "amber26")
         self.assertEqual(config["FEP_EXPECT_CONDA_EXE"], "/data1/lxg/miniconda3/bin/conda")
         self.assertEqual(config["FEP_EXPECT_AMBER_ENTRIES"], "179")
+        self.assertEqual(config["FEP_USER_TOOLS"], "/data1/cyx/share/fep-vhh/amber26-py312")
         self.assertEqual(config["FEP_PMEMD_BUILD"], "CUDA 12.8 / sm_120")
         cpu = {
             "Model name": "Intel(R) Xeon(R) Gold 6530",
@@ -141,7 +142,7 @@ class ProfileTests(unittest.TestCase):
 
 
 class LauncherTests(unittest.TestCase):
-    """复制三个入口文件到临时目录，从仓库外执行。模拟显卡与程序，不能提交计算。"""
+    """复制入口脚本到临时目录，从仓库外执行。模拟显卡与程序，不能提交计算。"""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -149,7 +150,7 @@ class LauncherTests(unittest.TestCase):
         self.base = Path(tmp.name)
         self.repo = self.base / "FEP test"
         self.repo.mkdir()
-        for name in ("server.env", "run_fep.sh", "prepare_environment.py"):
+        for name in ("server.env", "run_fep.sh", "prepare_environment.py", "his_environment.py"):
             shutil.copy2(ROOT / name, self.repo / name)
         for name in (
             "ADI-98218_seed_10086",
@@ -231,6 +232,47 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual(self.local.stat().st_mode & 0o777, 0o600)
         self.assertIn("未覆盖", self.launch(*self.setup_args, "--cpu-jobs", "8", expected=2))
         self.assertEqual(self.local.read_text(), preview)
+
+    def test_his_plan_uses_active_tools_without_writes(self):
+        tools = self.base / "share directory/fep-vhh/amber26-py312"
+        self.launch(*self.setup_args, "--user-tools", str(tools))
+        saved = self.local.read_bytes()
+        log = self.launch("setup", "--his", "--dry-run")
+        self.assertIn(f"REDUCE_HET_DICT 4.17 → {tools}/reduce-dict-4.17", log)
+        self.assertNotIn("GPU 规格", log)
+        self.assertNotIn("REDUCE 4.17 →", log)
+        self.assertNotIn("propka==", log)
+        self.assertNotIn("gemmi==", log)
+        self.assertFalse(tools.exists())
+        self.assertEqual(saved, self.local.read_bytes())
+        dictionary = self.amber / "dat/reduce_wwPDB_het_dict.txt"
+        dictionary.write_text("mock dictionary")
+        self.assertIn("无需安装", self.launch("setup", "--his"))
+        self.assertFalse(tools.exists())
+
+    def test_his_arguments_and_overrides(self):
+        tools = self.base / "user"
+        self.launch(*self.setup_args, "--user-tools", str(tools))
+        self.launch("setup", "--install", expected=2)
+        self.launch("setup", "--his", "--user-tools", str(tools), expected=2)
+        self.launch("setup", "--his", "--dry-run", "--install", expected=2)
+        self.environ["PROPKA"] = str(self.base / "invalid-propka")
+        self.assertIn("未找到 PROPKA", self.launch("setup", "--his", expected=1))
+        self.assertFalse(tools.exists())
+
+    def test_unsafe_tools_directory_in_profile_is_rejected(self):
+        alias = self.base / "link"
+        alias.symlink_to(self.amber, target_is_directory=True)
+        for target in (
+            self.amber / "extras",
+            Path(sys.prefix) / "packages",
+            alias / "nested",
+            self.repo,
+        ):
+            self.assertIn(
+                "重叠", self.launch(*self.setup_args, "--user-tools", str(target), expected=2)
+            )
+        self.assertFalse(self.local.exists())
 
     def test_custom_profile_and_restricted_cards(self):
         self.launch(*self.setup_args, "--cpu-jobs", "2", "--gpu-ids", "0,1")
