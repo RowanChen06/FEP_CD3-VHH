@@ -1,0 +1,10 @@
+CD3-VHH min3 backbone-restrained minimization
+&cntrl
+  imin = 1, irest = 0, ntx = 1, ntxo = 1,
+  ntmin = 2, maxcyc = 5000, drms = 0.001, dx0 = 0.001,
+  ntb = 1, ntp = 0, igb = 0, cut = 10.0,
+  ntc = 1, ntf = 1,
+  ntr = 1, restraint_wt = 2.0,
+  restraintmask = ':1-84,86-189,191-308@N,CA,C,O,OXT',
+  ntpr = 100, ntwe = 0, ntwx = 0, ntwr = 5000,
+/
