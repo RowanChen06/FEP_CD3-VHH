@@ -1,48 +1,26 @@
-"""只读复用已核实版本的 min1、min2、min3_sd。旧的混合算法 min3 不能替代 min3_sd。
-保留原收据和它在下游的 SHA-256，坐标、拓扑、日志及其他输入仍按原收据逐项核验。
-"""
+"""第 5 步运行前检查端点目录。旧文件留在原处，明确报出冲突，禁止混用旧轮次。"""
 
-import json
-from hashlib import sha256
-
-from fep_common import STAGES, digest
+import re
 
 from . import ROUNDS
 
-# 摘要涵盖第 5 步公共计算模块、入口及输入模板。按来源限定可复用的轮次。
-PREVIOUS = {
-    "84df18c5dab9adb5a57d76989ee0441cc5a1b629929f6b500840514d00fd37a3": ("min1", "min"),  # a975669
-    "92df1b7585eb38ba6e22c3e54d7016019203827f8b8ce2f4117f464eccc439d0": ("min1", "min"),  # e34c277
-    "76e3c0ae0a246899b56103c3478401b37ffd3cfbcc764f6811b173b02f8887ee": (
-        "min1",
-        "min",
-        "min3_sd",
-    ),  # fd36753
-}
-CURRENT = "14c74665cc249c951bad1bf2b22cddebe51f93ad244fadf1d7c7ea930acf0e78"
+RESULT = re.compile(
+    r"(min(?:\d+(?:_sd)?)?)(?:_metrics\.json|"
+    r"\.(?:in|out|mdinfo|rst7|nc|engine\.log|metrics\.json|complete\.json))"
+)
 
 
-def signature(code, local):
-    return sha256(json.dumps({**code, **local}, sort_keys=True).encode()).hexdigest()
-
-
-def legacy_inputs(info, current, root):
-    """返回仅在内存中换算过入口及模板摘要的输入表。不匹配时拒绝继续。"""
-    saved = info.get("project_inputs")
-    label = info["label"]
-    if (
-        not isinstance(saved, dict)
-        or saved.keys() != current.keys()
-        or saved["parameters"] != current["parameters"]
-        or saved["parameters"]["round"] != ROUNDS.get(label)
-        or not isinstance(saved["code"], dict)
-        or saved["code"].keys() != current["code"].keys()
-    ):
-        return None
-    paths = [f"{STAGES[5]}/{file}" for file in ("minimize.py", "min.in")]
-    old = {p: info["inputs"].get(p) for p in paths}
-    new = {p: digest(root / p) for p in paths}
-    allowed = PREVIOUS.get(signature(saved["code"], old), ())
-    if label not in allowed or signature(current["code"], new) != CURRENT:
-        return None
-    return {**info["inputs"], **new}
+def check_layout(folder):
+    """只查看当前端点，历史归档不参与状态判断或续算。"""
+    if not folder.is_dir():
+        return
+    names = {path.name for path in folder.iterdir()}
+    for name in sorted(names):
+        match = RESULT.fullmatch(name)
+        if not match:
+            continue
+        label = match[1]
+        if label not in ROUNDS or name.endswith("_metrics.json"):
+            raise ValueError(f"发现旧版最小化文件，请先独立归档对应批次 {folder / name}")
+        if f"{label}.complete.json" not in names:
+            raise ValueError(f"{label} 缺少完成记录，保留并核查已有文件 {folder / name}")

@@ -21,14 +21,14 @@ ion_ion_min_angstrom = 2.5
 interface_radius_angstrom = 5.0      # 同时距 CD3、VHH 重原子不超过此值
 his_contact_min_angstrom = 2.8       # HIS 咪唑环与其他链的重原子，提示短接触
 
-# 第 5 步。每个端点依次进行四轮，全部以第 4 步 system.inpcrd 为约束参考。
+# 第 5 步。每个端点依次进行两轮，全部以第 4 步 system.inpcrd 为约束参考。
 # maxcyc 是各轮迭代次数上限。达到 drms 允许提前结束。第 6 步另行验收末态梯度。
 # 仅约束蛋白主链，排除 NME、氢、侧链和溶剂。力常数单位 kcal/(mol·Å²)。
 [minimization]
 restraint_atoms = ["N", "CA", "C", "O", "OXT"]
 cutoff_angstrom = 10.0
-ntpr = 100                          # 前三轮的能量记录间隔
-ntwr = 5000                         # 前三轮的重启文件写出间隔
+ntpr = 100                          # 每轮的能量记录间隔
+ntwr = 5000                         # 每轮的重启文件写出间隔
 
 [minimization.min1]
 ntmin = 1                           # 前 ncyc 步最速下降，之后共轭梯度
@@ -44,27 +44,8 @@ maxcyc = 5000
 ncyc = 500
 drms = 0.001
 
-# 从第二轮 min.rst7 起算，纯最速下降使用独立前缀 min3_sd。
-[minimization.min3]
-ntmin = 2                           # 全程最速下降，不切换到共轭梯度，无需 ncyc
-restraint_wt = 2.0
-maxcyc = 5000
-drms = 0.001
-dx0 = 0.001                          # 最速下降初始步长，Å
-
-# 从 min3_sd.rst7 起算。先做短程最速下降，再用共轭梯度精修，独立写入 min4.*。
-[minimization.min4]
-ntmin = 1
-restraint_wt = 2.0
-maxcyc = 1000
-ncyc = 50                           # 计入 1000 步总上限
-dx0 = 0.0001                        # 初始搜索步长，Å
-drms = 0.001
-ntpr = 10
-ntwr = 1000
-
 # 第 6 步。以下是复核提示阈值，不参与建模或能量计算。
-# HIS 与初始界面离子沿用 [checks] 的判定距离。
+# HIS 与所有离子沿用 [checks] 的判定距离。
 [min_check]
 peptide_range_angstrom = [1.15, 1.60]
 disulfide_range_angstrom = [1.80, 2.30]
@@ -73,13 +54,23 @@ chi3_deviation_deg = 30.0            # |χ3| 偏离 90° 的允许范围
 leap_contact_min_angstrom = 1.5      # 跟踪第 4 步报告的原子对，含氢
 heavy_contact_min_angstrom = 2.0     # 非键合溶质重原子
 interface_cutoff_angstrom = 4.0
-# 只比较末轮梯度，单位 kcal/(mol·Å)。等于上限通过，提前异常停止等仍需复核。
+# 升温前的几何筛查，检查末态相对建模初态的变化。仅复合物检查界面。
+backbone_rmsd_max_angstrom = 1.0
+interface_rmsd_max_angstrom = 1.5
+native_contact_fraction_min = 0.70   # 保留的初始接触数 / 初始接触数
+heavy_bond_deviation_angstrom = 0.20 # 溶质重原子键相对拓扑平衡键长的最大偏差
+hydrogen_bond_deviation_angstrom = 0.10  # 涉氢共价键及水分子的 H–H 约束距离
+water_contact_min_angstrom = 2.0    # 水氧到溶质重原子
+# 仅验收第二轮实际末态，梯度单位 kcal/(mol·Å)。超过 review 需复核，
+# 超过 priority 优先排查。项目筛查线与优化器 drms 各自独立。
 rms_review = 0.05
 gmax_review = 5.0
+rms_priority = 0.10
+gmax_priority = 10.0
 tail_points = 10                    # 每轮最后几个不同步数的打印点。用于诊断，不替代末态验收。
 
 # 第 7–8 步。保留原来的时长、温度及压力设置，时间单位 ps。
-# 各段累计时间和输出帧数由程序推算。升温及受约束的 NPT 均参考已复核的 min4.rst7。
+# 各段累计时间和输出帧数由程序推算。升温及受约束的 NPT 均参考已复核的 min2.rst7。
 [dynamics]
 temperature_K = 300.0
 cutoff_angstrom = 10.0

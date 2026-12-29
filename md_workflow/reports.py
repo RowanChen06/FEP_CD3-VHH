@@ -5,7 +5,7 @@ from fep_common import ERRORS, LABELS, ROOT, STAGES, receipt, verify
 from leap_build.report import _write_reports, report_suffix
 
 from .config import FINAL_MIN, ROUNDS, review
-from .logs import read_metrics, review_issues
+from .logs import abnormal_stop, read_metrics, review_issues
 
 IDENTITY = ("design_id", "system", "parent_id", "mutations")
 
@@ -45,6 +45,10 @@ def segment_results(case, stage, result):
         if receipt(case, stage, label).is_file():
             try:
                 verify(case, stage, label)
+                if stage == 5 and abnormal_stop(read_metrics(case, label)):
+                    stopped = True
+                    yield label, "STOPPED", f"{label} 异常停止，保留本轮诊断"
+                    continue
             except ERRORS as exc:
                 stopped = True
                 yield label, "FAIL", str(exc)
@@ -69,7 +73,6 @@ def simulation_summary(stage, selected, outcomes, args):
             "ntmin",
             "maxcyc",
             "ncyc",
-            "dx0",
             "ntpr",
             "ntwr",
             "drms",
@@ -103,7 +106,7 @@ def simulation_summary(stage, selected, outcomes, args):
                 endpoint=folder.relative_to(directory).as_posix(),
                 error=error,
             )
-            if status in {"DONE", "SKIP"}:
+            if status in {"DONE", "SKIP", "STOPPED"}:
                 if stage == 5:
                     data = read_metrics(case, label)
                     history.append(data)
@@ -116,7 +119,6 @@ def simulation_summary(stage, selected, outcomes, args):
                         ntmin=params["ntmin"],
                         maxcyc=data["maxcyc"],
                         ncyc=params.get("ncyc", ""),
-                        dx0=params.get("dx0", ""),
                         ntpr=params["ntpr"],
                         ntwr=params["ntwr"],
                         drms=data["drms"],
@@ -145,7 +147,7 @@ def simulation_summary(stage, selected, outcomes, args):
                         restraint_wt=params["restraint_wt"],
                     )
             rows.append(row)
-    # 用新末轮前缀区分汇总，保留历史两轮及三轮汇总，包括相同的端点选择。
+    # 按末轮配置名区分汇总，保留既往批次的其他版本。
     stem = {5: f"min_summary_{FINAL_MIN}", 7: "heat_summary", 8: "npt_summary"}[stage]
     name = stem + report_suffix(selected, args) + ".csv"
     columns = (*IDENTITY, "segment", "status", *fields, "endpoint", "error")

@@ -1,5 +1,5 @@
-"""在 Amber 原子编号与原始 PDB 位点间建立对应，并比较初态及四轮末态的几何。
-用周期晶胞最短距离处理跨边界的原子对；角度由连续的最短键向量计算。
+"""在 Amber 原子编号与原始 PDB 位点间建立对应，并比较初态及两轮末态的几何。
+用周期晶胞最短距离处理跨边界的原子对，角度由连续的最短键向量计算。
 """
 
 import math
@@ -9,10 +9,12 @@ from itertools import product
 
 from fep_common import require
 
+from leap_build.quality import IONS
+
 from . import ROUNDS
 
-# min3 对应 min3_sd，保留原有末态列名 after，现对应第五帧 min4。
-FRAMES = ("before", *tuple(ROUNDS.values())[:-1], "after")
+# 初态与每一轮使用明确列名，便于跨表核对。
+FRAMES = ("build", *ROUNDS)
 PAIR_FIELDS = (
     "kind",
     "region",
@@ -21,15 +23,25 @@ PAIR_FIELDS = (
     "amber_atom_1",
     "amber_atom_2",
     *(f"{frame}_A" for frame in FRAMES),
-    "review_after",
+    "review_min2",
 )
 ION_FIELDS = (
     "species",
     "atom_index",
     *(f"{frame}_{part}_A" for frame in FRAMES for part in ("cd3", "vhh")),
-    "at_interface_after",
-    "review_after",
+    "min2_cd3_site",
+    "min2_vhh_site",
+    "min2_solute_site",
+    "min2_solute_A",
+    "min2_ion_atom",
+    "min2_ion_A",
+    "at_interface_build",
+    "at_interface_min2",
+    "solute_short_min2",
+    "ion_short_min2",
+    "review_min2",
 )
+WATER_FIELDS = ("water_oxygen", "solute_atom", "solute_site", "distance_A")
 
 
 def site(row):
@@ -152,7 +164,7 @@ def link_geometry(top, rows, frames, cfg):
             for name, value in zip(("cb_sg_sg", "sg_sg_cb", "chi3"), angles):
                 row[f"{label}_{name}_deg"] = f"{value:.3f}" if ss else ""
             row[label + "_flags"] = "|".join(flags)
-        row["review_after"] = int(bool(row["after_flags"]))
+        row["review_min2"] = int(bool(row["min2_flags"]))
         records.append(row)
     return records
 
@@ -224,42 +236,95 @@ def his_pairs(top, rows, atoms, frames, cutoff):
 
 
 def interface_ions(top, rows, atoms, frames, ions, cfg):
-    """仅追踪建模时已标注的界面离子，逐帧重新定位两侧最近重原子。"""
-    flagged = [r for r in ions if r["at_interface"] == "1"]
-    if not flagged:
+    """每帧筛查全部离子，只展开界面或短接触候选。游离态不填 CD3 距离。"""
+    expected = {
+        top.residue_starts[i]: IONS[name.upper()]
+        for i, name in enumerate(top.residue_names)
+        if i >= top.solute_nres and name.upper() in IONS
+    }
+    registered = {int(row["atom_index"]) - 1: row["species"] for row in ions}
+    require(
+        len(registered) == len(ions) and registered == expected,
+        "初始离子清单与拓扑不符",
+    )
+    if not expected:
         return []
-    groups = [[], []]
-    for a, (i, _) in atoms.items():
-        if not hydrogen(top.atom_names[a]) and rows[i]["resname"] != "NME":
-            groups[int(rows[i]["pdb_chain"] == "H")].append(a)
+    cutoff = cfg["interface_radius_angstrom"]
+    solute_cut = cfg["ion_solute_min_angstrom"]
+    ion_cut = cfg["ion_ion_min_angstrom"]
+    heavy = [j for j in atoms if not hydrogen(top.atom_names[j])]
+    groups = {
+        j: "vhh" if rows[atoms[j][0]]["pdb_chain"] == "H" else "cd3"
+        for j in heavy
+        if rows[atoms[j][0]]["resname"] != "NME"
+    }
+    sides = [[j for j in groups if groups[j] == key] for key in ("cd3", "vhh")]
+    candidates = {int(r["atom_index"]) - 1 for r in ions if r["at_interface"] == "1"}
+    for state, cell in frames:
+        search = neighbors(cell, state.coordinates, heavy, max(cutoff, solute_cut))
+        other = neighbors(cell, state.coordinates, expected, ion_cut)
+        for i in expected:
+            if i in candidates:
+                continue
+            near = list(search(i))
+            if (
+                any(d < solute_cut for _, d in near)
+                or len({groups[j] for j, d in near if j in groups and d <= cutoff}) == 2
+                or any(d < ion_cut for _, d in other(i))
+            ):
+                candidates.add(i)
+
+    def nearest(frame, i, indices):
+        state, cell = frame
+        return min(
+            ((cell.distance(state.coordinates, i, j), j) for j in indices if i != j),
+            default=(math.inf, None),
+        )
+
     records = []
-    for ion in flagged:
-        index = int(ion["atom_index"]) - 1
-        require(
-            top.residue_starts[len(rows)] <= index < len(top.atom_names)
-            and top.atom_names[index].upper() == ion["species"].upper(),
-            "初始离子与拓扑不符",
+    for i in sorted(candidates):
+        row = dict(species=expected[i], atom_index=i + 1)
+        for name, frame in zip(FRAMES, frames, strict=True):
+            cd3, vhh = (nearest(frame, i, side) for side in sides)
+            for key, (d, j) in (("cd3", cd3), ("vhh", vhh)):
+                row[f"{name}_{key}_A"] = f"{d:.4f}" if j is not None else ""
+                if name == "min2":
+                    row[f"min2_{key}_site"] = atoms[j][1] if j is not None else ""
+            if name in ("build", "min2"):
+                row[f"at_interface_{name}"] = int(max(cd3[0], vhh[0]) <= cutoff)
+        distance, atom = nearest(frames[-1], i, heavy)
+        separation, other = nearest(frames[-1], i, expected)
+        row.update(
+            min2_solute_site=atoms[atom][1],
+            min2_solute_A=f"{distance:.4f}",
+            min2_ion_atom=other + 1 if other is not None else "",
+            min2_ion_A=f"{separation:.4f}" if other is not None else "",
+            solute_short_min2=int(distance < solute_cut),
+            ion_short_min2=int(separation < ion_cut),
+            review_min2=int(row["at_interface_min2"] or distance < solute_cut or separation < ion_cut),
         )
-        values = [
-            min(cell.distance(state.coordinates, index, a) for a in group)
-            for state, cell in frames
-            for group in groups
-        ]
-        at_interface = max(values[-2:]) <= cfg["interface_radius_angstrom"]
-        review = at_interface or min(values[-2:]) < cfg["ion_solute_min_angstrom"]
-        records.append(
-            dict(
-                zip(
-                    ION_FIELDS,
-                    (
-                        ion["species"],
-                        index + 1,
-                        *(f"{v:.4f}" for v in values),
-                        int(at_interface),
-                        int(review),
-                    ),
-                    strict=True,
+        records.append(row)
+    return records
+
+
+def water_contacts(top, atoms, frame, cutoff):
+    """用周期网格筛出末态水氧与溶质重原子的近距离重叠，不把水氢当作独立碰撞。"""
+    state, cell = frame
+    heavy = [j for j in atoms if not hydrogen(top.atom_names[j])]
+    search = neighbors(cell, state.coordinates, heavy, cutoff)
+    records = []
+    for i in range(top.solute_nres, len(top.residue_names)):
+        if top.residue_names[i].upper() in IONS:
+            continue
+        oxygen = top.atom(i, "O")
+        for j, dist in search(oxygen):
+            if dist < cutoff:
+                records.append(
+                    dict(
+                        water_oxygen=oxygen + 1,
+                        solute_atom=j + 1,
+                        solute_site=atoms[j][1],
+                        distance_A=f"{dist:.4f}",
+                    )
                 )
-            )
-        )
     return records

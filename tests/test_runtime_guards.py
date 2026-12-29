@@ -101,7 +101,7 @@ def approval_copy(framework, sample):
                 shutil.copyfile(fw / path.relative_to(root), path)
                 case.directory(6).mkdir(parents=True)
                 (case.directory(6) / "check_summary.json").write_text(
-                    json.dumps({"quality": quality, "final_restart": "min4.rst7"})
+                    json.dumps({"quality": quality, "final_restart": "min2.rst7"})
                 )
                 common.receipt(case, 6, "check").write_text(case.name)
             minimum = root / common.MIN_CHECK_DIR / "min_review.csv"
@@ -195,7 +195,7 @@ class ApprovalTests(unittest.TestCase):
             minimum.write_bytes(approved)
             job.unchanged()
             (child.directory(6) / "check_summary.json").write_text(
-                '{"quality":"PASS","final_restart":"min4.rst7"}'
+                '{"quality":"PASS","final_restart":"min2.rst7"}'
             )
             with self.assertRaisesRegex(ValueError, "端点记录"):
                 job.unchanged()

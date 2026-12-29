@@ -14,45 +14,58 @@ id=p246
 ./run_fep.sh "$fw" 5 --design "$id" --dry-run
 ```
 
-正式执行第 5 步用 `./run_fep.sh "$fw" 5 --design "$id" --run`。完成并检查后，逐步将编号换为 6、7、8、9。改用 `--all` 处理清单中的全部独立端点。每条命令只运行一个阶段。
+确认第 4 步完成并核对预览后，分开执行以下命令。每条命令只处理指定阶段，默认覆盖复合物和游离态。
 
-第 5、7、8 步每张空闲 GPU 同时处理一个端点，可用 `--gpus 0,2 --jobs 2` 缩小范围。第 6、9 步使用 CPU。多卡验收时，进程内的 NetCDF 读操作串行，GPU 计算仍可并行。
+```bash
+./run_fep.sh "$fw" 5 --design "$id" --run --verify-all
+./run_fep.sh "$fw" 5 --design "$id" --status --verify-all
+./run_fep.sh "$fw" 6 --design "$id" --run --verify-all
+./run_fep.sh "$fw" 6 --design "$id" --status --verify-all
+```
 
-## 第 5–6 步 · 最小化和复核
+用 `--all` 替代 `--design "$id"` 可处理所有端点。第 5、7、8 步每张空闲 GPU 同时处理一个端点，可用 `--gpus 0,2 --jobs 2` 指定范围。第 6、9 步使用 CPU。
 
-所有端点按相同顺序执行四轮。每轮达到本轮 RMS 梯度目标即可提前结束，随后仍进入下一轮。均以 `system.inpcrd` 为约束参考，只约束主链 N、CA、C、O 和已有 OXT。力常数单位为 kcal/(mol·Å²)，梯度单位为 kcal/(mol·Å)。
+## 第 5 步 · 两轮主链约束最小化
 
-| 轮次 | 起点 → 末态 | 力常数 | 最多步数 | 其中最速下降 | RMS 梯度目标 |
+先在较强约束下松弛溶剂和侧链，再降低主链约束。两轮的参考坐标均为第 4 步 `system.inpcrd`，只约束蛋白主链 N、CA、C、O 和已有 OXT，排除 NME。优先使用单卡 `pmemd.cuda_DPFP`，以预览的 `PMEMD_MIN` 为准。
+
+| 轮次 | 初始坐标 → 末态 | 约束力常数 | 最多迭代 | 其中最速下降 | 梯度目标 drms |
 |---|---|---:|---:|---:|---:|
 | min1 | `system.inpcrd` → `min1.rst7` | 10 | 5000 | 1000 | 0.01 |
-| min2 | `min1.rst7` → `min.rst7` | 2 | 5000 | 500 | 0.001 |
-| min3（纯最速下降） | `min.rst7` → `min3_sd.rst7` | 2 | 5000 | 5000 | 0.001 |
-| min4（精修） | `min3_sd.rst7` → `min4.rst7` | 2 | 1000 | 50 | 0.001 |
+| min2 | `min1.rst7` → `min2.rst7` | 2 | 5000 | 500 | 0.001 |
 
-第三轮为纯最速下降，初始步长 `dx0 = 0.001` Å。第四轮将 `dx0` 减至 0.0001 Å，前 50 步最速下降，随后共轭梯度，每 10 步打印一次。第 5 步优先用单卡 `pmemd.cuda_DPFP`，以预览中的 `PMEMD_MIN` 路径为准。
+力常数单位为 kcal/(mol·Å²)，梯度单位为 kcal/(mol·Å)。每轮最速下降后切换到共轭梯度，达到本轮 `drms` 可提前结束。迭代步数不换算为模拟时间。第一轮提前收敛仍要做第二轮，第二轮结束后停止。
 
-`PENDING min4 (verified min1,min2,min3_sd)` 表示前三轮可复用。核对后把第 5 步的 `--dry-run` 换成 `--run --verify-all` 即可追加第四轮。`min_summary_min4*.csv` 记录各轮完成（`DONE`）、复用（`SKIP`）和是否达到 `drms`（`converged`）。已有结果校验失败时先查差异，保留历史文件。
+端点目录 `5_constrained_minimization/<体系>/<端点>/` 按 `min1.*`、`min2.*` 保存 `.in`、`.out`、`.engine.log`、`.rst7`、`.metrics.json`、`.complete.json` 及实际生成的 `.mdinfo`。阶段汇总为 `min_summary_min2*.csv`。其中 `DONE` 表示已完成，`SKIP` 表示校验后复用，`converged` 表示达到本轮梯度目标。若第一轮异常中止，汇总分别标记 `STOPPED` 和 `NOT_RUN`。
 
-第 6 步写入 `6_min_check/min4/`，原 `6_min_check/min3_sd/` 中的报告和人工决定保留。逐端点检查以下文件。
+续算仅使用同一端点的有效完成记录。遇到旧命名、孤立产物或校验不符，先保留并排查对应批次。历史结果应放在活动阶段之外，禁止直接改名冒充新结果。
 
-- 几何表对照建模初态和四轮末态，共五帧。`min3` 列对应 `min3_sd.rst7`，`after` 列对应 `min4.rst7`。检查肽键、二硫键、LEaP 短接触、HIS 和建模时标出的界面离子。
-- `min_log.tsv` 按轮逐个列出已打印的梯度。相同步数只计一次，以 `FINAL RESULTS` 为准。
-- `gradient_tail.csv` 按轮统计末 `tail_points` 个打印点（默认 10 个，不足时取实际点数）的 RMS 和 GMAX 最小值、中位数、最大值、总体标准差及同时达标比例。单点不填标准差。另列线搜索重启次数和重复失败标记。
-- `gmax_frequency.csv` 按 Amber 原子号分别统计全轮和末段的 GMAX 出现次数与比例。分母是该轮或末段实际打印点数。末段并列时优先显示全轮次数多者，再按原子号排序。
+## 第 6 步 · 升温前复核
 
-查看 `min_check_summary*.csv` 的 `review_codes` 和 `heat_gate`。`tail_*` 仅汇总第四轮，供诊断。以第四轮实际末态验收，RMS > 0.05 或 GMAX > 5.0 需复核。任一轮的线搜索失败、能量升高、未达标提前停止或末态几何异常也需复核。
+在 `6_min_check/min2/` 查看 `min_check_summary*.csv` 的 `heat_gate`、`gradient_band` 和 `review_codes`。每支单独判定，复核表只收需要人工判断的端点。
 
-- `PASS` 可升温。`REVIEW` 暂停该端点。核查后若接受，在 `6_min_check/min4/min_review.csv` 对应设计、体系及 `check_sha256` 的行填 `decision=APPROVE` 和非空 `reason`。用 `./run_fep.sh "$fw" 6 --all --status` 确认显示 `APPROVED`。
-- `FAIL` 需排查后重试。更新检查记录后，原批准不会自动沿用。
+| 状态 | 处理 |
+|---|---|
+| `PASS` | 此端点可进入升温。 |
+| `REVIEW` | 暂停并检查原因。如决定接受，在 `min_review.csv` 对应设计、体系及 `check_sha256` 行填写 `decision=APPROVE` 和非空 `reason`，再用 `--status --verify-all` 核对 `APPROVED`。 |
+| `FAIL` | 输入、数值或完成记录异常，或未收敛便提前中止、出现 `REPEATED LINMIN FAILURE`。保留诊断，先排查原因。人工批准不能覆盖失败。 |
+
+有待复核或失败时命令返回 1。终端分别显示 `failed` 和 `need review`。批准绑定检查记录，重做检查后旧决定不自动生效。
+
+- **梯度**　末态 RMS > 0.05 或 GMAX > 5 需复核。超过 0.10 或 10 标为 `PRIORITY`。用满步数但未达到 `drms` 单独记录。恢复后完成的线搜索重启及轮内首末能量上升也需复核。查看 `min_log.tsv`、`gradient_tail.csv` 和 `gmax_frequency.csv`，末 10 个不同打印步只用于诊断。
+- **结构**　按 `build → min1 → min2` 比较肽键、二硫键、HIS 和短接触。主链 RMSD > 1 Å 需复核。`bond_checks.csv` 列出末态各组偏差最大的键及超限项。溶质重原子键偏差限 0.20 Å，涉氢键及水 H–H 距离偏差限 0.10 Å。`water_contacts.csv` 检查水氧与蛋白重原子重叠。
+- **离子与界面**　逐帧筛查全部离子，`interface_ions.csv` 保留界面或短接触候选及末态最近原子。复合物另查 CD3 拟合后的界面 VHH Cα RMSD 和初始接触保留率。超过 1.5 Å 或低于 70% 需复核，新增接触不计入保留率。游离态跳过界面指标。
+
+以上均为项目筛查值，详见 [min_check](../config/simulation_config.toml)。仅改复核阈值时，先归档对应第 6 步结果及受影响的后续批次，保留第 4、5 步。
 
 ## 第 7–9 步 · 升温、NPT 和交接
 
 | 阶段 | 默认过程 | 约束力常数 | 轨迹帧数 |
 |---|---|---:|---:|
-| 7 · heat | 以已复核的 `min4.rst7` 为初始坐标和约束参考，150 ps 从 10 升至 300 K，再保持 50 ps | 2 | 40 |
+| 7 · heat | 以已复核的 `min2.rst7` 为初始坐标和约束参考，150 ps 从 10 升至 300 K，再保持 50 ps | 2 | 40 |
 | 8 · npt1 → npt2 → npt3 | 300 K、1 bar 下依次运行 500、500、1000 ps，接续上段坐标和速度 | 2 → 0.5 → 0 | 100 / 100 / 200 |
 
-前两段 NPT 继续参考 `min4.rst7`，第三段解除约束。各段检查日志、重启时间、周期盒和轨迹，汇总到 `heat_summary.csv` 和 `npt_summary.csv`。保留 `npt3.rst7` 及 `npt3.nc`，后者用于[补偿离子筛选](../hybrid_topology/)。
+前两段 NPT 继续参考 `min2.rst7`，第三段解除约束。各段检查日志、重启时间、周期盒和轨迹，汇总到 `heat_summary.csv` 和 `npt_summary.csv`。保留 `npt3.rst7` 及 `npt3.nc`，后者用于[补偿离子筛选](../hybrid_topology/)。
 
 第 9 步 `--status` 只读检查末态，`--run` 写 `endpoint_check.csv`。全批双支汇总为 `endpoint_summary_both.csv`。第 10 步要求两端的报告均为 `PASS`，这仅说明文件和几何检查通过。
 

@@ -24,6 +24,9 @@ TAIL_FIELDS = (
     *(f"tail_{name}_{key}" for name in ("rms", "gmax") for key in ("min", "median", "max", "std")),
     "tail_pass_count",
     "tail_pass_fraction",
+    "tail_gmax_peak_step",
+    "tail_gmax_peak_site",
+    "tail_gmax_peak_atom_index",
     "tail_top_atom_index",
     "tail_top_site",
     "tail_top_count",
@@ -36,10 +39,23 @@ SUMMARY = (
     "final_restart",
     "rms_review",
     "gmax_review",
+    "rms_priority",
+    "gmax_priority",
+    "gradient_band",
     *(
         f"{name}_{key}"
-        for name in ROUNDS.values()
-        for key in ("steps", "converged", "rms", "gmax", "gmax_site", "gmax_atom_index")
+        for name in ROUNDS
+        for key in (
+            "steps",
+            "converged",
+            "reached_limit",
+            "linmin_restarts",
+            "repeated_linmin_failure",
+            "rms",
+            "gmax",
+            "gmax_site",
+            "gmax_atom_index",
+        )
     ),
     *TAIL_FIELDS,
     "peptide_flags",
@@ -47,11 +63,22 @@ SUMMARY = (
     "leap_pairs",
     "leap_remaining",
     "his_flags",
+    "ions_checked",
     "interface_ions",
+    "new_interface_ions",
+    "ion_solute_short",
+    "ion_ion_short",
+    "bond_flags",
+    "water_flags",
     "heavy_flags",
     "backbone_rmsd_A",
     "interface_rmsd_A",
     "interface_contacts",
+    "interface_initial_contacts",
+    "interface_native_contacts",
+    "interface_new_contacts",
+    "interface_native_fraction",
+    "interface_min_A",
 )
 
 
@@ -80,9 +107,9 @@ def disposition(case, table=None):
     """调用前应已验证 check.complete.json 及其输入和产物。"""
     data = json.loads((case.directory(6) / "check_summary.json").read_text())
     require(data.get("final_restart") == MIN_RESTART, f"第 6 步未复核当前末态 {MIN_RESTART}")
-    require(data["quality"] in ("PASS", "REVIEW"), "无效的最小化检查状态")
-    if data["quality"] == "PASS":
-        return "PASS"
+    require(data["quality"] in ("PASS", "REVIEW", "FAIL"), "无效的最小化检查状态")
+    if data["quality"] != "REVIEW":
+        return data["quality"]
     if table is None:
         table = decisions(ROOT / MIN_CHECK_DIR / "min_review.csv")
     row = table.get(key(case))
@@ -92,8 +119,13 @@ def disposition(case, table=None):
 
 
 def require_ready(case):
+    status = disposition(case)
     require(
-        disposition(case) in ("PASS", "APPROVED"),
+        status != "FAIL",
+        f"{case.name} {case.system} 第 6 步检查失败，需排查原因，不能手工放行",
+    )
+    require(
+        status in ("PASS", "APPROVED"),
         f"{case.name} {case.system} 第 6 步仍有异常，请先查看报告并填写 {MIN_CHECK_DIR}/min_review.csv",
     )
 
@@ -131,10 +163,12 @@ def check_summary(selected, outcomes, args):
             error=result.get("error", ""),
             endpoint=case.directory(6).relative_to(directory).as_posix(),
         )
-        if row["status"] == "FAIL":
+        if row["status"] == "FAIL" and not result.get("checked"):
             row["quality"] = "FAIL"
         else:
             row.update(json.loads((case.directory(6) / "check_summary.json").read_text()))
+            # SKIP 仅描述本次调度。保留原检查结论，人工决定单独反映在 heat_gate。
+            row["status"] = row["quality"]
             if row["quality"] == "REVIEW":
                 requests.append((case, row["review_codes"]))
         rows.append(row)
@@ -147,5 +181,6 @@ def check_summary(selected, outcomes, args):
         {summary: ((*IDENTITY, "status", "heat_gate", *SUMMARY, "endpoint", "error"), rows)},
     )
     print(
-        f"第 6 步汇总 {directory / summary}，{sum(r['heat_gate'] == 'REVIEW' for r in rows)} 个体系待复核"
+        f"第 6 步汇总 {directory / summary}，{sum(r['heat_gate'] == 'REVIEW' for r in rows)} 个体系待复核，"
+        f"{sum(r['heat_gate'] == 'FAIL' for r in rows)} 个失败"
     )

@@ -12,7 +12,7 @@ from amber_io import check_restart, load_build, masks
 from fep_common import LABELS, ROOT, STAGES, input_template, publish, require, verify
 
 from .config import MIN_RESTART, ROUNDS, dynamics, rounds
-from .logs import BAD_LOG, last_step, metrics
+from .logs import BAD_LOG, abnormal_stop, last_step, metrics, read_metrics
 from .trajectory import check_trajectory
 
 
@@ -39,13 +39,9 @@ def md_input(path, case, rows, label, params):
             ROUND=p["round"],
             NTMIN=p["ntmin"],
             MAXCYC=p["maxcyc"],
-            NCYC=f" ncyc = {p['ncyc']}," if "ncyc" in p else "",
+            NCYC=p["ncyc"],
             DRMS=p["drms"],
-            DX0=f" dx0 = {p['dx0']}," if "dx0" in p else "",
         )
-        for key in ("dx0", "ncyc"):
-            if key in p:
-                required[key] = p[key]
         required.update(
             imin=1,
             irest=0,
@@ -57,6 +53,7 @@ def md_input(path, case, rows, label, params):
             ntwx=0,
             ntmin=p["ntmin"],
             maxcyc=p["maxcyc"],
+            ncyc=p["ncyc"],
             drms=p["drms"],
         )
     else:
@@ -88,9 +85,10 @@ def md_input(path, case, rows, label, params):
             required.update(irest=1, ntx=5, ntb=2, ntp=1, pres0=p["pressure_bar"])
     text = render(path, case, rows, atoms=p["restraint_atoms"], markers=values)
     if label in ROUNDS:
-        for key in ("dx0", "ncyc"):
-            if key not in p:
-                require(not re.search(rf"\b{key}\s*=", text, re.I), f"{label} 不应指定 {key} {path}")
+        require(
+            not re.search(r"\bdx0\s*=", text, re.I),
+            f"{label} 沿用 Amber 默认初始步长 {path}",
+        )
     for key, value in required.items():
         fields = re.findall(r"\b" + key + r"\s*=\s*([^,\s]+)", text, flags=re.I)
         require(len(fields) == 1 and float(fields[0]) == value, f"模板 {path} 与配置中的 {key} 不一致")
@@ -107,7 +105,7 @@ def completed(directory, name, top, params):
 
 
 def template(stage, name):
-    source = "min" if stage == 5 else name
+    source = "minimize" if stage == 5 else name
     return ROOT / STAGES[stage] / f"{source}.in"
 
 
@@ -119,7 +117,7 @@ def execute(case, stage, name, args, top, rows, build, coords, reference, previo
     outputs = [f"{name}.{ext}" for ext in ("in", "out", "rst7")]
     if stage == 5:
         # mdinfo 是定时快照。很快收敛时可能尚未刷新，已有快照仍由 publish 记录并核验。
-        outputs.append(f"{name}_metrics.json")
+        outputs.append(f"{name}.metrics.json")
     else:
         outputs.extend([f"{name}.mdinfo", f"{name}.nc"])
     with publish(case, stage, name, inputs, outputs, settings=params) as work:
@@ -173,7 +171,7 @@ def execute(case, stage, name, args, top, rows, build, coords, reference, previo
             data["start"] = coords.name
             data["reference"] = reference.name
             data["engine"] = args.executable
-            (work / f"{name}_metrics.json").write_text(
+            (work / f"{name}.metrics.json").write_text(
                 json.dumps(data, indent=2, allow_nan=False) + "\n"
             )
         else:
@@ -191,7 +189,7 @@ def prepare(stage, args):
 
 
 def run_stage(stage, case, args):
-    """四轮约束均指向建模初态。升温和前两段 NPT 统一参考已复核的第四轮末态。"""
+    """两轮约束均参考建模初态。升温和前两段 NPT 统一参考已复核的第二轮末态。"""
     if args.dry_run:
         coords = {5: "system.inpcrd", 7: MIN_RESTART, 8: "heat.rst7"}[stage]
         for name, params in args.settings.items():
@@ -219,6 +217,11 @@ def run_stage(stage, case, args):
                 case, 5, name, args, top, rows, build, coords, start, previous, initial_box=state.box
             )
             previous = verify(case, 5, name)
+            if name == "min1":
+                require(
+                    not abnormal_stop(read_metrics(case, name)),
+                    "min1 异常中止，保留现场并停止第二轮",
+                )
             coords = previous.parent / f"{name}.rst7"
         return {"status": "DONE"}
     if stage == 7:

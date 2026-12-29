@@ -14,6 +14,7 @@ from synthetic_nc import make_trajectory
 
 REPO = Path(__file__).resolve().parents[1]
 ADI = REPO / "ADI-98218_seed_10086"
+ARCHIVE = ADI / "archive/p246/three_rounds_5bc5b2a"
 sys.path[:0] = [str(ADI), str(REPO)]
 
 import fep_common as common
@@ -21,6 +22,7 @@ from amber_io import Cell, Topology, load_build
 
 from leap_build.config import CONFIG, load_config, matches_snapshot
 from md_workflow import (
+    bonds,
     compat,
     config,
     diagnostics,
@@ -58,12 +60,10 @@ class Settings(Temporary):
             [
                 (10.0, 5000, 1000, 0.01),
                 (2.0, 5000, 500, 0.001),
-                (2.0, 5000, None, 0.001),
-                (2.0, 1000, 50, 0.001),
             ],
         )
-        self.assertEqual([v["ntmin"] for v in p.values()], [1, 1, 2, 1])
-        self.assertEqual(config.MIN_RESTART, "min4.rst7")
+        self.assertEqual([v["ntmin"] for v in p.values()], [1, 1])
+        self.assertEqual(config.MIN_RESTART, "min2.rst7")
         for length in (118, 119, 127):
             for bound in (True, False):
                 case = SimpleNamespace(
@@ -74,17 +74,8 @@ class Settings(Temporary):
                     self.assertIn(f"maxcyc = {params['maxcyc']}", text)
                     self.assertIn(f"ntmin = {params['ntmin']}", text)
                     self.assertIn(f"drms = {params['drms']}", text)
-                    if name == "min3_sd":
-                        self.assertIn("dx0 = 0.001,", text)
-                        self.assertNotIn("ncyc", text)
-                    elif name == "min4":
-                        self.assertIn("ncyc = 50,", text)
-                        self.assertIn("dx0 = 0.0001,", text)
-                        self.assertIn("ntpr = 10,", text)
-                        self.assertIn("ntwr = 1000,", text)
-                    else:
-                        self.assertIn(f"ncyc = {params['ncyc']}", text)
-                        self.assertNotIn("dx0", text)
+                    self.assertIn(f"ncyc = {params['ncyc']}", text)
+                    self.assertNotIn("dx0", text)
                     self.assertIn(f"restraint_wt = {params['restraint_wt']}", text)
                     mask = f":1-84,86-189,191-{190 + length}" if bound else f":1-{length}"
                     self.assertIn(mask + "@N,CA,C,O,OXT", text)
@@ -98,8 +89,7 @@ class Settings(Temporary):
         snapshot = load_config()
         for key, new in [
             ("drms = 0.001", "drms = 0.003"),
-            ("dx0 = 0.001", "dx0 = 0.002"),
-            ("dx0 = 0.0001", "dx0 = 0.0002"),
+            ("native_contact_fraction_min = 0.70", "native_contact_fraction_min = 0.80"),
             ("tail_points = 10", "tail_points = 5"),
             ("rms_review = 0.05", "rms_review = 0.01"),
             ("gmax_review = 5.0", "gmax_review = 2.0"),
@@ -119,79 +109,42 @@ class Settings(Temporary):
                 saved["project_inputs"]["leap_build/config.py"] = "0" * 64
                 self.assertFalse(common.build_matches(saved, path.parent))
 
-    def test_existing_first_three_rounds_are_reusable_without_rewriting(self):
-        """只读核对已存的三轮收据和输入正文，覆盖生产中再次进入 publish 时的指纹比较。"""
+    def test_archived_run_is_intact_and_has_identical_minimization_inputs(self):
+        """旧结果只作回归样本，活动目录后续可出现独立重算的新结果。"""
+        entries = (ARCHIVE / "SHA256SUMS").read_text().splitlines()
+        self.assertEqual(len(entries), 72)
+        for line in entries:
+            sha, path = line.split("  ")
+            self.assertEqual(common.digest(ARCHIVE / path), sha)
         settings = config.rounds()
         for case in common.cases(SimpleNamespace(design=["p246"], system="both"), 5):
-            root = case.directory(5)
-            source = engine.template(5, "min1")
-            build = common.receipt(case, 4, "build")
-            start = build.parent / "system.inpcrd"
-            previous, coords = build, start
-            for label in ("min1", "min", "min3_sd"):
-                record = common.receipt(case, 5, label)
-                original = common.stamp(record)
-                inputs = [source, build.parent / "system.prmtop", build, coords, start, previous]
-                hashes = {
-                    p.relative_to(ADI).as_posix(): common.digest(p)
-                    for p in (*inputs, *common.stage_code(5))
-                }
-                self.assertEqual(
-                    common.verify(
-                        case,
-                        5,
-                        label,
-                        expected_inputs=hashes,
-                        required_outputs=[f"{label}.rst7", f"{label}_metrics.json"],
-                    ),
-                    record,
-                )
-                actual = engine.md_input(source, case, None, label, settings[label])
-                self.assertEqual(actual.encode("ascii"), (root / f"{label}.in").read_bytes())
-                self.assertEqual(common.stamp(record), original)
-                previous, coords = record, root / f"{label}.rst7"
-                saved = json.loads(record.read_text())
-                current = common.protocol_inputs(5, label)
-                self.assertEqual(compat.legacy_inputs(saved, current, ADI), hashes)
-                changed = dict(current, parameters={**current["parameters"], "drms": 0.05})
-                self.assertIsNone(compat.legacy_inputs(saved, changed, ADI))
-                self.assertIsNone(compat.legacy_inputs(dict(saved, label="min3"), current, ADI))
-                self.assertIsNone(compat.legacy_inputs(dict(saved, label="min4"), current, ADI))
-                if label != "min3_sd":
-                    self.assertIsNone(
-                        compat.legacy_inputs(dict(saved, label="min3_sd"), current, ADI)
-                    )
-                saved["inputs"]["5_constrained_minimization/min.in"] = "0" * 64
-                self.assertIsNone(compat.legacy_inputs(saved, current, ADI))
+            folder = ARCHIVE / case.directory(5).relative_to(ADI)
+            for name, archived in (("min1", "min1"), ("min2", "min")):
+                actual = engine.md_input(engine.template(5, name), case, None, name, settings[name])
+                self.assertEqual(actual.encode("ascii"), (folder / f"{archived}.in").read_bytes())
+                saved = json.loads((folder / f"{archived}.complete.json").read_text())
+                self.assertEqual(saved["project_inputs"]["parameters"], settings[name])
+            self.assertEqual(case.directory(6).relative_to(ADI).parts[:2], ("6_min_check", "min2"))
 
-    def test_previous_three_round_version_only_accepts_the_same_first_two_inputs(self):
-        """用 e34c277 的脚本和模板摘要模拟旧版收据，不依赖某次试算的输出。"""
-        case = common.cases(SimpleNamespace(design=["p246"], system="VHH"), 5)[0]
-        prior_code = {
-            "md_workflow/__init__.py": "7d466b0754dfe239bfb3baa9f1539b975c638a0e1fb5ce5fb447f6d02e5ba1e1",
-            "md_workflow/config.py": "201919af52fe154feebca5798d6de2aadfac95cdd29fb070f2d4dc4547c118bb",
-            "md_workflow/engine.py": "a8c202c8c85e7e89f6322bffdd3cdac353a8a6fc9defd995f9eb17d4edf60706",
-            "md_workflow/logs.py": "41e093c7919184c1caa4437d650c3cd5653ecc5179e46db9c06397ea410fbcce",
-        }
-        prior_inputs = {
-            f"{common.STAGES[5]}/min.in": "e480f36fcdf70bedf1b4235a6edc0f6ffa2dbf7f3cf06f3e7bac330d3cc01177",
-            f"{common.STAGES[5]}/minimize.py": "a9bc44483a2135545946d53744d33c72d3022a7b4e7320ccee7900ef9884fd4d",
-        }
-        for label in ("min1", "min"):
-            current = common.protocol_inputs(5, label)
-            saved = json.loads(common.receipt(case, 5, label).read_text())
-            saved["project_inputs"]["code"] = prior_code
-            saved["inputs"].update(prior_inputs)
-            self.assertIsNotNone(compat.legacy_inputs(saved, current, ADI))
-            current["code"]["md_workflow/engine.py"] = "0" * 64
-            self.assertIsNone(compat.legacy_inputs(saved, current, ADI))
+    def test_reject_legacy_files_and_orphans_in_the_active_directory(self):
+        for filename in ("min.rst7", "min3_sd.complete.json", "min4.out", "min1_metrics.json"):
+            with self.subTest(filename=filename):
+                path = self.tmp / filename
+                path.write_text("preserve")
+                with self.assertRaisesRegex(ValueError, "归档"):
+                    compat.check_layout(self.tmp)
+                self.assertEqual(path.read_text(), "preserve")
+                path.unlink()
+        (self.tmp / "min2.out").write_text("partial")
+        with self.assertRaisesRegex(ValueError, "完成记录"):
+            compat.check_layout(self.tmp)
 
-    def test_min4_and_review_controls_do_not_change_the_first_three_rounds(self):
+    def test_min2_and_review_controls_are_independent(self):
         original = config.rounds(self.toml)
-        self.change("dx0 = 0.0001", "dx0 = 0.0002")
-        self.change("ntpr = 10\n", "ntpr = 5\n")
+        self.change("ncyc = 500", "ncyc = 200")
         changed = config.rounds(self.toml)
-        self.assertEqual([k for k in changed if changed[k] != original[k]], ["min4"])
+        self.assertEqual([k for k in changed if changed[k] != original[k]], ["min2"])
+        self.change("gmax_priority = 10.0", "gmax_priority = 12.0")
         self.change("tail_points = 10", "tail_points = 4")
         self.assertEqual(config.review(self.toml)["tail_points"], 4)
         self.assertEqual(config.rounds(self.toml), changed)
@@ -221,26 +174,16 @@ class Settings(Temporary):
             (config.rounds, '"CA"', '"CB"'),
             (config.rounds, "drms = 0.01", "drms = nan"),
             (config.rounds, "restraint_wt = 10.0", "restraint_wt = 1.0"),
-            (config.rounds, "dx0 = 0.001", "dx0 = 0"),
             (config.rounds, "ntmin = 1", "ntmin = 2"),
-            (config.rounds, "ntmin = 2", "ntmin = 1"),
-            (config.rounds, "ntmin = 2", "ntmin = 2\nncyc = 200"),
-            (config.rounds, "[minimization.min3]", "[minimization.old]"),
-            (config.rounds, "[minimization.min4]", "[minimization.other]"),
-            (config.rounds, "dx0 = 0.0001", "dx0 = -0.001"),
-            (config.rounds, "ncyc = 50 ", "ncyc = 1000 "),
-            (config.rounds, "ntpr = 10\n", "ntpr = 1001\n"),
-            (config.rounds, "ntwr = 1000", "ntwr = 0"),
-            (
-                config.rounds,
-                "ntmin = 1\nrestraint_wt = 2.0\nmaxcyc = 1000",
-                "ntmin = 2\nrestraint_wt = 2.0\nmaxcyc = 1000",
-            ),
-            (
-                config.rounds,
-                "restraint_wt = 2.0\nmaxcyc = 1000",
-                "restraint_wt = 1.5\nmaxcyc = 1000",
-            ),
+            (config.rounds, "[minimization.min2]", "[minimization.min3]"),
+            (config.rounds, "[min_check]", "[minimization.min4]\nntmin = 1\n[min_check]"),
+            (config.rounds, "ncyc = 500", "ncyc = 5000"),
+            (config.rounds, "ntpr = 100 ", "ntpr = 5001 "),
+            (config.rounds, "ntwr = 5000", "ntwr = 0"),
+            (config.review, "rms_priority = 0.10", "rms_priority = 0.05"),
+            (config.review, "gmax_priority = 10.0", "gmax_priority = 4.0"),
+            (config.review, "native_contact_fraction_min = 0.70", "native_contact_fraction_min = 1.1"),
+            (config.review, "water_contact_min_angstrom = 2.0", "water_contact_min_angstrom = 0"),
             (config.review, "tail_points = 10", "tail_points = 1.5"),
             (config.review, "tail_points = 10", "tail_points = 0"),
             (config.review, "[1.80, 2.30]", "[2.30, 1.80]"),
@@ -274,41 +217,41 @@ class Diagnostics(Temporary):
     def test_p246_archived_logs_match_their_metrics_and_tail_counts(self):
         for case in common.cases(SimpleNamespace(design=["p246"], system="both"), 5):
             top, rows, _ = load_build(case)
-            for label in ("min1", "min", "min3_sd"):
+            folder = ARCHIVE / case.directory(5).relative_to(ADI)
+            for label, prefix in (("min1", "min1"), ("min2", "min")):
                 params = config.rounds()[label]
-                log = case.directory(5) / (label + ".out")
+                log = folder / (prefix + ".out")
                 points, warnings = logs.gradient_trace(log, params, top, rows)
-                saved = logs.read_metrics(case, label)
+                saved = json.loads((folder / (prefix + "_metrics.json")).read_text())
                 for key, value in logs.trace_metrics(points, warnings, params).items():
                     self.assertEqual(saved[key], value)
-                self.assertEqual(warnings["linmin_restarts"], int(case.bound and label == "min"))
+                self.assertEqual(warnings["linmin_restarts"], int(case.bound and label == "min2"))
                 self.assertFalse(warnings["repeated_linmin_failure"])
-                if label == "min3_sd":
+                if label == "min2":
                     tail, freq = diagnostics.gradient_statistics(points, config.review())
                     self.assertEqual((len(points), tail["tail_count"]), (51, 10))
-                    self.assertEqual(
-                        (tail["tail_first_step"], tail["tail_last_step"]), (4100, 5000)
-                    )
-                    self.assertEqual(tail["tail_pass_count"], 4 if case.bound else 8)
+                    self.assertEqual((tail["tail_first_step"], tail["tail_last_step"]), (4100, 5000))
+                    self.assertEqual(tail["tail_pass_count"], 4 if case.bound else 5)
                     self.assertEqual(sum(a["count"] for a in freq), len(points))
                     self.assertEqual(sum(a["tail_count"] for a in freq), 10)
                     if case.bound:
                         self.assertEqual(
-                            (freq[0]["gmax_atom_index"], freq[0]["gmax_site"]), (4503, "H108.CZ3")
+                            (freq[0]["gmax_atom_index"], freq[0]["gmax_site"]), (1942, "E63.CG")
                         )
-                        self.assertEqual((freq[0]["count"], freq[0]["tail_count"]), (15, 7))
-                        self.assertAlmostEqual(tail["tail_rms_median"], 0.0327265)
-                        self.assertAlmostEqual(tail["tail_gmax_median"], 5.3496)
+                        self.assertEqual(freq[0]["tail_count"], 4)
+                        self.assertEqual(tail["tail_gmax_peak_site"], "E23.CG")
+                        self.assertAlmostEqual(tail["tail_rms_median"], 0.050522)
+                        self.assertAlmostEqual(tail["tail_gmax_median"], 3.8104)
 
     def test_unique_printed_steps_and_atom_identity(self):
-        log = self.tmp / "min4.out"
+        log = self.tmp / "min2.out"
         top = SimpleNamespace(
             atom_names=["O", "O", "O"],
             residue_names=["ALA", "GLY", "WAT"],
             residue_starts=[0, 1, 2, 3],
         )
         rows = [{"pdb_chain": chain, "pdb_resseq": "42"} for chain in ("E", "H")]
-        params = config.rounds()["min4"]
+        params = config.rounds()["min2"]
         text = (
             HEADER
             + " 1 -10 1 6 O 1\n"
@@ -341,17 +284,17 @@ class Diagnostics(Temporary):
         )
         self.assertEqual(
             logs.review_issues([logs.trace_metrics(points, warning, params)], cfg),
-            ["min4_EARLY_STOP", "min4_LINMIN_FAILURE", "min4_RMS_ABOVE_LIMIT", "GMAX"],
+            ["min2_EARLY_STOP", "min2_REPEATED_LINMIN_FAILURE", "min2_RMS_ABOVE_LIMIT", "GMAX"],
         )
         for bad in (" 20 -12 0.02 3 N 2", " 20 -12 0.02 3 O 4", " 9 -12 0.02 3 O 2"):
             log.write_text(text.replace(" 20 -12 0.02 3 O 2", bad))
             with self.assertRaises(ValueError):
                 logs.gradient_trace(log, params, top, rows)
 
-    def test_min3_early_convergence_and_ceiling(self):
-        log = self.tmp / "min3_sd.out"
+    def test_min2_early_convergence_and_ceiling(self):
+        log = self.tmp / "min2.out"
         top = SimpleNamespace(atom_names=["N"], residue_names=["ALA"], residue_starts=[0, 1])
-        params = config.rounds()["min3_sd"]
+        params = config.rounds()["min2"]
         log.write_text("FINAL RESULTS\n" + HEADER + " 1 -110.0 0.0001 0.2 N 1\n")
         data = logs.metrics(log, params, top, [])
         self.assertTrue(data["converged"])
@@ -366,7 +309,7 @@ class Diagnostics(Temporary):
         self.assertEqual(logs.metrics(log, params, top, [])["issues"], ["RMS_ABOVE_TARGET"])
         log.write_text(min_log(12, "0.0123"))
         early = logs.metrics(log, params, top, [])
-        self.assertEqual(logs.review_issues([early], config.review()), ["min3_EARLY_STOP"])
+        self.assertEqual(logs.review_issues([early], config.review()), ["min2_EARLY_STOP"])
         log.write_text(min_log(5001))
         with self.assertRaises(ValueError):
             logs.metrics(log, params, top, [])
@@ -376,25 +319,25 @@ class Diagnostics(Temporary):
         self.assertEqual((cfg["rms_review"], cfg["gmax_review"]), (0.05, 5.0))
         for rms, gmax, expected in (
             (0.05, 5.0, []),
-            (0.05001, 5.0, ["min3_RMS_ABOVE_LIMIT"]),
+            (0.05001, 5.0, ["min2_RMS_ABOVE_LIMIT"]),
             (0.001, 5.001, ["GMAX"]),
-            (0.051, 5.001, ["min3_RMS_ABOVE_LIMIT", "GMAX"]),
+            (0.051, 5.001, ["min2_RMS_ABOVE_LIMIT", "GMAX"]),
         ):
             with self.subTest(rms=rms, gmax=gmax):
                 final = {"rms_gradient": rms, "gmax": gmax}
-                data = {"round": "min3", "final": final, "issues": []}
+                data = {"round": "min2", "final": final, "issues": []}
                 self.assertEqual(logs.review_issues([data], cfg), expected)
         data = {
-            "round": "min3",
+            "round": "min2",
             "final": {"rms_gradient": 0.02, "gmax": 1.0},
             "issues": ["EARLY_STOP", "LINMIN_FAILURE", "ENERGY_INCREASE"],
         }
-        self.assertEqual(logs.review_issues([data], cfg), ["min3_" + x for x in data["issues"]])
+        self.assertEqual(logs.review_issues([data], cfg), ["min2_" + x for x in data["issues"]])
 
     def test_log_and_stop_reasons(self):
-        log = self.tmp / "min.out"
+        log = self.tmp / "min2.out"
         top = SimpleNamespace(atom_names=["N"], residue_names=["ALA"], residue_starts=[0, 1])
-        for label, expected in (("min1", []), ("min", ["RMS_ABOVE_TARGET"])):
+        for label, expected in (("min1", []), ("min2", ["RMS_ABOVE_TARGET"])):
             log.write_text(min_log(5000, "2.0D-2"))
             values = logs.metrics(log, config.rounds()[label], top, [])
             self.assertEqual(values["issues"], expected)
@@ -412,7 +355,7 @@ class Diagnostics(Temporary):
         ):
             log.write_text(text)
             with self.assertRaises(ValueError):
-                logs.metrics(log, config.rounds()["min"], top, [])
+                logs.metrics(log, config.rounds()["min2"], top, [])
 
     def test_distance_mapping_and_pbc(self):
         top = Topology(["N", "H", "O", "N"], ["ALA", "GLY"], [0, 2, 4], 2, [], 0)
@@ -426,16 +369,15 @@ class Diagnostics(Temporary):
         cell = Cell((20, 20, 20, 90, 90, 90))
         frames = [
             (SimpleNamespace(coordinates=[0, 0, 0, 19.5, 0, 0, x, 0, 0, 0, 0, 0]), cell)
-            for x in (0.5, 0.9, 0.95, 1.0, 1.2)
+            for x in (0.5, 0.95, 1.2)
         ]
         result = geometry.pair_records(
             "LEAP", pairs, geometry.atom_map(top, rows), rows, frames, 1.5
         )[0]
         self.assertEqual((result["atom_1"], result["atom_2"]), ("E31.H", "H103.O"))
-        self.assertEqual(result["min2_A"], "1.4500")
-        self.assertEqual(result["min3_A"], "1.5000")
+        self.assertEqual(result["min1_A"], "1.4500")
         self.assertEqual(
-            (result["before_A"], result["after_A"], result["review_after"]), ("1.0000", "1.7000", 0)
+            (result["build_A"], result["min2_A"], result["review_min2"]), ("1.0000", "1.7000", 0)
         )
         for angle in (90, 109.471219):
             frame = (
@@ -446,22 +388,85 @@ class Diagnostics(Temporary):
             for v in angles:
                 self.assertAlmostEqual(abs(v), 90)
 
+    def test_interface_contacts_use_initial_pairs_and_validate_numbers(self):
+        (self.tmp / "interface_ca_rmsd.dat").write_text("1 0\n2 0.1\n3 1.5\n")
+        pairs = self.tmp / "interface_contacts.dat"
+        for final, codes in [(7, []), (6, ["NATIVE_CONTACT_LOSS"])]:
+            pairs.write_text(f"1 10 0 2.6\n2 9 3 2.7\n3 {final} 100 2.8\n")
+            issues = []
+            info = diagnostics.interface_metrics(self.tmp, config.review(), issues)
+            self.assertEqual(issues, codes)
+            self.assertEqual(info["interface_native_fraction"], final / 10)
+            self.assertEqual(info["interface_contacts"], final + 100)
+        pairs.write_text("1 0 0 6\n2 0 0 6\n3 0 0 6\n")
+        (self.tmp / "interface_ca_rmsd.dat").write_text("1 0\n2 0.1\n3 1.6\n")
+        issues = []
+        data = diagnostics.interface_metrics(self.tmp, config.review(), issues)
+        self.assertEqual(data["interface_native_fraction"], "")
+        self.assertEqual(issues, ["INTERFACE_RMSD", "NO_INITIAL_INTERFACE", "NO_INTERFACE"])
+        for final in ("11", "1.5"):
+            pairs.write_text(f"1 10 0 3\n2 5 1 3\n3 {final} 1 3\n")
+            with self.assertRaisesRegex(ValueError, "接触数"):
+                diagnostics.interface_metrics(self.tmp, config.review(), [])
+
+    def test_new_interface_ion_in_periodic_box_and_missing_inventory(self):
+        cell = Cell((40, 40, 40, 90, 90, 90))
+        top = Topology(["CA", "O", "Na+"], ["ALA", "GLY", "Na+"], [0, 1, 2, 3], 2, [], 0)
+        rows = [dict(pdb_chain=c, pdb_resseq="9", resname="ALA") for c in ("E", "H")]
+        frames = [
+            (SimpleNamespace(coordinates=[39, 0, 0, 5, 0, 0, x, 0, 0]), cell) for x in (19, 14, 2)
+        ]
+        ion = dict(atom_index="3", species="Na+", at_interface="0")
+        args = top, rows, geometry.atom_map(top, rows), frames
+        with self.assertRaisesRegex(ValueError, "离子清单"):
+            geometry.interface_ions(*args, [], config.review())
+        result = geometry.interface_ions(*args, [ion], config.review())[0]
+        self.assertEqual((result["at_interface_build"], result["at_interface_min2"]), (0, 1))
+        self.assertEqual((result["min2_cd3_A"], result["min2_vhh_A"]), ("3.0000", "3.0000"))
+        self.assertEqual((result["min2_cd3_site"], result["min2_vhh_site"]), ("E9.CA", "H9.O"))
+        self.assertEqual(result["review_min2"], 1)
+        self.assertEqual(result["solute_short_min2"], 0)
+
+    def test_free_vhh_ion_and_water_collisions_across_boundary(self):
+        cell = Cell((40, 40, 40, 90, 90, 90))
+        top = Topology(
+            ["CA", "Na+", "Cl-", "O", "H1", "H2"],
+            ["ALA", "Na+", "Cl-", "WAT"],
+            [0, 1, 2, 3, 6],
+            1,
+            [],
+            0,
+        )
+        rows = [dict(pdb_chain="H", pdb_resseq="9", resname="ALA")]
+        atoms = geometry.atom_map(top, rows)
+        xyz = [0, 0, 0, 39, 0, 0, 37, 0, 0, 0, 39, 0, 0, 38, 0, 1, 39, 0]
+        frame = SimpleNamespace(coordinates=xyz), cell
+        ions = [
+            dict(atom_index=str(i), species=label, at_interface="")
+            for i, label in ((2, "Na+"), (3, "Cl-"))
+        ]
+        data = geometry.interface_ions(top, rows, atoms, [frame] * 3, ions, config.review())
+        self.assertTrue(all(not r["at_interface_min2"] and not r["min2_cd3_A"] for r in data))
+        self.assertEqual([r["solute_short_min2"] for r in data], [1, 0])
+        self.assertEqual([r["ion_short_min2"] for r in data], [1, 1])
+        self.assertEqual(geometry.water_contacts(top, atoms, frame, 2)[0]["solute_site"], "H9.CA")
+
     def test_cpptraj_evidence(self):
         path = self.tmp / "contacts"
-        path.write_text("5\t Warning: Atoms 2139:SER_140@O and 3780:ARG_245@NH2 are close (1.49)\n")
+        path.write_text("3\t Warning: Atoms 2139:SER_140@O and 3780:ARG_245@NH2 are close (1.49)\n")
         self.assertEqual(diagnostics.heavy_pairs([path]), [(2138, 3779)])
-        path.write_text("6" + path.read_text()[1:])
+        path.write_text("4" + path.read_text()[1:])
         with self.assertRaises(ValueError):
             diagnostics.heavy_pairs([path])
         path.write_text("incomplete report")
         with self.assertRaises(ValueError):
             diagnostics.heavy_pairs([path])
-        path.write_text("1 0\n2 0.1\n3 0.2\n4 0.25\n5 0.3\n")
+        path.write_text("1 0\n2 0.1\n3 0.3\n")
         self.assertEqual(diagnostics.frame_values(path)[-1], [0.3])
         for text in (
             "1 0\n2 0.1\n3 0.2\n4 0.3\n",
-            "1 0\n2 nan\n3 0.2\n4 0.3\n5 0.4\n",
-            "1 0\n2 0\n3 0\n5 0\n6 0\n",
+            "1 0\n2 nan\n3 0.2\n",
+            "1 0\n2 0\n4 0\n",
         ):
             path.write_text(text)
             with self.assertRaises(ValueError):
@@ -535,7 +540,15 @@ class Handoff(Temporary):
             ["simulation_config.toml", "system.prmtop", "system.inpcrd"],
         ) as work:
             shutil.copyfile(self.toml, work / "simulation_config.toml")
-            (work / "system.prmtop").write_text("synthetic")
+            (work / "system.prmtop").write_text(
+                "%FLAG POINTERS\n%FORMAT(10I8)\n"
+                + f"{15:8}{1:8}{3:8}\n"
+                + "%FLAG BOND_EQUIL_VALUE\n%FORMAT(5E16.8)\n"
+                + f"{1.0:16.8E}{2**0.5:16.8E}\n"
+                + "%FLAG BONDS_INC_HYDROGEN\n%FORMAT(10I8)\n"
+                + "".join(f"{x:8}" for x in (36, 39, 1, 36, 42, 1, 39, 42, 2))
+                + "\n"
+            )
             (work / "system.inpcrd").write_text(self.coordinates())
             (work / "build_warnings.csv").write_text("code,message\n")
             (work / "initial_ions.csv").write_text("species,at_interface\n")
@@ -648,14 +661,10 @@ class Handoff(Temporary):
                 for line in (cwd / "check.in").read_text().splitlines()
                 if line.startswith("trajin ")
             ]
-            self.assertEqual(
-                frames, ["before.inpcrd", "min1.rst7", "min.rst7", "min3_sd.rst7", "min4.rst7"]
-            )
+            self.assertEqual(frames, ["system.inpcrd", "min1.rst7", "min2.rst7"])
             for frame in frames:
                 self.assertTrue((cwd / frame).is_file())
-            (cwd / "backbone_rmsd.dat").write_text(
-                "#Frame Backbone\n1 0\n2 0.1\n3 0.15\n4 0.18\n5 0.2\n"
-            )
+            (cwd / "backbone_rmsd.dat").write_text("#Frame Backbone\n1 0\n2 0.1\n3 0.2\n")
             (cwd / "solute_short_contacts.txt").write_text("")
             return SimpleNamespace(returncode=0)
         opts = dict(zip(cmd[2::2], cmd[3::2], strict=True))
@@ -664,10 +673,8 @@ class Handoff(Temporary):
             opts["-c"],
             dict(
                 min1="system.inpcrd",
-                min="min1.rst7",
-                min3_sd="min.rst7",
-                min4="min3_sd.rst7",
-                heat="min4.rst7",
+                min2="min1.rst7",
+                heat="min2.rst7",
                 npt1="heat.rst7",
                 npt2="npt1.rst7",
                 npt3="npt2.rst7",
@@ -678,12 +685,12 @@ class Handoff(Temporary):
             (cwd / opts["-inf"]).write_text("fixture")
         if name in config.ROUNDS:
             self.assertEqual(opts["-ref"], "system.inpcrd")
-            log = self.log_override.get(name, min_log(500 if name == "min4" else 2500))
-            if self.high_gradient and name == "min4":
+            log = self.log_override.get(name, min_log(2500))
+            if self.high_gradient and name == "min2":
                 log = log.replace("0.3 N 1", "5.1 N 1")
             restart = self.coordinates()
         else:
-            self.assertEqual(opts.get("-ref"), "min4.rst7" if name != "npt3" else None)
+            self.assertEqual(opts.get("-ref"), "min2.rst7" if name != "npt3" else None)
             p = config.dynamics()[name]
             log = f"NSTEP = {p['nstlim']}\n"
             restart = self.coordinates(p["end_ps"])
@@ -705,16 +712,57 @@ class Handoff(Temporary):
         self.assertTrue(common.already_done(self.case, 6))
         return ret["status"]
 
-    def test_min4_is_required_even_after_early_success_and_can_resume(self):
+    def test_screen_includes_hydrogens_water_and_heavy_bonds(self):
+        folder = self.case.directory(4)
+        path = folder / "system.prmtop"
+        state = engine.check_restart(folder / "system.inpcrd", self.top)
+        state[0].coordinates[3 * 13] += 0.3
+        state[0].coordinates[3 * 6] += 0.25
+        atoms = geometry.atom_map(self.top, common.read_csv(folder / "residue_map.csv"))
+        results = bonds.check_bonds(path, self.top, atoms, state, config.review())
+        issues = {r["kind"] for r in results if r["review_min2"]}
+        self.assertEqual(issues, {"solute_heavy", "water_OH", "water_HH"})
+        invalid = self.tmp / "invalid.prmtop"
+        invalid.write_text(path.read_text().replace("      36", "      37", 1))
+        with self.assertRaisesRegex(ValueError, "偏移"):
+            list(bonds.bonds_with_hydrogen(invalid, self.top))
+
+    def test_min1_abnormal_stop_prevents_min2_including_resume(self):
+        self.log_override["min1"] = min_log(20, "0.09") + "REPEATED LINMIN FAILURE\n"
+        with self.assertRaisesRegex(ValueError, "min1 异常中止"):
+            self.segment(5)
+        with self.assertRaisesRegex(ValueError, "min1 异常中止"):
+            common.already_done(self.case, 5)
+        self.assertEqual(self.calls, ["min1"])
+        self.assertTrue((self.case.directory(5) / "min1.out").is_file())
+        reports.simulation_summary(
+            5, [self.case], {("toy", "VHH"): dict(status="FAIL", error="min1 stopped")}, self.args
+        )
+        rows = common.read_csv(self.root / common.STAGES[5] / "min_summary_min2.csv")
+        self.assertEqual([r["status"] for r in rows], ["STOPPED", "NOT_RUN"])
+        self.assertEqual(rows[0]["steps"], "20")
+        self.assertFalse(rows[1]["error"])
+
+    def test_priority_gradients_require_review_and_never_pass_by_median(self):
+        self.log_override["min2"] = min_log(5000, "0.101").replace("0.3 N 1", "10.01 N 1")
+        self.segment(5)
+        self.assertEqual(self.inspect(), "REVIEW")
+        data = json.loads((self.case.directory(6) / "check_summary.json").read_text())
+        self.assertEqual(data["gradient_band"], "PRIORITY")
+        self.assertEqual(data["review_codes"], "min2_RMS_ABOVE_LIMIT|GMAX")
+        with self.assertRaisesRegex(ValueError, "第 6 步"):
+            self.segment(7)
+
+    def test_min2_is_required_even_after_early_success_and_can_resume(self):
         old_summary = self.root / common.STAGES[5] / "min_summary.csv"
         old_summary.write_text("old two-round summary\n")
-        self.log_override["min3_sd"] = min_log(100, "0.0001")
-        self.failing = "min4"
+        self.log_override["min1"] = min_log(100, "0.0001")
+        self.failing = "min2"
         with self.assertRaisesRegex(ValueError, "Amber"):
             self.segment(5)
-        self.assertEqual(self.calls, ["min1", "min", "min3_sd", "min4"])
+        self.assertEqual(self.calls, ["min1", "min2"])
         self.assertFalse(common.already_done(self.case, 5))
-        self.assertTrue(logs.read_metrics(self.case, "min")["converged"])
+        self.assertTrue(logs.read_metrics(self.case, "min1")["converged"])
         with self.assertRaises(FileNotFoundError):
             self.inspect()
         with self.assertRaises(FileNotFoundError):
@@ -722,55 +770,54 @@ class Handoff(Temporary):
         stages = [self.case.directory(4), self.case.directory(5)]
         saved = {f: common.stamp(f) for folder in stages for f in folder.iterdir() if f.is_file()}
         self.failing = ""
-        self.log_override["min4"] = "FINAL RESULTS\n" + HEADER + " 1 -125.0 0.0001 0.3 N 1\n"
-        self.no_snapshot = "min4"
+        self.log_override["min2"] = "FINAL RESULTS\n" + HEADER + " 1 -125.0 0.0001 0.3 N 1\n"
+        self.no_snapshot = "min2"
         self.segment(5)
-        self.assertEqual(self.calls, ["min1", "min", "min3_sd", "min4", "min4"])
-        self.assertIn("steps=1/1000 converged=True", reports.minimum_status(self.case))
+        self.assertEqual(self.calls, ["min1", "min2", "min2"])
+        self.assertIn("steps=1/5000 converged=True", reports.minimum_status(self.case))
         self.assertTrue(all(common.stamp(f) == stamp for f, stamp in saved.items()))
         self.assertEqual(old_summary.read_text(), "old two-round summary\n")
         self.assertTrue(common.already_done(self.case, 5))
         self.assertEqual(self.inspect(), "PASS")
         summary = json.loads((self.case.directory(6) / "check_summary.json").read_text())
-        self.assertEqual(summary["min3_steps"], 100)
-        self.assertEqual(summary["min4_steps"], 1)
+        self.assertEqual(summary["min1_steps"], 100)
+        self.assertEqual(summary["min2_steps"], 1)
         self.assertEqual(summary["tail_count"], 1)
         self.assertEqual(summary["tail_rms_std"], "")
         self.assertEqual(summary["tail_top_count"], 1)
-        self.assertTrue(summary["min4_converged"])
+        self.assertTrue(summary["min2_converged"])
         self.assertEqual(summary["backbone_rmsd_A"], 0.2)
         record = json.loads(common.receipt(self.case, 6, "check").read_text())
         for file in (
-            "min4.complete.json",
-            "min4.rst7",
-            "min3_sd.rst7",
-            "min.rst7",
+            "min2.complete.json",
+            "min2.rst7",
             "min1.rst7",
-            "min4.out",
-            "min.engine.log",
+            "min2.out",
+            "min2.engine.log",
+            "min2.metrics.json",
         ):
             self.assertIn(
                 (self.case.directory(5) / file).relative_to(self.root).as_posix(), record["inputs"]
             )
-        self.change("dx0 = 0.001", "dx0 = 0.002")
+        self.change("ncyc = 500", "ncyc = 250")
         self.assertTrue(common.already_done(self.case, 4))
-        common.verify(self.case, 5, "min")
-        with self.assertRaisesRegex(ValueError, "min3"):
+        common.verify(self.case, 5, "min1")
+        with self.assertRaisesRegex(ValueError, "min2"):
             self.segment(7)
         self.assertNotIn("heat", self.calls)
 
-    def test_min2_limit_is_history_but_line_search_warning_needs_review(self):
-        self.log_override["min"] = min_log(5000, "0.06085") + "RESTARTED DUE TO LINMIN FAILURE\n"
+    def test_min2_recovered_line_search_still_needs_review(self):
+        self.log_override["min2"] = min_log(5000, "0.06085") + "RESTARTED DUE TO LINMIN FAILURE\n"
         self.segment(5)
         self.assertEqual(self.inspect(), "REVIEW")
         summary = common.read_csv(self.root / common.MIN_CHECK_DIR / "min_check_summary.csv")[0]
-        self.assertEqual(summary["review_codes"], "min2_LINMIN_FAILURE")
+        self.assertEqual(summary["review_codes"], "min2_LINMIN_FAILURE|min2_RMS_ABOVE_LIMIT")
         self.assertEqual(summary["heat_gate"], "REVIEW")
         self.assertEqual(float(summary["min2_rms"]), 0.06085)
-        self.assertEqual(float(summary["min3_rms"]), 0.0001)
-        self.assertEqual(float(summary["min4_rms"]), 0.0001)
+        self.assertEqual(summary["gradient_band"], "REVIEW")
+        self.assertEqual(summary["min2_linmin_restarts"], "1")
         tails = common.read_csv(self.case.directory(6) / "gradient_tail.csv")
-        self.assertEqual([r["prefix"] for r in tails], ["min1", "min", "min3_sd", "min4"])
+        self.assertEqual([r["round"] for r in tails], ["min1", "min2"])
         self.assertEqual(tails[1]["linmin_restarts"], "1")
         self.assertEqual(tails[1]["repeated_linmin_failure"], "False")
         log = (self.case.directory(6) / "min_log.tsv").read_text()
@@ -778,31 +825,35 @@ class Handoff(Temporary):
         with self.assertRaisesRegex(ValueError, "第 6 步"):
             self.segment(7)
 
-    def test_original_min3_results_and_approvals_are_isolated(self):
-        fifth = self.case.directory(5)
+    def test_rechecking_without_new_results_keeps_summary_and_manual_decisions(self):
+        self.high_gradient = True
+        self.segment(5)
+        self.assertEqual(self.inspect(), "REVIEW")
+        base = self.root / common.MIN_CHECK_DIR
+        table = base / "min_review.csv"
+        rows = common.read_csv(table)
+        rows[0]["decision"] = "HOLD"
+        rows[0]["reason"] = "awaiting verification"
+        common.write_csv(table, rows)
+        previous = {p: common.digest(p) for p in base.rglob("*") if p.is_file()}
+        review.check_summary([self.case], {("toy", "VHH"): dict(status="SKIP")}, self.args)
+        self.assertEqual(previous, {p: common.digest(p) for p in base.rglob("*") if p.is_file()})
+        self.assertEqual(review.disposition(self.case), "REVIEW")
+
+    def test_archive_and_old_review_do_not_supply_current_results_or_approval(self):
+        archive = self.root / "archive/toy/previous"
+        fifth = archive / common.STAGES[5] / "VHH/toy/parent"
         sixth = self.root / common.STAGES[6]
-        old = sixth / "VHH/toy/parent"
-        old.mkdir(parents=True)
-        prior = sixth / "min3_sd/VHH/toy/parent"
-        prior.mkdir(parents=True)
-        fifth.mkdir(parents=True)
         files = [
-            fifth / "min3.complete.json",
-            fifth / "min3.rst7",
-            fifth / "min3_metrics.json",
-            fifth / "min3.out",
-            self.root / common.STAGES[5] / "min_summary_min3_sd.csv",
-            prior / "check.complete.json",
-            prior / "check_summary.json",
+            fifth / file for file in ("min1.complete.json", "min.rst7", "min3_sd.rst7", "min4.rst7")
+        ] + [
             sixth / "min3_sd/min_review.csv",
-            sixth / "min3_sd/min_check_summary.csv",
-            self.root / common.STAGES[5] / "min_summary_3rounds.csv",
-            old / "check.complete.json",
-            old / "check_summary.json",
             sixth / "min_review.csv",
-            sixth / "min_check_summary.csv",
+            sixth / "min4/VHH/toy/parent/check.complete.json",
+            archive / common.MIN_CHECK_DIR / "min_review.csv",
         ]
         for file in files:
+            file.parent.mkdir(exist_ok=True, parents=True)
             file.write_text("archived, do not read or replace\n")
         original = {f: common.stamp(f) for f in files}
         self.assertFalse(common.already_done(self.case, 5))
@@ -812,22 +863,22 @@ class Handoff(Temporary):
         with self.assertRaises(FileNotFoundError):
             self.segment(7)
         self.assertEqual(self.inspect(), "REVIEW")
-        self.assertEqual(self.calls, ["min1", "min", "min3_sd", "min4", "check"])
-        self.assertTrue((sixth / "min4/min_review.csv").is_file())
-        self.assertTrue((sixth / "min4/VHH/toy/parent/check.complete.json").is_file())
+        self.assertEqual(self.calls, ["min1", "min2", "check"])
+        self.assertTrue((sixth / "min2/min_review.csv").is_file())
+        self.assertTrue((sixth / "min2/VHH/toy/parent/check.complete.json").is_file())
         self.assertEqual(original, {f: common.stamp(f) for f in files})
 
     def test_only_last_gradient_controls_review(self):
-        self.log_override["min3_sd"] = min_log(5000, "0.055729").replace("0.3 N 1", "8.3049 N 1")
-        self.log_override["min"] = min_log(5000, "0.062494").replace("0.3 N 1", "2.46 N 1")
+        self.log_override["min1"] = min_log(5000, "0.085729").replace("0.3 N 1", "8.3049 N 1")
+        self.log_override["min2"] = min_log(5000, "0.042494").replace("0.3 N 1", "2.46 N 1")
         self.segment(5)
         self.assertEqual(self.inspect(), "PASS")
         self.segment(7)
         heat = json.loads(common.receipt(self.case, 7, "heat").read_text())
         self.assertIn(
-            (self.case.directory(5) / "min4.rst7").relative_to(self.root).as_posix(), heat["inputs"]
+            (self.case.directory(5) / "min2.rst7").relative_to(self.root).as_posix(), heat["inputs"]
         )
-        (self.case.directory(5) / "min4.rst7").write_text("incomplete\n")
+        (self.case.directory(5) / "min2.rst7").write_text("incomplete\n")
         with self.assertRaisesRegex(ValueError, "Changed outputs"):
             common.already_done(self.case, 7)
 
@@ -839,11 +890,13 @@ class Handoff(Temporary):
         for group, file, reason in (
             (
                 "inputs",
-                (self.case.directory(5) / "min4.rst7").relative_to(self.root).as_posix(),
+                (self.case.directory(5) / "min2.rst7").relative_to(self.root).as_posix(),
                 "前序坐标",
             ),
-            ("outputs", "gradient_tail.csv", "梯度复核产物"),
-            ("outputs", "gmax_frequency.csv", "梯度复核产物"),
+            ("outputs", "gradient_tail.csv", "复核产物"),
+            ("outputs", "bond_checks.csv", "复核产物"),
+            ("outputs", "water_contacts.csv", "复核产物"),
+            ("outputs", "gmax_frequency.csv", "复核产物"),
         ):
             altered = {**saved, group: dict(saved[group])}
             del altered[group][file]
@@ -855,48 +908,57 @@ class Handoff(Temporary):
         summary.write_text(json.dumps(dict(data, final_restart="min3_sd.rst7")))
         saved["outputs"][summary.name] = common.digest(summary)
         record.write_text(json.dumps(saved))
-        with self.assertRaisesRegex(ValueError, "min4.rst7"):
+        with self.assertRaisesRegex(ValueError, "min2.rst7"):
             self.segment(7)
         self.assertNotIn("heat", self.calls)
 
     def test_favorable_tail_does_not_hide_failed_last_point_or_line_search(self):
         log = "".join(HEADER + f" {step} -120 0.01 1 N 1\n" for step in (1, 10, 20))
         log += "REPEATED LINMIN FAILURE\nFINAL RESULTS\n" + HEADER + " 20 -120 0.02 5.1 N 1\n"
-        self.log_override["min4"] = log
+        self.log_override["min2"] = log
         self.segment(5)
-        self.assertEqual(self.inspect(), "REVIEW")
+        self.assertEqual(self.inspect(), "FAIL")
         folder = self.case.directory(6)
         data = json.loads((folder / "check_summary.json").read_text())
         self.assertEqual(data["tail_count"], 3)
         self.assertEqual(data["tail_pass_count"], 2)
         self.assertEqual(data["tail_gmax_median"], 1)
-        self.assertEqual(data["review_codes"], "min4_EARLY_STOP|min4_LINMIN_FAILURE|GMAX")
+        self.assertEqual(data["review_codes"], "min2_EARLY_STOP|min2_REPEATED_LINMIN_FAILURE|GMAX")
         self.assertEqual(
             common.read_csv(folder / "gradient_tail.csv")[-1]["repeated_linmin_failure"], "True"
         )
         freq = common.read_csv(folder / "gmax_frequency.csv")
-        self.assertEqual([r["prefix"] for r in freq], ["min1", "min", "min3_sd", "min4"])
+        self.assertEqual([r["round"] for r in freq], ["min1", "min2"])
         self.assertEqual((freq[-1]["count"], freq[-1]["tail_count"]), ("3", "3"))
         details = (folder / "min_log.tsv").read_text().splitlines()
-        self.assertEqual(sum(line.startswith("min4\t") for line in details), 3)
-        with self.assertRaisesRegex(ValueError, "第 6 步"):
+        self.assertEqual(sum(line.startswith("min2\t") for line in details), 3)
+        self.assertFalse((self.root / common.MIN_CHECK_DIR / "min_review.csv").exists())
+        self.assertEqual(
+            review.disposition(
+                self.case, {review.key(self.case): {"decision": "APPROVE", "reason": "x"}}
+            ),
+            "FAIL",
+        )
+        summary = common.read_csv(self.root / common.MIN_CHECK_DIR / "min_check_summary.csv")[0]
+        self.assertEqual(summary["heat_gate"], "FAIL")
+        self.assertEqual(summary["review_codes"], data["review_codes"])
+        with self.assertRaisesRegex(ValueError, "不能手工放行"):
             self.segment(7)
         self.assertNotIn("heat", self.calls)
 
-    def test_min4_within_review_limits_can_pass_without_drms_convergence(self):
-        self.log_override["min4"] = min_log(1000, "0.05").replace("0.3 N 1", "5.0 N 1")
+    def test_min2_within_review_limits_can_pass_without_drms_convergence(self):
+        self.log_override["min2"] = min_log(5000, "0.05").replace("0.3 N 1", "5.0 N 1")
         self.segment(5)
-        rows = common.read_csv(self.root / common.STAGES[5] / "min_summary_min4.csv")
-        self.assertEqual([r["segment"] for r in rows], ["min1", "min2", "min3", "min4"])
-        self.assertEqual(rows[-1]["start"], "min3_sd.rst7")
+        rows = common.read_csv(self.root / common.STAGES[5] / "min_summary_min2.csv")
+        self.assertEqual([r["segment"] for r in rows], ["min1", "min2"])
+        self.assertEqual(rows[-1]["start"], "min1.rst7")
         self.assertEqual(rows[-1]["reference"], "system.inpcrd")
-        self.assertEqual(rows[-1]["restart"], "min4.rst7")
-        self.assertEqual(rows[-2]["ntmin"], "2")
-        self.assertEqual(rows[-2]["ncyc"], "")
+        self.assertEqual(rows[-1]["restart"], "min2.rst7")
+        self.assertEqual(rows[0]["ntmin"], "1")
+        self.assertEqual(rows[0]["ncyc"], "1000")
         self.assertEqual(rows[-1]["ntmin"], "1")
-        self.assertEqual(rows[-1]["ncyc"], "50")
-        self.assertEqual(rows[-1]["dx0"], "0.0001")
-        self.assertEqual(rows[-1]["ntpr"], "10")
+        self.assertEqual(rows[-1]["ncyc"], "500")
+        self.assertEqual(rows[-1]["ntpr"], "100")
         self.assertEqual(rows[-1]["converged"], "False")
         self.assertEqual(rows[-1]["reached_limit"], "True")
         self.assertEqual(rows[-1]["issues"], "RMS_ABOVE_TARGET")
@@ -904,8 +966,8 @@ class Handoff(Temporary):
         self.assertIn("review_codes=-", reports.minimum_status(self.case))
         self.assertEqual(self.inspect(), "PASS")
         summary = common.read_csv(self.root / common.MIN_CHECK_DIR / "min_check_summary.csv")[0]
-        self.assertEqual(summary["final_restart"], "min4.rst7")
-        self.assertEqual(summary["min4_converged"], "False")
+        self.assertEqual(summary["final_restart"], "min2.rst7")
+        self.assertEqual(summary["min2_converged"], "False")
         self.assertEqual((summary["rms_review"], summary["gmax_review"]), ("0.05", "5.0"))
         self.assertEqual(summary["heat_gate"], "PASS")
         self.change("rms_review = 0.05", "rms_review = 0.04")
@@ -913,33 +975,33 @@ class Handoff(Temporary):
         with self.assertRaisesRegex(ValueError, "第 6 步"):
             common.already_done(self.case, 6)
 
-    def test_min4_above_acceptance_limit_needs_review(self):
-        self.log_override["min4"] = min_log(1000, "0.051")
+    def test_min2_above_acceptance_limit_needs_review(self):
+        self.log_override["min2"] = min_log(5000, "0.051")
         self.segment(5)
-        self.assertIn("review_codes=min4_RMS_ABOVE_LIMIT", reports.minimum_status(self.case))
+        self.assertIn("review_codes=min2_RMS_ABOVE_LIMIT", reports.minimum_status(self.case))
         self.assertEqual(self.inspect(), "REVIEW")
         path = self.root / common.MIN_CHECK_DIR / "min_review.csv"
-        self.assertEqual(common.read_csv(path)[0]["review_codes"], "min4_RMS_ABOVE_LIMIT")
+        self.assertEqual(common.read_csv(path)[0]["review_codes"], "min2_RMS_ABOVE_LIMIT")
         with self.assertRaisesRegex(ValueError, "第 6 步"):
             self.segment(7)
 
     def test_interrupt_resume_and_scoped_invalidation(self):
-        self.failing = "min"
+        self.failing = "min2"
         with self.assertRaisesRegex(ValueError, "Amber"):
             self.segment(5)
         self.assertFalse(common.already_done(self.case, 5))
         reports.simulation_summary(
             5, [self.case], {("toy", "VHH"): dict(status="FAIL", error="min failed")}, self.args
         )
-        rows = common.read_csv(self.root / common.STAGES[5] / "min_summary_min4.csv")
-        self.assertEqual([r["status"] for r in rows], ["DONE", "FAIL", "NOT_RUN", "NOT_RUN"])
+        rows = common.read_csv(self.root / common.STAGES[5] / "min_summary_min2.csv")
+        self.assertEqual([r["status"] for r in rows], ["DONE", "FAIL"])
         self.assertTrue(rows[0]["energy_final"])
-        self.assertEqual([r["error"] for r in rows], ["", "min failed", "", ""])
+        self.assertEqual([r["error"] for r in rows], ["", "min failed"])
         first = common.receipt(self.case, 5, "min1")
         stamp = common.stamp(first)
         self.failing = ""
         self.segment(5)
-        self.assertEqual(self.calls, ["min1", "min", "min", "min3_sd", "min4"])
+        self.assertEqual(self.calls, ["min1", "min2", "min2"])
         self.assertEqual(stamp, common.stamp(first))
         self.assertEqual(self.inspect(), "PASS")
         self.change("gmax_review = 5.0", "gmax_review = 0.5")
@@ -987,7 +1049,7 @@ class Handoff(Temporary):
         self.assertEqual(self.inspect(), "REVIEW")
         with self.assertRaisesRegex(ValueError, "第 6 步"):
             self.segment(7)
-        self.assertEqual(self.calls, ["min1", "min", "min3_sd", "min4", "check"])
+        self.assertEqual(self.calls, ["min1", "min2", "check"])
         path = self.root / common.MIN_CHECK_DIR / "min_review.csv"
         rows = common.read_csv(path)
         self.assertEqual(rows[0]["review_codes"], "GMAX")
@@ -1000,9 +1062,7 @@ class Handoff(Temporary):
         self.assertEqual(common.read_csv(path), rows)
         self.segment(7)
         self.segment(8)
-        self.assertEqual(
-            self.calls, ["min1", "min", "min3_sd", "min4", "check", "heat", "npt1", "npt2", "npt3"]
-        )
+        self.assertEqual(self.calls, ["min1", "min2", "check", "heat", "npt1", "npt2", "npt3"])
         endpoints.prepare(self.args)
         self.assertEqual(endpoints.check(self.case, self.args)["status"], "PASS")
         self.args.status = True
@@ -1021,7 +1081,7 @@ class Handoff(Temporary):
         self.segment(5)
         record = common.receipt(self.case, 5, "min1")
         record.rename(record.with_suffix(".old"))
-        with self.assertRaises(FileNotFoundError):
+        with self.assertRaisesRegex(ValueError, "完成记录"):
             common.already_done(self.case, 5)
         record.with_suffix(".old").rename(record)
         script = self.tmp / "md_workflow/logs.py"

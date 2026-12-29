@@ -15,7 +15,7 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 22 / 36 | [13](ADI-98218_seed_10086/transformation_manifest.csv) | 8 | [28](ADI-98218_seed_10086/4_build/stage4_handoff.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 33 / 36 | [9](h-NbBCII10/transformation_manifest.csv) | 2 | [20](h-NbBCII10/4_build/stage4_handoff.csv) |
 
-**当前进度**　仓库保存了第 0–4 步的结构和建模记录。第 5–11 步已有脚本，尚无项目采样或亲和力结果。第 12–13 步预留给自由能分析和汇总。
+**当前进度**　仓库保存了第 0–4 步的结构和建模记录。已归档 [p246 旧三轮最小化和复核](ADI-98218_seed_10086/archive/p246/three_rounds_5bc5b2a/)。第 5–11 步已有脚本，尚无项目采样或亲和力结果。第 12–13 步预留给自由能分析和汇总。
 
 ## 共享配置和启动入口
 
@@ -78,7 +78,7 @@ fw=ADI-98218_seed_10086            # 示例，换成上面列出的目标目录�
 | 2 [二硫键](disulfide_review/) | 每份结构测 Sγ–Sγ 距离。CD3 按键统一确认，VHH 按设计确认。 |
 | 3 [HIS](his_protonation/) | pH 7.35 下逐份 PDB 结合 PROPKA 和 Reduce 判断。CD3 按位点确认，VHH 分两支复核。 |
 | 4 [显式溶剂建模](leap_build/) | ff14SB、TIP3P、14 Å 水盒缓冲，先中和再加 0.154 mol/L NaCl。 |
-| 5–9 [物理端点](md_workflow/) | 四轮主链约束最小化、复核、升温、NPT、末态检查。第 6 步复核 `min4.rst7` 和各轮梯度，异常须人工确认，第 9 步须通过。 |
+| 5–9 [物理端点](md_workflow/) | 两轮主链约束最小化、复核、升温、NPT、末态检查。第 6 步复核 `min2.rst7`，只有 `PASS` 或 `APPROVED` 可升温。第 9 步须通过。 |
 | 10 [混合拓扑](hybrid_topology/) | 两支分别沿用 A 端溶剂盒。净电荷变化时，从各自的 NPT 末段筛选并确认补偿离子。 |
 | 11 [FEP 窗口](window_sampling/) | `--prepare` 写输入，`--validate` 启动端点与离子测试，通过后另用 `--run` 采样。保存全 λ 势能供后续 MBAR 分析。 |
 

@@ -1,5 +1,5 @@
-"""第 6 步。核对建模初态到四轮末态的几何，跟踪第 4 步预警。
-每轮按打印步统计末段梯度波动和 GMAX 原子频次。用 min4 实际末态验收。
+"""第 6 步。核对建模初态到两轮末态的几何，跟踪第 4 步预警。
+每轮按打印步统计末段梯度波动和 GMAX 原子频次。用 min2 实际末态验收。
 """
 
 import csv
@@ -14,22 +14,21 @@ from amber_io import amber_float, check_restart, load_build
 from fep_common import ROOT, STAGES, publish, read_csv, require, verify, write_csv
 
 from . import geometry as geo
+from .bonds import check_bonds
 from .config import FINAL_MIN, MIN_RESTART, ROUNDS, review, rounds
 from .engine import render
-from .logs import gradient_trace, review_issues, trace_metrics
+from .logs import abnormal_stop, gradient_trace, review_issues, trace_metrics
 from .review import TAIL_FIELDS, disposition
 
-COORDINATES = ("before.inpcrd", *(f"{label}.rst7" for label in ROUNDS))
+COORDINATES = ("system.inpcrd", *(f"{label}.rst7" for label in ROUNDS))
 
 
 def prepare(args):
     args.cfg = review()
     args.atoms = rounds()[FINAL_MIN]["restraint_atoms"]
     if args.dry_run:
-        print("第 6 步比较 " + " → ".join(("system.inpcrd", *COORDINATES[1:])))
-        print(
-            f"按轮统计末 {args.cfg['tail_points']} 个打印点和 GMAX 原子频次，验收 {MIN_RESTART}。"
-        )
+        print("第 6 步比较 " + " → ".join(COORDINATES))
+        print(f"按轮统计末 {args.cfg['tail_points']} 个打印点和 GMAX 原子频次，验收 {MIN_RESTART}。")
         print(json.dumps(args.cfg, sort_keys=True))
 
 
@@ -103,6 +102,7 @@ def gradient_statistics(points, cfg):
     ]
     passed = sum(within_limits(p, cfg) for p in tail)
     top = frequencies[0]
+    peak = max(tail, key=lambda point: point["gmax"])
     stats = {
         "point_count": len(points),
         "tail_requested": cfg["tail_points"],
@@ -111,6 +111,9 @@ def gradient_statistics(points, cfg):
         "tail_last_step": tail[-1]["step"],
         "tail_pass_count": passed,
         "tail_pass_fraction": passed / len(tail),
+        "tail_gmax_peak_step": peak["step"],
+        "tail_gmax_peak_site": peak["gmax_site"],
+        "tail_gmax_peak_atom_index": peak["gmax_atom_index"],
         "tail_top_atom_index": top["gmax_atom_index"],
         "tail_top_site": top["gmax_site"],
         "tail_top_count": top["tail_count"],
@@ -134,23 +137,20 @@ def gradient_reports(work, folder, top, rows, cfg):
     settings = rounds()
     with (work / "min_log.tsv").open("w", newline="") as handle:
         writer = None
-        for label, name in ROUNDS.items():
-            log = folder / f"{label}.out"
-            points, warnings = gradient_trace(log, settings[label], top, rows)
-            data = trace_metrics(points, warnings, settings[label])
-            saved = json.loads((folder / f"{label}_metrics.json").read_text())
+        for name in ROUNDS:
+            log = folder / f"{name}.out"
+            points, warnings = gradient_trace(log, settings[name], top, rows)
+            data = trace_metrics(points, warnings, settings[name])
+            saved = json.loads((folder / f"{name}.metrics.json").read_text())
             require(
-                all(saved[key] == value for key, value in data.items() if key != "issues"),
+                all(saved[key] == value for key, value in data.items()),
                 f"最小化日志与已保存指标不一致 {log}",
             )
-            # 旧版可能没有记录引擎标准输出的警告。两侧发现的异常均保留。
-            data["issues"] = list(dict.fromkeys([*saved["issues"], *data["issues"]]))
+            data.update(warnings)
             history.append(data)
             stats, atoms = gradient_statistics(points, cfg)
-            tails.append(
-                dict(round=name, prefix=label, ntpr=settings[label]["ntpr"], **stats, **warnings)
-            )
-            frequencies.extend(dict(round=name, prefix=label, **atom) for atom in atoms)
+            tails.append(dict(round=name, ntpr=settings[name]["ntpr"], **stats, **warnings))
+            frequencies.extend(dict(round=name, **atom) for atom in atoms)
             shared = {
                 "maxcyc": data["maxcyc"],
                 "drms": data["drms"],
@@ -176,6 +176,37 @@ def gradient_reports(work, folder, top, rows, cfg):
     write_csv(work / "gradient_tail.csv", tails)
     write_csv(work / "gmax_frequency.csv", frequencies)
     return history, {key: tails[-1][key] for key in TAIL_FIELDS}
+
+
+def interface_metrics(work, cfg, issues):
+    """保留率的分母为建模初态的原子对数。新接触不能抵消原有接触的丢失。"""
+    rmsd = frame_values(work / "interface_ca_rmsd.dat")[-1][0]
+    frames = frame_values(work / "interface_contacts.dat", 3)
+    initial = frames[0][0]
+    require(
+        frames[0][1] == 0
+        and all(a.is_integer() and b.is_integer() and a <= initial for a, b, *_ in frames),
+        "CPPTRAJ 初始接触数或逐帧接触数无效",
+    )
+    native, new, closest = frames[-1][:3]
+    retained = native / initial if initial else None
+    if rmsd > cfg["interface_rmsd_max_angstrom"]:
+        issues.append("INTERFACE_RMSD")
+    if not initial:
+        issues.append("NO_INITIAL_INTERFACE")
+    elif retained < cfg["native_contact_fraction_min"]:
+        issues.append("NATIVE_CONTACT_LOSS")
+    if native + new == 0:
+        issues.append("NO_INTERFACE")
+    return dict(
+        interface_rmsd_A=rmsd,
+        interface_contacts=int(native + new),
+        interface_initial_contacts=int(initial),
+        interface_native_contacts=int(native),
+        interface_new_contacts=int(new),
+        interface_native_fraction=retained if retained is not None else "",
+        interface_min_A=closest,
+    )
 
 
 def compare(work, case, top, rows, frames, build, metrics, cfg):
@@ -207,18 +238,38 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
     )
     for name, table in (("leap", leap), ("his", his), ("heavy", heavy)):
         write_csv(work / f"{name}_contacts.csv", table, geo.PAIR_FIELDS)
-    ions = geo.interface_ions(top, rows, atoms, frames, read_csv(build / "initial_ions.csv"), cfg)
+    initial_ions = read_csv(build / "initial_ions.csv")
+    ions = geo.interface_ions(top, rows, atoms, frames, initial_ions, cfg)
     write_csv(work / "interface_ions.csv", ions, geo.ION_FIELDS)
+    bonds = check_bonds(build / "system.prmtop", top, atoms, frames[-1], cfg)
+    write_csv(work / "bond_checks.csv", bonds)
+    water = geo.water_contacts(top, atoms, frames[-1], cfg["water_contact_min_angstrom"])
+    write_csv(work / "water_contacts.csv", water, geo.WATER_FIELDS)
     backbone = frame_values(work / "backbone_rmsd.dat")[-1][0]
     issues = review_issues(metrics, cfg)
+    if backbone > cfg["backbone_rmsd_max_angstrom"]:
+        issues.append("BACKBONE_RMSD")
+    last = metrics[-1]["final"]
+    band = "WITHIN_LIMITS" if within_limits(last, cfg) else "REVIEW"
+    if last["rms_gradient"] > cfg["rms_priority"] or last["gmax"] > cfg["gmax_priority"]:
+        band = "PRIORITY"
     summary = dict(
         final_restart=MIN_RESTART,
         rms_review=cfg["rms_review"],
         gmax_review=cfg["gmax_review"],
+        rms_priority=cfg["rms_priority"],
+        gmax_priority=cfg["gmax_priority"],
+        gradient_band=band,
         backbone_rmsd_A=backbone,
         interface_rmsd_A="",
         interface_contacts="",
         leap_pairs=len(leap),
+        ions_checked=len(initial_ions),
+        interface_ions=sum(r["at_interface_min2"] for r in ions),
+        new_interface_ions=sum(r["at_interface_min2"] and not r["at_interface_build"] for r in ions),
+        ion_solute_short=sum(r["solute_short_min2"] for r in ions),
+        ion_ion_short=sum(r["ion_short_min2"] for r in ions),
+        water_flags=len(water),
     )
     for data in metrics:
         final = data["final"]
@@ -227,6 +278,9 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
             {
                 label + "_steps": final["step"],
                 label + "_converged": data["converged"],
+                label + "_reached_limit": data["reached_limit"],
+                label + "_linmin_restarts": data["linmin_restarts"],
+                label + "_repeated_linmin_failure": data["repeated_linmin_failure"],
                 label + "_rms": final["rms_gradient"],
                 label + "_gmax": final["gmax"],
                 label + "_gmax_site": final["gmax_site"],
@@ -234,24 +288,25 @@ def compare(work, case, top, rows, frames, build, metrics, cfg):
             }
         )
     if case.bound:
-        summary["interface_rmsd_A"] = frame_values(work / "interface_ca_rmsd.dat")[-1][0]
-        native, new, _ = frame_values(work / "interface_contacts.dat", 3)[-1][:3]
-        require(native.is_integer() and new.is_integer(), "界面接触数应为整数")
-        summary["interface_contacts"] = int(native + new)
-        if not summary["interface_contacts"]:
-            issues.append("NO_INTERFACE")
+        summary.update(interface_metrics(work, cfg, issues))
     for name, entries in (
         ("peptide_flags", [r for r in links if r["link"] == "C-N"]),
         ("ss_flags", [r for r in links if r["link"] == "SG-SG"]),
         ("leap_remaining", leap),
         ("his_flags", his),
-        ("interface_ions", ions),
         ("heavy_flags", heavy),
+        ("bond_flags", bonds),
     ):
-        summary[name] = sum(r["review_after"] for r in entries)
+        summary[name] = sum(r["review_min2"] for r in entries)
         if summary[name]:
             issues.append(name.upper())
-    summary.update(quality="REVIEW" if issues else "PASS", review_codes="|".join(issues))
+    for name in ("interface_ions", "ion_solute_short", "ion_ion_short", "water_flags"):
+        if summary[name]:
+            issues.append(name.upper())
+    quality = "REVIEW" if issues else "PASS"
+    if any(abnormal_stop(data) for data in metrics):
+        quality = "FAIL"
+    summary.update(quality=quality, review_codes="|".join(issues))
     return summary
 
 
@@ -259,8 +314,31 @@ def check_input(template, case, atoms, markers, rows=None):
     """CPPTRAJ 与几何分析按同一顺序读取坐标，防止误用历史末态。"""
     text = render(template, case, rows, atoms=atoms, markers=markers)
     inputs = tuple(re.findall(r"(?im)^[ \t]*trajin[ \t]+(\S+)", text))
-    require(inputs == COORDINATES, f"CPPTRAJ 五帧坐标顺序不匹配 {template}")
+    require(inputs == COORDINATES, f"CPPTRAJ 坐标帧或顺序不匹配 {template}")
     return text
+
+
+def check_outputs(case):
+    """初次发布和后续校验使用相同的必备产物清单。"""
+    outputs = [
+        "check.in",
+        "min_log.tsv",
+        "gradient_tail.csv",
+        "gmax_frequency.csv",
+        "link_geometry.csv",
+        "bond_checks.csv",
+        "water_contacts.csv",
+        "cpptraj.log",
+        "backbone_rmsd.dat",
+        "leap_contacts.csv",
+        "his_contacts.csv",
+        "heavy_contacts.csv",
+        "interface_ions.csv",
+        "check_summary.json",
+    ]
+    if case.bound:
+        outputs.extend(["interface_contacts.dat", "interface_ca_rmsd.dat"])
+    return outputs
 
 
 def check(case, args):
@@ -277,14 +355,14 @@ def check(case, args):
     top, rows, build = load_build(case)
     base = build.parent
     sources = {
-        "before.inpcrd": base / "system.inpcrd",
+        "system.inpcrd": base / "system.inpcrd",
         **{name: minimum.parent / name for name in COORDINATES[1:]},
         "system.prmtop": base / "system.prmtop",
     }
     data_files = [
         minimum.parent / (name + suffix)
         for name in ROUNDS
-        for suffix in ("_metrics.json", ".out", ".engine.log")
+        for suffix in (".metrics.json", ".out", ".engine.log")
     ]
     inputs = [
         build,
@@ -295,26 +373,19 @@ def check(case, args):
         base / "build_warnings.csv",
         base / "initial_ions.csv",
     ]
-    outputs = [
-        "check.in",
-        "min_log.tsv",
-        "gradient_tail.csv",
-        "gmax_frequency.csv",
-        "link_geometry.csv",
-        "cpptraj.log",
-        "backbone_rmsd.dat",
-        "leap_contacts.csv",
-        "his_contacts.csv",
-        "heavy_contacts.csv",
-        "interface_ions.csv",
-        "check_summary.json",
-    ]
-    if case.bound:
-        outputs.extend(["interface_contacts.dat", "interface_ca_rmsd.dat"])
+    outputs = check_outputs(case)
     with publish(case, 6, "check", inputs, outputs, settings=cfg) as work:
         if work is not None:
             metrics, tail = gradient_reports(work, minimum.parent, top, rows, cfg)
             frames = [check_restart(sources[name], top) for name in COORDINATES]
+            require(
+                all(
+                    math.isclose(x, y, abs_tol=1e-4)
+                    for state, _ in frames[1:]
+                    for x, y in zip(state.box, frames[0][0].box, strict=True)
+                ),
+                "最小化期间周期盒变化，不能交给升温",
+            )
             text = check_input(template, case, args.atoms, markers, rows)
             (work / "check.in").write_text(text, encoding="ascii")
             for name, path in sources.items():
@@ -340,4 +411,4 @@ def check(case, args):
             )
     status = disposition(case)
     print(f"  {case.name} {case.system} {status}")
-    return {"status": status}
+    return {"status": status, "checked": True}

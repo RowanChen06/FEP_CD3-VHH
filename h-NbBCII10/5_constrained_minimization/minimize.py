@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""第 5 步，在同一张 GPU 上依次进行四轮主链约束最小化，各轮可提前收敛。
-四轮均参考第 4 步 system.inpcrd。依次核验并复用 min1、min2（min.*）、min3_sd。
-从 min3_sd.rst7 开始第四轮最速下降和共轭梯度精修，独立写入 min4.*。
+"""第 5 步，依次做两轮主链约束最小化，均以 system.inpcrd 为约束参考。
+每轮先最速下降再共轭梯度，可提前收敛。已核验的轮次直接复用。
+第二轮从 min1.rst7 开始，输出 min2.rst7 供第 6 步复核。
 参数取自 config/simulation_config.toml。--dry-run 仅预览，--status 只读核验。"""
 
 import sys

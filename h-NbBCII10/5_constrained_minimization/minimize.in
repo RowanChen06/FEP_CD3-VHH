@@ -1,8 +1,8 @@
-# 说明 第三轮仅最速下降，第四轮同时指定 ncyc 和 dx0。四轮约束参考均为建模初态。
+# 说明 两轮均先最速下降后共轭梯度，约束参考为建模初态。
 @SYSTEM@ @ROUND@ backbone-restrained minimization
 &cntrl
   imin = 1, irest = 0, ntx = 1, ntxo = 1,
-  ntmin = @NTMIN@, maxcyc = @MAXCYC@,@NCYC@ drms = @DRMS@,@DX0@
+  ntmin = @NTMIN@, maxcyc = @MAXCYC@, ncyc = @NCYC@, drms = @DRMS@,
   ntb = 1, ntp = 0, igb = 0, cut = @CUTOFF@,
   ntc = 1, ntf = 1,
   ntr = 1, restraint_wt = @WEIGHT@,

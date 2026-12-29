@@ -56,11 +56,11 @@ def _extract(text, log, maxcyc, drms=None):
 
 
 def minimum_records(log, maxcyc=None):
-    """单独查阅旧 min3.out 时按原收据解析，不用新方案的 5000 步上限截断历史。"""
+    """单独查阅历史追加轮次时只使用已核实的原始步数上限。"""
     from .config import rounds
 
     record = log.with_suffix(".complete.json")
-    if log.stem == "min3" and record.is_file():
+    if log.stem in {"min3", "min3_sd", "min4"} and record.is_file():
         saved = json.loads(record.read_text())
         require(
             saved["stage"] == 5
@@ -71,7 +71,7 @@ def minimum_records(log, maxcyc=None):
         params = saved["project_inputs"]["parameters"]
     else:
         settings = rounds()
-        params = settings.get(log.stem, settings["min"])
+        params = settings.get(log.stem, settings["min2"])
     if maxcyc is None:
         maxcyc = params["maxcyc"]
     records = _extract(log.read_text(errors="replace"), log, maxcyc, params["drms"])
@@ -105,7 +105,9 @@ def gradient_trace(log, params, top, rows):
     text = log.read_text(errors="replace")
     points = [point(row) for row in _extract(text, log, params["maxcyc"], params["drms"])]
     engine = log.with_suffix(".engine.log")
-    streams = (text, engine.read_text(errors="replace") if engine.is_file() else "")
+    extra = engine.read_text(errors="replace") if engine.is_file() else ""
+    require(not BAD_LOG.search(extra), f"引擎标准输出含异常 {engine}")
+    streams = (text, extra)
     # 标准输出有时会复述主日志中的警告。按来源分别计数，避免重复累计。
     warnings = {
         "linmin_failure": any(LINMIN.search(s) for s in streams),
@@ -131,7 +133,9 @@ def trace_metrics(points, warnings, params):
             issues.append("EARLY_STOP")
         elif params["round"] != "min1":
             issues.append("RMS_ABOVE_TARGET")
-    if warnings["linmin_failure"]:
+    if warnings["repeated_linmin_failure"]:
+        issues.append("REPEATED_LINMIN_FAILURE")
+    elif warnings["linmin_failure"]:
         issues.append("LINMIN_FAILURE")
     if final["energy_kcal_mol"] > first["energy_kcal_mol"]:
         issues.append("ENERGY_INCREASE")
@@ -149,17 +153,13 @@ def trace_metrics(points, warnings, params):
 
 
 def read_metrics(case, label):
-    """在内存中补查历史标准输出中的线搜索警告，不改写已有指标文件。"""
-    folder = case.directory(5)
-    data = json.loads((folder / f"{label}_metrics.json").read_text())
-    engine = folder / f"{label}.engine.log"
-    if (
-        "LINMIN_FAILURE" not in data["issues"]
-        and engine.is_file()
-        and LINMIN.search(engine.read_text(errors="replace"))
-    ):
-        data["issues"].append("LINMIN_FAILURE")
-    return data
+    """仅从已验证的当前轮次读取指标，避免汇总时再次扫描原始日志。"""
+    return json.loads((case.directory(5) / f"{label}.metrics.json").read_text())
+
+
+def abnormal_stop(data):
+    """未收敛便中止或 Amber 报告重复线搜索失败时，不接受人工覆盖。"""
+    return bool({"EARLY_STOP", "REPEATED_LINMIN_FAILURE"}.intersection(data["issues"]))
 
 
 def review_issues(history, cfg):

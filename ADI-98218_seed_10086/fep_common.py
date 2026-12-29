@@ -224,13 +224,13 @@ LABELS = {
     2: ("pdb",),
     3: ("leap_pdb",),
     4: ("build",),
-    5: tuple(ROUNDS),
+    5: ROUNDS,
     6: ("check",),
     7: ("heat",),
     8: ("npt1", "npt2", "npt3"),
 }
-# 复核输出按末轮文件前缀分开保存。入口和模板仍在第 6 步根目录。
-MIN_CHECK_DIR = Path(STAGES[6]) / LABELS[5][-1]
+# 复核输出按末轮配置名分开保存。入口和模板仍在第 6 步根目录。
+MIN_CHECK_DIR = Path(STAGES[6]) / ROUNDS[-1]
 # 依赖按实际交接顺序核验。缺失中间一段时不允许从孤立的末段记录继续。
 PREVIOUS = {
     (5, LABELS[5][0]): (4, "build"),
@@ -249,7 +249,15 @@ def already_done(case, stage):
     for label in reversed(labels):
         if receipt(case, stage, label).exists():
             verify(case, stage, label)
+            if stage == 5 and label == ROUNDS[0]:
+                from md_workflow.logs import abnormal_stop, read_metrics
+
+                require(not abnormal_stop(read_metrics(case, label)), "min1 异常中止，需排查后再继续")
             return label == labels[-1]
+    if stage == 5:
+        from md_workflow.compat import check_layout
+
+        check_layout(case.directory(5))
     return False
 
 
@@ -346,7 +354,7 @@ def main(
             print(f"FAILED {case.name} {case.system}: {error}", file=sys.stderr)
             return {"status": "FAIL", "error": str(error)}
 
-    failures, skipped, pending = 0, 0, []
+    failures, reviews, skipped, pending = 0, 0, 0, []
     outcomes = {}
     existing_segments = {}
     previews = set()
@@ -369,7 +377,8 @@ def main(
                         from md_workflow.review import disposition
 
                         quality = disposition(case)
-                        failures += int(quality == "REVIEW")
+                        reviews += int(quality == "REVIEW")
+                        failures += int(quality == "FAIL")
                     print(f"{label}  SKIP verified {LABELS[stage][-1]} {quality}".rstrip())
                     outcomes[case.name, case.system] = {"status": "SKIP", "quality": quality}
                     skipped += 1
@@ -377,9 +386,10 @@ def main(
                 if args.status:
                     partial = [k for k in LABELS[stage] if receipt(case, stage, k).is_file()]
                     if stage == 5:
-                        names = ["min2" if k == "min" else k for k in partial]
-                        todo = ["min2" if k == "min" else k for k in LABELS[5] if k not in partial]
-                        print(f"{label}  PENDING {','.join(todo)} (verified {','.join(names) or '-'})")
+                        todo = [k for k in ROUNDS if k not in partial]
+                        print(
+                            f"{label}  PENDING {','.join(todo)} (verified {','.join(partial) or '-'})"
+                        )
                     else:
                         print(
                             f"{label}  PENDING"
@@ -392,7 +402,7 @@ def main(
                             continue
                         files = [f"{part}.{ext}" for ext in ("in", "out", "mdinfo", "rst7", "nc")]
                         if stage == 5:
-                            files.extend([f"{part}.engine.log", f"{part}_metrics.json"])
+                            files.extend([f"{part}.engine.log", f"{part}.metrics.json"])
                         for filename in files:
                             output = path / filename
                             require(not os.path.lexists(output), f"Untracked output exists: {output}")
@@ -446,11 +456,20 @@ def main(
         except ERRORS as exc:
             print(f"汇总失败 {exc}", file=sys.stderr)
             return 1
-    failures += sum(row.get("status") in {"FAIL", "REVIEW"} for row in results)
+    failures += sum(row.get("status") == "FAIL" for row in results)
+    reviews += sum(row.get("status") == "REVIEW" for row in results)
     if summarize and args.run and args.all and all("design_id" in r for r in results):
         summarize(results, args.system)
-    print(f"{len(selected)} selected, {failures} unsuccessful, {skipped} verified and skipped")
-    return 1 if failures else 0
+    if stage == 6 and not args.dry_run:
+        print(
+            f"{len(selected)} selected, {failures} failed, {reviews} need review, "
+            f"{skipped} verified and skipped"
+        )
+    else:
+        print(
+            f"{len(selected)} selected, {failures + reviews} unsuccessful, {skipped} verified and skipped"
+        )
+    return 1 if failures or reviews else 0
 
 
 @lru_cache(maxsize=16)
@@ -537,7 +556,7 @@ def protocol_inputs(stage, label):
     repo = ROOT.parent
     modules = {
         5: ("engine", "logs"),
-        6: ("diagnostics", "geometry", "review", "logs", "engine"),
+        6: ("diagnostics", "geometry", "bonds", "review", "logs", "engine"),
         7: ("engine", "logs", "trajectory"),
         8: ("engine", "logs", "trajectory"),
     }
@@ -564,6 +583,10 @@ def receipt(case, stage, label):
 def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
     """Validate the exact files belonging to this design before continuing."""
     path = receipt(case, stage, label)
+    if stage == 5 and label == ROUNDS[0]:
+        from md_workflow.compat import check_layout
+
+        check_layout(path.parent)
     info = json.loads(path.read_text(encoding="utf-8"))
     require(
         info["identity"] == case.identity and info["stage"] == stage and info["label"] == label,
@@ -577,26 +600,23 @@ def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
     recorded = info["inputs"]
     if stage in (5, 6, 7, 8):
         current = protocol_inputs(stage, label)
-        if info.get("project_inputs") != current:
-            if stage == 5:
-                from md_workflow.compat import legacy_inputs
-
-                recorded = legacy_inputs(info, current, ROOT)
-            else:
-                recorded = None
         require(
-            recorded is not None,
+            info.get("project_inputs") == current,
             f"第 {stage} 步 {label} 参数或共享程序不匹配，请先归档受影响的输出和后续阶段 {path}",
         )
         previous = verify(case, *PREVIOUS[stage, label])
         require(previous.relative_to(ROOT).as_posix() in info["inputs"], f"缺少前序记录 {previous}")
         if stage == 5:
             expected = {f"{label}.{ext}" for ext in ("in", "out", "rst7", "engine.log")}
-            expected.add(f"{label}_metrics.json")
+            expected.add(f"{label}.metrics.json")
             require(expected <= info["outputs"].keys(), f"最小化完成记录缺少必要产物 {path}")
         elif stage == 6:
-            expected = {"check_summary.json", "min_log.tsv", "gradient_tail.csv", "gmax_frequency.csv"}
-            require(expected <= info["outputs"].keys(), f"第 6 步完成记录缺少梯度复核产物 {path}")
+            from md_workflow.diagnostics import check_outputs
+
+            require(
+                set(check_outputs(case)) <= info["outputs"].keys(),
+                f"第 6 步完成记录缺少复核产物 {path}",
+            )
         if stage in (5, 6, 7):
             # 即使收据编号正确，也要核对实际使用的坐标，禁止跨轮跳接或沿用旧复核。
             source_stage, source_label = PREVIOUS[stage, label]
@@ -605,6 +625,15 @@ def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
             restart = "system.inpcrd" if source_stage == 4 else f"{source_label}.rst7"
             source = case.directory(source_stage) / restart
             require(source.relative_to(ROOT).as_posix() in recorded, f"缺少前序坐标 {source}")
+        if stage in (5, 6):
+            initial = case.directory(4) / "system.inpcrd"
+            require(initial.relative_to(ROOT).as_posix() in recorded, f"缺少建模初态 {initial}")
+        if stage == 6:
+            first = case.directory(5) / f"{ROUNDS[0]}.rst7"
+            require(first.relative_to(ROOT).as_posix() in recorded, f"缺少第一轮坐标 {first}")
+        if stage == 8 and current["parameters"]["restraint_wt"]:
+            reference = case.directory(5) / f"{ROUNDS[-1]}.rst7"
+            require(reference.relative_to(ROOT).as_posix() in recorded, f"缺少约束参考 {reference}")
         if stage == 7:
             from md_workflow.review import require_ready
 
@@ -664,6 +693,10 @@ def publish(case, stage, label, inputs, outputs, *, settings=None):
                 require((work / name).stat().st_size > 0, f"Empty output: {name}")
             if SS_REVIEW is not None and stage >= 2:
                 SS_REVIEW.check_unchanged()
+            if stage in (7, 8):
+                from md_workflow.review import require_ready
+
+                require_ready(case)
             require(
                 fingerprints == {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs},
                 f"Input changed during {label}",

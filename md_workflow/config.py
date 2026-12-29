@@ -1,5 +1,5 @@
 """按阶段提取 config/simulation_config.toml 中的科学参数。各轮只记录本轮生效的参数。
-第 5 步沿用前三轮的文件名和参数，第四轮单独设置搜索步长和输出频率。
+两轮最小化的参数与第 6 步验收标准分开取值，调整复核阈值不影响已有坐标。
 """
 
 import math
@@ -10,7 +10,7 @@ from leap_build.config import CONFIG, load_config, tomllib
 
 from . import ROUNDS
 
-FINAL_MIN = next(reversed(ROUNDS))
+FINAL_MIN = ROUNDS[-1]
 MIN_RESTART = f"{FINAL_MIN}.rst7"
 BACKBONE = {"N", "CA", "C", "O", "OXT"}
 REVIEW_RANGES = {"peptide_range_angstrom", "disulfide_range_angstrom", "cb_sg_sg_range_deg"}
@@ -21,6 +21,14 @@ REVIEW_NUMBERS = {
     "interface_cutoff_angstrom",
     "rms_review",
     "gmax_review",
+    "rms_priority",
+    "gmax_priority",
+    "backbone_rmsd_max_angstrom",
+    "interface_rmsd_max_angstrom",
+    "native_contact_fraction_min",
+    "heavy_bond_deviation_angstrom",
+    "hydrogen_bond_deviation_angstrom",
+    "water_contact_min_angstrom",
 }
 
 
@@ -44,12 +52,12 @@ def _positive(key, value, integer=False):
 
 
 def rounds(path=CONFIG):
-    """仅第三轮全程最速下降。第四轮同时需要 ncyc 和 dx0，输出间隔只覆盖本轮。"""
+    """两轮均先最速下降再共轭梯度，第二轮减弱主链约束。"""
     data = _read(Path(path).read_bytes())
     common = _table(
         data,
         "minimization",
-        {"restraint_atoms", "ntpr", "ntwr", "cutoff_angstrom", *ROUNDS.values()},
+        {"restraint_atoms", "ntpr", "ntwr", "cutoff_angstrom", *ROUNDS},
     )
     atoms = common["restraint_atoms"]
     if not (
@@ -62,33 +70,19 @@ def rounds(path=CONFIG):
     controls = {key: _positive(key, common[key], integer=True) for key in ("ntpr", "ntwr")}
     controls["cutoff_angstrom"] = _positive("cutoff_angstrom", common["cutoff_angstrom"])
     result = {}
-    for label, name in ROUNDS.items():
-        sd_only = label == "min3_sd"
-        fields = {"ntmin", "maxcyc", "restraint_wt", "drms"}
-        if not sd_only:
-            fields.add("ncyc")
-        if label in ("min3_sd", "min4"):
-            fields.add("dx0")
-        if label == "min4":
-            fields.update(("ntpr", "ntwr"))
+    for name in ROUNDS:
+        fields = {"ntmin", "maxcyc", "ncyc", "restraint_wt", "drms"}
         values = _table(common, name, fields)
         params = {
-            k: _positive(f"{name}.{k}", v, k in {"ntmin", "maxcyc", "ncyc", "ntpr", "ntwr"})
-            for k, v in values.items()
+            k: _positive(f"{name}.{k}", v, k in {"ntmin", "maxcyc", "ncyc"}) for k, v in values.items()
         }
-        expected = 2 if sd_only else 1
-        if params["ntmin"] != expected:
-            raise ValueError(f"{name} 要求 ntmin = {expected}，请检查最小化算法")
-        if not sd_only and params["ncyc"] >= params["maxcyc"]:
-            raise ValueError(f"{name} 需要 ncyc < maxcyc")
-        if label == "min4" and params["ntpr"] > params["maxcyc"]:
-            raise ValueError("min4 的梯度打印间隔不应超过本轮最大步数")
-        result[label] = dict(controls, **params, restraint_atoms=list(atoms), round=name)
-    if result["min1"]["restraint_wt"] <= result["min"]["restraint_wt"]:
+        if params["ntmin"] != 1 or params["ncyc"] >= params["maxcyc"]:
+            raise ValueError(f"{name} 需要 ntmin = 1 且 ncyc < maxcyc")
+        if controls["ntpr"] > params["maxcyc"]:
+            raise ValueError(f"{name} 的梯度打印间隔不应超过本轮最大步数")
+        result[name] = dict(controls, **params, restraint_atoms=list(atoms), round=name)
+    if result["min1"]["restraint_wt"] <= result["min2"]["restraint_wt"]:
         raise ValueError("第二轮 restraint_wt 应低于第一轮")
-    for label in ("min3_sd", "min4"):
-        if result[label]["restraint_wt"] != result["min"]["restraint_wt"]:
-            raise ValueError(f"{label} 应保持第二轮的主链约束强度")
     return result
 
 
@@ -108,8 +102,18 @@ def review(path=CONFIG):
         params[key] = [low, high]
     if params["chi3_deviation_deg"] > 90:
         raise ValueError("chi3_deviation_deg 不应超过 90°")
+    if params["native_contact_fraction_min"] > 1:
+        raise ValueError("初始接触保留比例应在 (0, 1] 内")
+    for name in ("rms", "gmax"):
+        if params[f"{name}_priority"] <= params[f"{name}_review"]:
+            raise ValueError(f"{name}_priority 必须高于 {name}_review")
     build = load_config(path)
-    for key in ("his_contact_min_angstrom", "interface_radius_angstrom", "ion_solute_min_angstrom"):
+    for key in (
+        "his_contact_min_angstrom",
+        "interface_radius_angstrom",
+        "ion_solute_min_angstrom",
+        "ion_ion_min_angstrom",
+    ):
         params[key] = getattr(build, key)
     return params
 
