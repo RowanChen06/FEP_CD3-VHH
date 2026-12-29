@@ -1,0 +1,747 @@
+
+          -------------------------------------------------------
+          Amber 26 PMEMD                              2026
+          -------------------------------------------------------
+
+| PMEMD implementation of SANDER, Release 26
+
+|  Compiled date/time: Sun Apr 19 23:01:55 2026
+| Run on 12/29/2026 at 11:39:33
+
+|   Executable path: /data1/lxg/amber26/amber26/bin/pmemd.cuda_DPFP
+| Working directory: /data1/cyx/FEP_CD3-VHH/ADI-98218_seed_10086/5_constrained_minimization/VHH/p246/parent/.min2-bbjbpm06
+|          Hostname: Unknown
+  [-O]verwriting output
+
+File Assignments:
+|   MDIN: min2.in                                                               
+|  MDOUT: min2.out                                                              
+| INPCRD: min1.rst7                                                             
+|   PARM: system.prmtop                                                         
+| RESTRT: min2.rst7                                                             
+|   REFC: system.inpcrd                                                         
+|  MDVEL: mdvel                                                                 
+|   MDEN: mden                                                                  
+|  MDCRD: mdcrd                                                                 
+| MDINFO: min2.mdinfo                                                           
+|  MDFRC: mdfrc                                                                 
+
+
+ Here is the input file:
+
+VHH min2 backbone-restrained minimization                                      
+&cntrl                                                                         
+  imin = 1, irest = 0, ntx = 1, ntxo = 1,                                      
+  ntmin = 1, maxcyc = 5000, ncyc = 500, drms = 0.001,                          
+  ntb = 1, ntp = 0, igb = 0, cut = 10.0,                                       
+  ntc = 1, ntf = 1,                                                            
+  ntr = 1, restraint_wt = 2.0,                                                 
+  restraintmask = ':1-118@N,CA,C,O,OXT',                                       
+  ntpr = 100, ntwe = 0, ntwx = 0, ntwr = 5000,                                 
+/                                                                              
+
+
+Note: ig = -1. Setting random seed to   876330 based on wallclock time in 
+      microseconds.
+| irandom = 1, using AMBER's internal random number generator (default).
+ 
+|--------------------- INFORMATION ----------------------
+| GPU (CUDA) Version of PMEMD in use: NVIDIA GPU IN USE.
+|                    Version 18.0.0
+| 
+|                      03/25/2018
+| 
+| Implementation by:
+|                    Ross C. Walker     (SDSC)
+|                    Scott Le Grand     (nVIDIA)
+| 
+| Version 18 performance extensions by:
+|                    David Cerutti     (Rutgers)
+| 
+| Precision model in use:
+|      [DPFP] - Double Precision Forces, 64-bit Fixed point
+|               Accumulation.
+| 
+|--------------------------------------------------------
+ 
+|----------------- CITATION INFORMATION -----------------
+|
+|    When publishing work that utilized the CUDA version
+|    of AMBER, please cite the following in addition to
+|    the regular AMBER citations:
+|
+|  - Romelia Salomon-Ferrer; Andreas W. Goetz; Duncan
+|    Poole; Scott Le Grand; Ross C. Walker "Routine
+|    microsecond molecular dynamics simulations with
+|    AMBER - Part II: Particle Mesh Ewald", J. Chem.
+|    Theory Comput., 2013, 9 (9), pp3878-3888,
+|    DOI: 10.1021/ct400314y.
+|
+|  - Andreas W. Goetz; Mark J. Williamson; Dong Xu;
+|    Duncan Poole; Scott Le Grand; Ross C. Walker
+|    "Routine microsecond molecular dynamics simulations
+|    with AMBER - Part I: Generalized Born", J. Chem.
+|    Theory Comput., 2012, 8 (5), pp1542-1555.
+|
+|--------------------------------------------------------
+ 
+|------------------- GPU DEVICE INFO --------------------
+|
+|            CUDA_VISIBLE_DEVICES: GPU-49cc663a-6bc7-7cca-6ed7-9a468f585eff
+|   CUDA Capable Devices Detected:      1
+|           CUDA Device ID in use:      0
+|                CUDA Device Name: NVIDIA RTX PRO 6000 Blackwell Server Edition
+|     CUDA Device Global Mem Size:  97290 MB
+| CUDA Device Num Multiprocessors:    188
+|           CUDA Device Core Freq:   2.43 GHz
+|
+|--------------------------------------------------------
+ 
+ 
+| Conditional Compilation Defines Used:
+| PUBFFT
+| BINTRAJ
+| CUDA
+| EMIL
+
+| Largest sphere to fit in unit cell has radius =    31.156
+
+| New format PARM file being parsed.
+| Version =    1.000 Date = 12/28/26 Time = 01:41:37
+
+| Note: 1-4 EEL scale factors are being read from the topology file.
+
+| Note: 1-4 VDW scale factors are being read from the topology file.
+| Duplicated    0 dihedrals
+
+| Duplicated    0 dihedrals
+
+--------------------------------------------------------------------------------
+   1.  RESOURCE   USE: 
+--------------------------------------------------------------------------------
+
+ getting new box info from bottom of inpcrd
+ NATOM  =   30231 NTYPES =      16 NBONH =   29288 MBONA  =     896
+ NTHETH =    1898 MTHETA =    1216 NPHIH =    4004 MPHIA  =    3851
+ NHPARM =       0 NPARM  =       0 NNB   =   47421 NRES   =    9663
+ NBONA  =     896 NTHETA =    1216 NPHIA =    3851 NUMBND =      60
+ NUMANG =     138 NPTRA  =     181 NATYP =      31 NPHB   =       0
+ IFBOX  =       2 NMXRS  =      24 IFCAP =       0 NEXTRA =       0
+ NCOPY  =       0
+
+| Coordinate Index Table dimensions:    12   12   12
+| Direct force subcell size =     6.3598    6.3598    6.3598
+
+     BOX TYPE: TRUNCATED OCTAHEDRON
+
+--------------------------------------------------------------------------------
+   2.  CONTROL  DATA  FOR  THE  RUN
+--------------------------------------------------------------------------------
+
+default_name                                                                    
+
+General flags:
+     imin    =       1, nmropt  =       0
+
+Nature and format of input:
+     ntx     =       1, irest   =       0, ntrx    =       1
+
+Nature and format of output:
+     ntxo    =       1, ntpr    =     100, ntrx    =       1, ntwr    =    5000
+     iwrap   =       0, ntwx    =       0, ntwv    =       0, ntwe    =       0
+     ioutfm  =       1, ntwprt  =       0, idecomp =       0, rbornstat=      0
+
+Potential function:
+     ntf     =       1, ntb     =       1, igb     =       0, nsnb    =      25
+     ipol    =       0, gbsa    =       0, iesp    =       0
+     dielc   =   1.00000, cut     =  10.00000, intdiel =   1.00000
+
+Frozen or restrained atoms:
+     ibelly  =       0, ntr     =       1
+     restraint_wt =   2.00000
+
+Energy minimization:
+     maxcyc  =    5000, ncyc    =     500, ntmin   =       1
+     dx0     =   0.01000, drms    =   0.00100
+
+| Intermolecular bonds treatment:
+|     no_intermolecular_bonds =       1
+
+| Energy averages sample interval:
+|     ene_avg_sampling =       1
+
+Ewald parameters:
+     verbose =       0, ew_type =       0, nbflag  =       1, use_pme =       1
+     vdwmeth =       1, eedmeth =       1, netfrc  =       0
+     Box X =   76.317   Box Y =   76.317   Box Z =   76.317
+     Alpha =  109.471   Beta  =  109.471   Gamma =  109.471
+     NFFT1 =   80       NFFT2 =   80       NFFT3 =   80
+     Cutoff=   10.000   Tol   =0.100E-04
+     Ewald Coefficient =  0.27511
+     Interpolation order =    4
+
+    LOADING THE CONSTRAINED ATOMS AS GROUPS
+
+
+   5.  REFERENCE ATOM COORDINATES
+
+  default_name                                                                    
+     Mask :1-118@N,CA,C,O,OXT; matches   473 atoms
+
+--------------------------------------------------------------------------------
+   3.  ATOMIC COORDINATES AND VELOCITIES
+--------------------------------------------------------------------------------
+
+default_name                                                                    
+ begin time read from input coords =     0.000 ps
+
+ 
+ Number of triangulated 3-point waters found:     9481
+
+     Sum of charges from parm topology file =  -0.00000011
+     Forcing neutrality...
+
+| Dynamic Memory, Types Used:
+| Reals              992408
+| Integers          1038013
+
+| Nonbonded Pairs Initial Allocation:     9144121
+
+| GPU memory information (estimate):
+| KB of GPU memory in use:    237845
+| KB of CPU memory in use:    106595
+
+--------------------------------------------------------------------------------
+   4.  RESULTS
+--------------------------------------------------------------------------------
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+      1      -1.2977E+05     1.4828E-01     4.0377E+00     C         913
+
+ BOND    =     9659.5277  ANGLE   =      141.3119  DIHED      =     1233.3789
+ VDWAALS =    24403.7439  EEL     =  -169968.5188  HBOND      =        0.0000
+ 1-4 VDW =      361.5215  1-4 EEL =     4394.8093  RESTRAINT  =        6.5911
+ EAMBER  =  -129774.2258
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    100      -1.2979E+05     6.9158E-02     6.2671E+00     CE2       960
+
+ BOND    =     9662.9178  ANGLE   =      143.9007  DIHED      =     1234.9260
+ VDWAALS =    24408.5335  EEL     =  -169979.1910  HBOND      =        0.0000
+ 1-4 VDW =      355.9270  1-4 EEL =     4376.0027  RESTRAINT  =       11.2866
+ EAMBER  =  -129796.9834
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    200      -1.2979E+05     5.4997E-02     5.0160E+00     CE2       960
+
+ BOND    =     9665.3810  ANGLE   =      144.8493  DIHED      =     1234.9159
+ VDWAALS =    24415.2771  EEL     =  -169994.1514  HBOND      =        0.0000
+ 1-4 VDW =      354.4092  1-4 EEL =     4370.9539  RESTRAINT  =       13.4973
+ EAMBER  =  -129808.3650
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    300      -1.2980E+05     6.4719E-02     6.5073E+00     CE2       960
+
+ BOND    =     9667.3506  ANGLE   =      145.3604  DIHED      =     1234.7660
+ VDWAALS =    24421.5788  EEL     =  -170009.2235  HBOND      =        0.0000
+ 1-4 VDW =      353.7331  1-4 EEL =     4368.6689  RESTRAINT  =       15.0174
+ EAMBER  =  -129817.7657
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    400      -1.2981E+05     3.4755E-02     1.9549E+00     H2      14820
+
+ BOND    =     9668.9972  ANGLE   =      145.6601  DIHED      =     1234.5982
+ VDWAALS =    24427.4561  EEL     =  -170023.7440  HBOND      =        0.0000
+ 1-4 VDW =      353.3886  1-4 EEL =     4367.4211  RESTRAINT  =       16.1649
+ EAMBER  =  -129826.2227
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    500      -1.2982E+05     3.5898E-02     2.1047E+00     CE2       960
+
+ BOND    =     9670.5887  ANGLE   =      145.8730  DIHED      =     1234.4466
+ VDWAALS =    24433.1248  EEL     =  -170038.1011  HBOND      =        0.0000
+ 1-4 VDW =      353.1703  1-4 EEL =     4366.6030  RESTRAINT  =       17.1077
+ EAMBER  =  -129834.2947
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    600      -1.2986E+05     7.5080E-02     4.5153E+00     CD       1299
+
+ BOND    =     9679.6714  ANGLE   =      146.6622  DIHED      =     1233.7343
+ VDWAALS =    24476.2966  EEL     =  -170137.4242  HBOND      =        0.0000
+ 1-4 VDW =      352.6447  1-4 EEL =     4363.8203  RESTRAINT  =       21.9285
+ EAMBER  =  -129884.5947
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    700      -1.2991E+05     9.5489E-02     3.2830E+00     O        1376
+
+ BOND    =     9687.0938  ANGLE   =      147.6585  DIHED      =     1233.7661
+ VDWAALS =    24509.3156  EEL     =  -170225.9510  HBOND      =        0.0000
+ 1-4 VDW =      353.0660  1-4 EEL =     4363.1910  RESTRAINT  =       23.5871
+ EAMBER  =  -129931.8601
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    800      -1.2994E+05     9.9388E-02     5.7631E+00     CD        660
+
+ BOND    =     9692.7651  ANGLE   =      147.2435  DIHED      =     1233.7437
+ VDWAALS =    24530.8261  EEL     =  -170282.6962  HBOND      =        0.0000
+ 1-4 VDW =      352.8519  1-4 EEL =     4363.5072  RESTRAINT  =       24.1812
+ EAMBER  =  -129961.7586
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    900      -1.2997E+05     6.4724E-02     2.9033E+00     CD       1299
+
+ BOND    =     9697.9353  ANGLE   =      146.7728  DIHED      =     1233.8000
+ VDWAALS =    24554.4958  EEL     =  -170341.9841  HBOND      =        0.0000
+ 1-4 VDW =      352.6813  1-4 EEL =     4363.7740  RESTRAINT  =       24.5578
+ EAMBER  =  -129992.5248
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1000      -1.3001E+05     2.7997E-01     3.7293E+01     CD        660
+
+ BOND    =     9706.5095  ANGLE   =      146.1726  DIHED      =     1233.8883
+ VDWAALS =    24585.2436  EEL     =  -170420.0519  HBOND      =        0.0000
+ 1-4 VDW =      352.5464  1-4 EEL =     4364.4659  RESTRAINT  =       24.9913
+ EAMBER  =  -130031.2257
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1100      -1.3003E+05     1.0012E-01     4.0757E+00     CB        970
+
+ BOND    =     9706.8455  ANGLE   =      146.4200  DIHED      =     1233.9871
+ VDWAALS =    24594.7332  EEL     =  -170450.1640  HBOND      =        0.0000
+ 1-4 VDW =      352.4031  1-4 EEL =     4364.8682  RESTRAINT  =       25.1214
+ EAMBER  =  -130050.9069
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1200      -1.3004E+05     8.8495E-02     3.8089E+00     O       26890
+
+ BOND    =     9708.3879  ANGLE   =      146.3583  DIHED      =     1234.1403
+ VDWAALS =    24603.2964  EEL     =  -170476.9591  HBOND      =        0.0000
+ 1-4 VDW =      352.3772  1-4 EEL =     4364.6503  RESTRAINT  =       25.2510
+ EAMBER  =  -130067.7487
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1300      -1.3007E+05     8.9582E-02     4.1362E+00     CD        660
+
+ BOND    =     9709.2576  ANGLE   =      146.5145  DIHED      =     1234.1561
+ VDWAALS =    24610.8753  EEL     =  -170511.4902  HBOND      =        0.0000
+ 1-4 VDW =      352.4034  1-4 EEL =     4364.1067  RESTRAINT  =       25.4290
+ EAMBER  =  -130094.1766
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1400      -1.3009E+05     7.0224E-02     6.1691E+00     CD       1299
+
+ BOND    =     9711.8153  ANGLE   =      146.4686  DIHED      =     1234.1905
+ VDWAALS =    24619.4679  EEL     =  -170540.0478  HBOND      =        0.0000
+ 1-4 VDW =      352.3239  1-4 EEL =     4364.2602  RESTRAINT  =       25.5040
+ EAMBER  =  -130111.5214
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1500      -1.3010E+05     7.4782E-02     4.6403E+00     CD       1299
+
+ BOND    =     9715.6255  ANGLE   =      146.4801  DIHED      =     1234.1984
+ VDWAALS =    24626.5642  EEL     =  -170567.0679  HBOND      =        0.0000
+ 1-4 VDW =      352.3048  1-4 EEL =     4364.4687  RESTRAINT  =       25.5786
+ EAMBER  =  -130127.4262
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1600      -1.3012E+05     6.2687E-02     2.3582E+00     CG         96
+
+ BOND    =     9717.3478  ANGLE   =      146.4724  DIHED      =     1234.2286
+ VDWAALS =    24634.0774  EEL     =  -170590.9389  HBOND      =        0.0000
+ 1-4 VDW =      352.2685  1-4 EEL =     4364.6449  RESTRAINT  =       25.6281
+ EAMBER  =  -130141.8992
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1700      -1.3013E+05     4.9599E-02     2.6438E+00     CD       1299
+
+ BOND    =     9719.5217  ANGLE   =      146.4205  DIHED      =     1234.2882
+ VDWAALS =    24643.1581  EEL     =  -170616.6135  HBOND      =        0.0000
+ 1-4 VDW =      352.2912  1-4 EEL =     4364.7790  RESTRAINT  =       25.6710
+ EAMBER  =  -130156.1548
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1800      -1.3015E+05     5.3551E-02     4.2249E+00     CD        660
+
+ BOND    =     9721.7625  ANGLE   =      146.2823  DIHED      =     1234.3722
+ VDWAALS =    24653.5091  EEL     =  -170644.3477  HBOND      =        0.0000
+ 1-4 VDW =      352.3703  1-4 EEL =     4364.8565  RESTRAINT  =       25.7429
+ EAMBER  =  -130171.1948
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1900      -1.3016E+05     5.3508E-02     1.7991E+00     CG2      1629
+
+ BOND    =     9724.9597  ANGLE   =      146.3026  DIHED      =     1234.4461
+ VDWAALS =    24665.8449  EEL     =  -170674.4452  HBOND      =        0.0000
+ 1-4 VDW =      352.3826  1-4 EEL =     4365.1612  RESTRAINT  =       25.8278
+ EAMBER  =  -130185.3479
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2000      -1.3017E+05     5.7625E-02     2.4974E+00     CD       1299
+
+ BOND    =     9727.2167  ANGLE   =      146.2868  DIHED      =     1234.4079
+ VDWAALS =    24679.7720  EEL     =  -170704.6944  HBOND      =        0.0000
+ 1-4 VDW =      352.3741  1-4 EEL =     4365.7120  RESTRAINT  =       25.9219
+ EAMBER  =  -130198.9248
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2100      -1.3019E+05     4.7903E-02     3.6312E+00     CD        660
+
+ BOND    =     9729.9604  ANGLE   =      146.2835  DIHED      =     1234.4731
+ VDWAALS =    24692.2852  EEL     =  -170732.5040  HBOND      =        0.0000
+ 1-4 VDW =      352.3631  1-4 EEL =     4365.9794  RESTRAINT  =       26.0029
+ EAMBER  =  -130211.1594
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2200      -1.3020E+05     4.8630E-02     2.4141E+00     CE2      1580
+
+ BOND    =     9733.8956  ANGLE   =      146.2205  DIHED      =     1234.5970
+ VDWAALS =    24708.7553  EEL     =  -170768.7324  HBOND      =        0.0000
+ 1-4 VDW =      352.3804  1-4 EEL =     4366.1191  RESTRAINT  =       26.1078
+ EAMBER  =  -130226.7645
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2300      -1.3022E+05     4.3552E-02     1.8803E+00     O       17041
+
+ BOND    =     9737.6943  ANGLE   =      146.1987  DIHED      =     1234.6895
+ VDWAALS =    24728.8634  EEL     =  -170811.5768  HBOND      =        0.0000
+ 1-4 VDW =      352.3987  1-4 EEL =     4366.5588  RESTRAINT  =       26.2838
+ EAMBER  =  -130245.1734
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2400      -1.3024E+05     1.1633E-01     1.3483E+01     CD       1299
+
+ BOND    =     9742.5296  ANGLE   =      146.2665  DIHED      =     1234.9169
+ VDWAALS =    24750.8170  EEL     =  -170860.7579  HBOND      =        0.0000
+ 1-4 VDW =      352.7210  1-4 EEL =     4366.4909  RESTRAINT  =       26.8197
+ EAMBER  =  -130267.0161
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2500      -1.3026E+05     1.0829E-01     5.0733E+00     CD        660
+
+ BOND    =     9743.2971  ANGLE   =      146.4004  DIHED      =     1235.0612
+ VDWAALS =    24766.0662  EEL     =  -170892.5980  HBOND      =        0.0000
+ 1-4 VDW =      352.5932  1-4 EEL =     4367.3194  RESTRAINT  =       26.7319
+ EAMBER  =  -130281.8605
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2600      -1.3027E+05     1.2431E-01     5.4356E+00     O       15517
+
+ BOND    =     9743.9043  ANGLE   =      146.2561  DIHED      =     1235.4875
+ VDWAALS =    24778.5526  EEL     =  -170918.6298  HBOND      =        0.0000
+ 1-4 VDW =      352.4458  1-4 EEL =     4368.3643  RESTRAINT  =       26.7153
+ EAMBER  =  -130293.6193
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2700      -1.3028E+05     1.5383E-01     1.2136E+01     H1      26519
+
+ BOND    =     9743.0621  ANGLE   =      146.1846  DIHED      =     1235.5615
+ VDWAALS =    24797.2603  EEL     =  -170950.2078  HBOND      =        0.0000
+ 1-4 VDW =      352.3579  1-4 EEL =     4368.5890  RESTRAINT  =       26.7616
+ EAMBER  =  -130307.1923
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2800      -1.3029E+05     5.8396E-02     2.6746E+00     H2      26520
+
+ BOND    =     9755.8656  ANGLE   =      146.0109  DIHED      =     1235.3147
+ VDWAALS =    24809.7249  EEL     =  -170985.9667  HBOND      =        0.0000
+ 1-4 VDW =      352.4322  1-4 EEL =     4367.7904  RESTRAINT  =       26.8264
+ EAMBER  =  -130318.8279
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   2900      -1.3031E+05     6.3756E-02     3.8356E+00     CD        660
+
+ BOND    =     9752.2615  ANGLE   =      145.7381  DIHED      =     1235.1517
+ VDWAALS =    24825.3517  EEL     =  -171014.8799  HBOND      =        0.0000
+ 1-4 VDW =      352.4580  1-4 EEL =     4367.8540  RESTRAINT  =       26.8960
+ EAMBER  =  -130336.0649
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3000      -1.3032E+05     3.8236E-02     4.0913E+00     CD       1299
+
+ BOND    =     9758.1939  ANGLE   =      145.8242  DIHED      =     1235.0115
+ VDWAALS =    24834.8053  EEL     =  -171042.1361  HBOND      =        0.0000
+ 1-4 VDW =      352.4176  1-4 EEL =     4367.9217  RESTRAINT  =       26.9249
+ EAMBER  =  -130347.9620
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3100      -1.3034E+05     8.3356E-02     7.8892E+00     CD       1299
+
+ BOND    =     9761.7215  ANGLE   =      146.0356  DIHED      =     1234.8594
+ VDWAALS =    24850.4972  EEL     =  -171078.0354  HBOND      =        0.0000
+ 1-4 VDW =      352.4123  1-4 EEL =     4367.9990  RESTRAINT  =       26.9704
+ EAMBER  =  -130364.5105
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3200      -1.3034E+05     4.6907E-02     4.4821E+00     CD        660
+
+ BOND    =     9763.2140  ANGLE   =      145.6923  DIHED      =     1234.8141
+ VDWAALS =    24854.6748  EEL     =  -171090.0082  HBOND      =        0.0000
+ 1-4 VDW =      352.4505  1-4 EEL =     4368.0010  RESTRAINT  =       26.9773
+ EAMBER  =  -130371.1614
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3300      -1.3037E+05     4.9441E-02     1.6334E+00     HB3      1605
+
+ BOND    =     9768.6752  ANGLE   =      145.4236  DIHED      =     1235.2398
+ VDWAALS =    24871.4051  EEL     =  -171140.1545  HBOND      =        0.0000
+ 1-4 VDW =      352.3759  1-4 EEL =     4368.0450  RESTRAINT  =       27.0233
+ EAMBER  =  -130398.9898
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3400      -1.3039E+05     4.8837E-02     3.1565E+00     CD        660
+
+ BOND    =     9771.1078  ANGLE   =      145.3195  DIHED      =     1235.7601
+ VDWAALS =    24874.7628  EEL     =  -171159.9769  HBOND      =        0.0000
+ 1-4 VDW =      352.2760  1-4 EEL =     4367.6356  RESTRAINT  =       27.0418
+ EAMBER  =  -130413.1152
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3500      -1.3040E+05     4.2634E-02     3.5651E+00     CD       1299
+
+ BOND    =     9772.8203  ANGLE   =      145.5805  DIHED      =     1235.4999
+ VDWAALS =    24878.0129  EEL     =  -171176.5709  HBOND      =        0.0000
+ 1-4 VDW =      352.3819  1-4 EEL =     4367.3554  RESTRAINT  =       27.0811
+ EAMBER  =  -130424.9200
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3600      -1.3041E+05     4.6074E-02     2.8101E+00     CD       1299
+
+ BOND    =     9774.3321  ANGLE   =      145.6110  DIHED      =     1235.3168
+ VDWAALS =    24881.6071  EEL     =  -171191.3680  HBOND      =        0.0000
+ 1-4 VDW =      352.4539  1-4 EEL =     4367.2549  RESTRAINT  =       27.0970
+ EAMBER  =  -130434.7921
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3700      -1.3042E+05     4.4657E-02     1.9457E+00     CD1       865
+
+ BOND    =     9775.1986  ANGLE   =      145.6438  DIHED      =     1235.2490
+ VDWAALS =    24883.6797  EEL     =  -171202.3949  HBOND      =        0.0000
+ 1-4 VDW =      352.4366  1-4 EEL =     4367.4514  RESTRAINT  =       27.1033
+ EAMBER  =  -130442.7358
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3800      -1.3042E+05     6.0672E-02     5.7725E+00     CD        660
+
+ BOND    =     9776.5471  ANGLE   =      145.5584  DIHED      =     1235.2353
+ VDWAALS =    24885.9808  EEL     =  -171213.1786  HBOND      =        0.0000
+ 1-4 VDW =      352.6077  1-4 EEL =     4367.1012  RESTRAINT  =       27.1120
+ EAMBER  =  -130450.1482
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   3900      -1.3044E+05     4.5217E-02     3.8021E+00     CD       1299
+
+ BOND    =     9780.7982  ANGLE   =      145.5546  DIHED      =     1235.0505
+ VDWAALS =    24890.9493  EEL     =  -171240.0688  HBOND      =        0.0000
+ 1-4 VDW =      352.5484  1-4 EEL =     4367.1653  RESTRAINT  =       27.1281
+ EAMBER  =  -130468.0025
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4000      -1.3045E+05     4.0146E-02     5.1115E+00     CD       1299
+
+ BOND    =     9781.3125  ANGLE   =      145.5522  DIHED      =     1235.0136
+ VDWAALS =    24892.4756  EEL     =  -171250.9855  HBOND      =        0.0000
+ 1-4 VDW =      352.5618  1-4 EEL =     4367.2037  RESTRAINT  =       27.1380
+ EAMBER  =  -130476.8659
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4100      -1.3047E+05     6.8919E-02     3.6989E+00     H1      18842
+
+ BOND    =     9786.0009  ANGLE   =      145.6569  DIHED      =     1234.9160
+ VDWAALS =    24896.9030  EEL     =  -171276.1451  HBOND      =        0.0000
+ 1-4 VDW =      352.5986  1-4 EEL =     4367.2541  RESTRAINT  =       27.1627
+ EAMBER  =  -130492.8155
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4200      -1.3048E+05     4.9580E-02     3.6970E+00     CD        660
+
+ BOND    =     9784.9040  ANGLE   =      145.3966  DIHED      =     1235.0037
+ VDWAALS =    24899.5860  EEL     =  -171289.8809  HBOND      =        0.0000
+ 1-4 VDW =      352.5568  1-4 EEL =     4367.2326  RESTRAINT  =       27.1770
+ EAMBER  =  -130505.2012
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4300      -1.3048E+05     4.7250E-02     3.0546E+00     CD        660
+
+ BOND    =     9786.4884  ANGLE   =      145.4434  DIHED      =     1235.0006
+ VDWAALS =    24899.2884  EEL     =  -171298.0351  HBOND      =        0.0000
+ 1-4 VDW =      352.5524  1-4 EEL =     4367.2614  RESTRAINT  =       27.1910
+ EAMBER  =  -130512.0006
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4400      -1.3050E+05     3.1236E-02     1.2349E+00     CD        660
+
+ BOND    =     9788.3902  ANGLE   =      145.4658  DIHED      =     1234.9573
+ VDWAALS =    24899.2012  EEL     =  -171312.0606  HBOND      =        0.0000
+ 1-4 VDW =      352.5798  1-4 EEL =     4367.2747  RESTRAINT  =       27.2086
+ EAMBER  =  -130524.1917
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4500      -1.3050E+05     4.0755E-02     2.6710E+00     CD        660
+
+ BOND    =     9788.0863  ANGLE   =      145.4127  DIHED      =     1234.9807
+ VDWAALS =    24903.3027  EEL     =  -171322.1243  HBOND      =        0.0000
+ 1-4 VDW =      352.6183  1-4 EEL =     4367.2148  RESTRAINT  =       27.2164
+ EAMBER  =  -130530.5086
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4600      -1.3052E+05     4.8576E-02     4.6382E+00     CD       1299
+
+ BOND    =     9790.7470  ANGLE   =      145.5032  DIHED      =     1234.8868
+ VDWAALS =    24908.6352  EEL     =  -171345.2311  HBOND      =        0.0000
+ 1-4 VDW =      352.6162  1-4 EEL =     4367.2846  RESTRAINT  =       27.2524
+ EAMBER  =  -130545.5581
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4700      -1.3053E+05     6.0395E-02     6.8921E+00     CD        660
+
+ BOND    =     9792.8383  ANGLE   =      145.5083  DIHED      =     1234.8555
+ VDWAALS =    24913.9221  EEL     =  -171362.1849  HBOND      =        0.0000
+ 1-4 VDW =      352.6436  1-4 EEL =     4367.2961  RESTRAINT  =       27.2667
+ EAMBER  =  -130555.1209
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4800      -1.3054E+05     9.2629E-02     5.6431E+00     CD        660
+
+ BOND    =     9793.1609  ANGLE   =      145.4025  DIHED      =     1234.8577
+ VDWAALS =    24911.8652  EEL     =  -171368.5837  HBOND      =        0.0000
+ 1-4 VDW =      352.7682  1-4 EEL =     4367.3531  RESTRAINT  =       27.2742
+ EAMBER  =  -130563.1762
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   4900      -1.3055E+05     2.1655E-01     9.7677E+00     H2      17592
+
+ BOND    =     9792.2138  ANGLE   =      145.5642  DIHED      =     1235.0405
+ VDWAALS =    24912.8692  EEL     =  -171384.8870  HBOND      =        0.0000
+ 1-4 VDW =      352.8554  1-4 EEL =     4367.4777  RESTRAINT  =       27.2945
+ EAMBER  =  -130578.8662
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   5000      -1.3056E+05     6.2494E-02     2.4607E+00     CD        660
+
+ BOND    =     9794.9604  ANGLE   =      145.4105  DIHED      =     1234.8872
+ VDWAALS =    24914.8970  EEL     =  -171397.7610  HBOND      =        0.0000
+ 1-4 VDW =      352.7719  1-4 EEL =     4367.4487  RESTRAINT  =       27.3052
+ EAMBER  =  -130587.3852
+
+
+  Maximum number of minimization cycles reached.
+
+
+                    FINAL RESULTS
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   5000      -1.3056E+05     6.2494E-02     2.4607E+00     CD        660
+
+ BOND    =     9794.9604  ANGLE   =      145.4105  DIHED      =     1234.8872
+ VDWAALS =    24914.8970  EEL     =  -171397.7610  HBOND      =        0.0000
+ 1-4 VDW =      352.7719  1-4 EEL =     4367.4487  RESTRAINT  =       27.3052
+ EAMBER  =  -130587.3852
+--------------------------------------------------------------------------------
+   5.  TIMINGS
+--------------------------------------------------------------------------------
+
+|  NonSetup CPU Time in Major Routines:
+|
+|     Routine           Sec        %
+|     ------------------------------
+|     Nonbond          22.68   79.17
+|     Bond              0.00    0.00
+|     Angle             0.00    0.00
+|     Dihedral          0.00    0.00
+|     Shake             0.00    0.00
+|     Other             5.97   20.83
+|     ------------------------------
+|     Total            28.65
+
+|  PME Nonbond Pairlist CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     Set Up Cit           0.00    0.00
+|     Build List           0.00    0.00
+|     ---------------------------------
+|     Total                0.00    0.00
+
+|  PME Direct Force CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     NonBonded Calc       0.00    0.00
+|     Exclude Masked       0.00    0.00
+|     Other                0.00    0.02
+|     ---------------------------------
+|     Total                0.00    0.02
+
+|  PME Reciprocal Force CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     1D bspline           0.00    0.00
+|     Grid Charges         0.00    0.00
+|     Scalar Sum           0.00    0.00
+|     Gradient Sum         0.00    0.00
+|     FFT                  0.00    0.00
+|     ---------------------------------
+|     Total                0.00    0.00
+
+|  Setup CPU time:            0.65 seconds
+|  NonSetup CPU time:        28.65 seconds
+|  Total CPU time:           29.30 seconds     0.01 hours
+
+|  Setup wall time:           1    seconds
+|  NonSetup wall time:       28    seconds
+|  Total wall time:          29    seconds     0.01 hours
