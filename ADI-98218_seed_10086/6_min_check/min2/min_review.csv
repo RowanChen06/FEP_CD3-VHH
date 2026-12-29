@@ -1,3 +1,3 @@
 design_id,system,check_sha256,review_codes,decision,reason
-p246,CD3-VHH,4e7bc631150871844f7bb807b54e443aea2302841bf2f9d3f72e74ca407fd640,min2_LINMIN_FAILURE|min2_RMS_ABOVE_LIMIT|INTERFACE_IONS,PENDING,
-p246,VHH,815339155dc707d36e35ecc22e02634d1bc123f4dca37cd828eb23970ebdaae4,min2_RMS_ABOVE_LIMIT,PENDING,
+p246,CD3-VHH,4e7bc631150871844f7bb807b54e443aea2302841bf2f9d3f72e74ca407fd640,min2_LINMIN_FAILURE|min2_RMS_ABOVE_LIMIT|INTERFACE_IONS,APPROVE,min2 线搜索重启一次后完成 5000 步，势能继续下降，GMAX 3.7989 达标，结构和界面几何检查通过。接受 RMS 0.060850 高于复核线 0.05 且未达 drms，保留界面 Na⁺ #4726，后续监测其位置和 D 链 Glu83 与 H 链 Thr102 的氢键。
+p246,VHH,815339155dc707d36e35ecc22e02634d1bc123f4dca37cd828eb23970ebdaae4,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，无异常中止，GMAX 2.4607 达标，H 链 Glu46 局部键长和整体结构检查通过。接受 RMS 0.062494 高于复核线 0.05 且未达 drms，批准受约束升温验证。
