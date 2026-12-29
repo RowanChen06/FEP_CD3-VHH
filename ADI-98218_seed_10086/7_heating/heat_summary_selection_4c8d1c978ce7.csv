@@ -1,0 +1,2 @@
+design_id,system,parent_id,mutations,segment,status,steps,time_ps,frames,restraint_wt,endpoint,error
+p246,CD3-VHH,p246,,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/parent,
