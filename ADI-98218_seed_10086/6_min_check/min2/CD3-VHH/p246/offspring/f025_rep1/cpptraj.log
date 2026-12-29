@@ -1,0 +1,402 @@
+
+CPPTRAJ: Trajectory Analysis. V7.6.2 (AmberTools)
+    ___  ___  ___  ___
+     | \/ | \/ | \/ | 
+    _|_/\_|_/\_|_/\_|_
+
+| Date/time: 12/29/26 16:07:43
+| Available memory: 68.278 GB
+
+	Reading 'system.prmtop' as Amber Topology
+	Radius Set: modified Bondi radii (mbondi)
+INPUT: Reading input from 'check.in'
+  [trajin system.inpcrd]
+	Reading 'system.inpcrd' as Amber Restart
+  [trajin min1.rst7]
+	Reading 'min1.rst7' as Amber Restart
+  [trajin min2.rst7]
+	Reading 'min2.rst7' as Amber Restart
+  [reference system.inpcrd]
+	Reading 'system.inpcrd' as Amber Restart
+	Setting active reference for distance-based masks: 'system.inpcrd'
+  [check :1-308&!@/H cut 2.0 nobondcheck reportfile solute_short_contacts.txt]
+    CHECKSTRUCTURE: Checking atoms in mask ':1-308&!@/H&!@/XP', warnings output to solute_short_contacts.txt.
+	Number of problems in each frame will be saved to set 'CHECK_00002'
+	Not checking bond lengths.
+	Checking for bond-ring intersections.
+	  Ring center to bond center distance < 0.5 Ang. is considered intersecting.
+	  Ring center to bond center distance < 1.25 Ang. is considered intersecting
+	    if the angle between the bond and perpendicular ring vectors is < 65 deg.
+	Checking for inter-atomic distances < 2.00 Ang.
+	Pair list cutoff will be determined from system size.
+  [check :1-84,86-189&!@/H around :191-308&!@/H cut 2.0 nobondcheck reportfile interface_short_contacts.txt]
+    CHECKSTRUCTURE: Checking atoms in mask ':1-84,86-189&!@/H&!@/XP' around mask ':191-308&!@/H&!@/XP', warnings output to interface_short_contacts.txt.
+	Number of problems in each frame will be saved to set 'CHECK_00003'
+	Not checking bond lengths.
+	Checking for bond-ring intersections.
+	  Ring center to bond center distance < 0.5 Ang. is considered intersecting.
+	  Ring center to bond center distance < 1.25 Ang. is considered intersecting
+	    if the angle between the bond and perpendicular ring vectors is < 65 deg.
+	Checking for inter-atomic distances < 2.00 Ang.
+	Pair list cutoff will be determined from system size.
+  [nativecontacts name CD3_VHH :1-84,86-189&!@/H :191-308&!@/H first distance 4.0 mindist out interface_contacts.dat]
+    NATIVECONTACTS: Mask1=':1-84,86-189&!@/H' Mask2=':191-308&!@/H', native contacts set up based on first frame.
+	Distance cutoff is 4 Angstroms, imaging is on.
+	Mask selection will not include solvent.
+	Data set name: CD3_VHH
+	Saving minimum observed distances in set 'CD3_VHH[mindist]'
+	Output to 'interface_contacts.dat'
+	Contact stats will be written to 'STDOUT'
+	Contact res pairs will be written to 'STDOUT'
+  [autoimage anchor :86-189]
+    AUTOIMAGE: To box center based on center of mass, anchor mask is [:86-189]
+	Auto-imaging using molecule distances.
+  [rms Backbone :1-84,86-189,191-308@N,CA,C,O,OXT first nomod out backbone_rmsd.dat]
+    RMSD: (:1-84,86-189,191-308@N,CA,C,O,OXT), reference is first frame (:1-84,86-189,191-308@N,CA,C,O,OXT).
+	Best-fit RMSD will be calculated, coords will not be modified.
+  [rms Fit_CD3 :1-84,86-189@N,CA,C,O,OXT first]
+    RMSD: (:1-84,86-189@N,CA,C,O,OXT), reference is first frame (:1-84,86-189@N,CA,C,O,OXT).
+	Best-fit RMSD will be calculated, coords will be rotated and translated.
+  [rms Interface_CA ((:1-84,86-189&!@/H)<:4.0)&:191-308@CA first nofit out interface_ca_rmsd.dat]
+    RMSD: (((:1-84,86-189&!@/H)<:4.0)&:191-308@CA), reference is first frame (((:1-84,86-189&!@/H)<:4.0)&:191-308@CA).
+	No fitting will be performed.
+  [run]
+---------- RUN BEGIN -------------------------------------------------
+
+PARAMETER FILES (1 total):
+ 0: system.prmtop, 71150 atoms, 22583 res, box: Truncated octahedron, 22278 mol, 22117 solvent
+
+INPUT TRAJECTORIES (3 total):
+ 0: 'system.inpcrd' is an AMBER restart file, no velocities, Parm system.prmtop (Truncated octahedron box) (reading 1 of 1)
+ 1: 'min1.rst7' is an AMBER restart file, no velocities, Parm system.prmtop (Truncated octahedron box) (reading 1 of 1)
+ 2: 'min2.rst7' is an AMBER restart file, no velocities, Parm system.prmtop (Truncated octahedron box) (reading 1 of 1)
+  Coordinate processing will occur on 3 frames.
+
+REFERENCE FRAMES (1 total):
+    0: system.inpcrd:1
+	Active reference frame for distance-based masks is 'default_name'
+
+BEGIN TRAJECTORY PROCESSING:
+.....................................................
+ACTION SETUP FOR PARM 'system.prmtop' (7 actions):
+  0: [check :1-308&!@/H cut 2.0 nobondcheck reportfile solute_short_contacts.txt]
+	Excluding extra points using mask expression '&!@/XP'.
+	Using pair list.
+	Set pairlist cutoff to 10.046702 Ang. based on minimum box dimension 100.936217 Ang.
+	Total Grid memory: 20.017 MB
+TIME:	Pair List Setup: 0.0316 s
+	Grid dimensions: 24 24 24 (13824 total).
+	Excluding bond interactions.
+	Memory used by full exclusion list: 28.824 kB
+	Mask [:1-308&!@/H&!@/XP] corresponds to 2370 atoms.
+	Imaging on.
+  1: [check :1-84,86-189&!@/H around :191-308&!@/H cut 2.0 nobondcheck reportfile interface_short_contacts.txt]
+	Excluding extra points using mask expression '&!@/XP'.
+	Not using exclusions.
+	Mask [:1-84,86-189&!@/H&!@/XP] corresponds to 1488 atoms.
+	Mask [:191-308&!@/H&!@/XP] corresponds to 878 atoms.
+	Imaging on.
+  2: [nativecontacts name CD3_VHH :1-84,86-189&!@/H :191-308&!@/H first distance 4.0 mindist out interface_contacts.dat]
+	Mask [:1-84,86-189&!@/H] corresponds to 1488 atoms.
+	Mask [:191-308&!@/H] corresponds to 878 atoms.
+	1488 potential contact sites for ':1-84,86-189&!@/H'
+	878 potential contact sites for ':191-308&!@/H'
+	Imaging enabled.
+  3: [autoimage anchor :86-189]
+	Original box is truncated octahedron, turning on 'familiar'.
+	Anchoring on atoms selected by mask ':86-189'
+	Mask [:86-189] corresponds to 1574 atoms.
+	Mask [:86-189] corresponds to molecule 2
+	2 molecules are fixed to anchor: 1 3
+	22275 molecules are mobile.
+  4: [rms Backbone :1-84,86-189,191-308@N,CA,C,O,OXT first nomod out backbone_rmsd.dat]
+	Target mask: [:1-84,86-189,191-308@N,CA,C,O,OXT](1225)
+	Reference topology: system.prmtop
+	Reference mask: [:1-84,86-189,191-308@N,CA,C,O,OXT](1225)
+  5: [rms Fit_CD3 :1-84,86-189@N,CA,C,O,OXT first]
+	Target mask: [:1-84,86-189@N,CA,C,O,OXT](752)
+	Reference topology: system.prmtop
+	Reference mask: [:1-84,86-189@N,CA,C,O,OXT](752)
+  6: [rms Interface_CA ((:1-84,86-189&!@/H)<:4.0)&:191-308@CA first nofit out interface_ca_rmsd.dat]
+	Target mask: [((:1-84,86-189&!@/H)<:4.0)&:191-308@CA](21)
+	Reference topology: system.prmtop
+	Reference mask: [((:1-84,86-189&!@/H)<:4.0)&:191-308@CA](21)
+----- system.inpcrd (1-1, 1) -----
+	Using first frame to determine native contacts.
+	Mask [:1-84,86-189&!@/H] corresponds to 1488 atoms.
+	Mask [:191-308&!@/H] corresponds to 878 atoms.
+	Setup 94 native contacts:
+		Atom ':62@OE2' to ':292@CB'
+		Atom ':62@OE2' to ':292@CG2'
+		Atom ':62@OE2' to ':292@OG1'
+		Atom ':94@CB' to ':292@O'
+		Atom ':94@CG2' to ':292@O'
+		Atom ':94@CG2' to ':293@CA'
+		Atom ':94@CG2' to ':293@CB'
+		Atom ':94@CD1' to ':293@CA'
+		Atom ':94@CD1' to ':293@CB'
+		Atom ':96@CG' to ':292@O'
+		Atom ':96@CD' to ':292@O'
+		Atom ':96@NE2' to ':291@O'
+		Atom ':96@NE2' to ':292@CA'
+		Atom ':96@NE2' to ':292@C'
+		Atom ':96@NE2' to ':292@O'
+		Atom ':114@CD' to ':294@CG'
+		Atom ':114@NE2' to ':294@CG'
+		Atom ':115@CA' to ':296@CG2'
+		Atom ':115@OH' to ':290@CB'
+		Atom ':115@OH' to ':290@CG1'
+		Atom ':115@OH' to ':290@CG2'
+		Atom ':115@CE2' to ':290@CG2'
+		Atom ':115@CE2' to ':294@CB'
+		Atom ':116@O' to ':296@CG1'
+		Atom ':116@O' to ':298@NE1'
+		Atom ':116@O' to ':298@CZ2'
+		Atom ':117@CA' to ':298@CZ2'
+		Atom ':117@C' to ':298@CZ2'
+		Atom ':117@C' to ':298@CH2'
+		Atom ':117@O' to ':298@CZ2'
+		Atom ':117@O' to ':298@CH2'
+		Atom ':118@N' to ':298@CZ2'
+		Atom ':118@CA' to ':227@CZ'
+		Atom ':118@CA' to ':227@OH'
+		Atom ':118@CB' to ':227@OH'
+		Atom ':118@OG' to ':227@OH'
+		Atom ':118@C' to ':227@OH'
+		Atom ':119@N' to ':227@CZ'
+		Atom ':119@N' to ':227@OH'
+		Atom ':119@N' to ':227@CE2'
+		Atom ':119@OE1' to ':237@N'
+		Atom ':119@OE1' to ':237@CB'
+		Atom ':142@CG' to ':234@OE1'
+		Atom ':142@CG' to ':234@NE2'
+		Atom ':142@CD' to ':234@NE2'
+		Atom ':142@OE1' to ':234@NE2'
+		Atom ':163@CD' to ':290@CG2'
+		Atom ':163@CG' to ':288@CG2'
+		Atom ':163@CG' to ':290@CG2'
+		Atom ':164@CG' to ':237@CG'
+		Atom ':164@CG' to ':237@CE2'
+		Atom ':164@CG' to ':237@CD2'
+		Atom ':164@CG' to ':248@OD1'
+		Atom ':164@CD' to ':237@CG'
+		Atom ':164@CD' to ':237@CD2'
+		Atom ':164@NE' to ':237@CE2'
+		Atom ':164@NE' to ':237@CD2'
+		Atom ':164@NE' to ':248@OD1'
+		Atom ':164@NH2' to ':249@O'
+		Atom ':164@NH2' to ':251@CG'
+		Atom ':164@NH2' to ':251@OD1'
+		Atom ':164@NH2' to ':251@OD2'
+		Atom ':164@C' to ':237@CE1'
+		Atom ':164@O' to ':227@OH'
+		Atom ':164@O' to ':237@CD1'
+		Atom ':164@O' to ':237@CE1'
+		Atom ':165@N' to ':237@CZ'
+		Atom ':165@N' to ':248@OD1'
+		Atom ':165@CA' to ':237@CE1'
+		Atom ':165@CA' to ':237@CZ'
+		Atom ':165@CA' to ':240@CB'
+		Atom ':165@CA' to ':248@OD1'
+		Atom ':165@O' to ':223@CG1'
+		Atom ':166@CB' to ':290@CG2'
+		Atom ':166@OG' to ':290@CG2'
+		Atom ':167@CE' to ':246@OG'
+		Atom ':167@NZ' to ':246@OG'
+		Atom ':170@C' to ':290@CG1'
+		Atom ':170@O' to ':290@CB'
+		Atom ':170@O' to ':290@CG1'
+		Atom ':170@O' to ':290@O'
+		Atom ':171@N' to ':290@CG1'
+		Atom ':171@CA' to ':290@CG1'
+		Atom ':172@CG' to ':291@C'
+		Atom ':172@CG' to ':291@O'
+		Atom ':172@OD1' to ':291@CA'
+		Atom ':172@OD1' to ':291@C'
+		Atom ':172@OD1' to ':291@O'
+		Atom ':172@ND2' to ':291@CA'
+		Atom ':172@ND2' to ':291@C'
+		Atom ':172@ND2' to ':291@O'
+		Atom ':172@ND2' to ':292@N'
+		Atom ':172@ND2' to ':292@CA'
+		Atom ':172@ND2' to ':292@OG1'
+ 0% 
+----- min1.rst7 (1-1, 1) -----
+50% 
+----- min2.rst7 (1-1, 1) -----
+100% Complete.
+
+Read 3 frames and processed 3 frames.
+TIME: Avg. throughput= 2.2172 frames / second.
+
+ACTION OUTPUT:
+    CONTACTS: CD3_VHH
+#Res1       #Res2  TotalFrac   Contacts
+164           237         10         10
+172           291          6          8
+96            292          5          5
+117           298          5          5
+118           227    4.33333          5
+142           234    3.33333          4
+170           290    3.33333          4
+62            292          3          3
+119           227          3          3
+172           292          3          3
+115           290    2.66667          4
+94            293    2.33333          4
+164           251    2.33333          3
+165           237          2          3
+114           294          2          2
+116           298          2          2
+119           237          2          2
+163           290          2          2
+164           248          2          2
+166           290          2          2
+171           290          2          2
+94            292    1.66667          2
+96            291          1          1
+115           294          1          1
+115           296          1          1
+118           298          1          1
+163           288          1          1
+164           227          1          1
+164           249          1          1
+165           223          1          1
+165           240          1          1
+165           248   0.666667          2
+167           246   0.666667          2
+116           296   0.666667          1
+#                     Contact  Nframes    Frac.      Avg    Stdev
+       1     :62@OE2_:292@OG1        3        1      2.8    0.266
+       2    :142@OE1_:234@NE2        3        1        3   0.0838
+       3       :119@N_:227@OH        3        1     3.06    0.031
+       4      :164@NH2_:249@O        3        1     3.07    0.332
+       5      :117@O_:298@CZ2        3        1     3.12    0.173
+       6     :119@OE1_:237@CB        3        1     3.15   0.0342
+       7      :117@O_:298@CH2        3        1     3.15   0.0874
+       8       :96@NE2_:292@O        3        1     3.16    0.124
+       9    :164@NH2_:251@OD1        3        1     3.17    0.566
+      10       :96@NE2_:291@O        3        1     3.24    0.219
+      11      :119@OE1_:237@N        3        1     3.26    0.477
+      12      :164@O_:237@CE1        3        1     3.26    0.121
+      13      :170@O_:290@CG1        3        1     3.27    0.162
+      14     :62@OE2_:292@CG2        3        1     3.29    0.063
+      15     :142@CG_:234@NE2        3        1      3.3    0.189
+      16      :172@OD1_:291@O        3        1     3.31   0.0358
+      17      :117@C_:298@CZ2        3        1     3.32   0.0807
+      18      :119@N_:227@CE2        3        1     3.38   0.0501
+      19      :172@OD1_:291@C        3        1      3.4    0.115
+      20     :115@OH_:290@CG1        3        1     3.41    0.185
+      21       :164@O_:227@OH        3        1     3.42    0.104
+      22      :116@O_:298@NE1        3        1     3.42   0.0184
+      23      :164@O_:237@CD1        3        1     3.43    0.174
+      24      :172@ND2_:292@N        3        1     3.43    0.251
+      25     :164@NE_:248@OD1        3        1     3.47    0.361
+      26     :164@NE_:237@CD2        3        1     3.48    0.117
+      27        :96@CG_:292@O        3        1     3.49    0.166
+      28      :165@O_:223@CG1        3        1      3.5   0.0561
+      29       :94@CG2_:292@O        3        1     3.51    0.215
+      30     :164@CD_:237@CD2        3        1     3.51   0.0116
+      31    :172@ND2_:292@OG1        3        1     3.53    0.056
+      32      :118@CA_:227@OH        3        1     3.55   0.0458
+      33     :142@CD_:234@NE2        3        1     3.57    0.158
+      34      :170@C_:290@CG1        3        1     3.57  0.00806
+      35      :62@OE2_:292@CB        3        1     3.58     0.21
+      36        :96@CD_:292@O        3        1     3.58    0.162
+      37      :118@CB_:227@OH        3        1     3.61    0.069
+      38     :171@CA_:290@CG1        3        1     3.63   0.0123
+      39       :119@N_:227@CZ        3        1     3.63   0.0478
+      40       :96@NE2_:292@C        3        1     3.66   0.0769
+      41      :172@ND2_:291@C        3        1     3.66    0.383
+      42     :163@CG_:288@CG2        3        1      3.7    0.019
+      43      :96@NE2_:292@CA        3        1      3.7    0.102
+      44      :164@C_:237@CE1        3        1      3.7    0.134
+      45     :166@OG_:290@CG2        3        1     3.73   0.0845
+      46      :171@N_:290@CG1        3        1     3.75   0.0476
+      47      :114@CD_:294@CG        3        1     3.75    0.131
+      48      :164@CD_:237@CG        3        1     3.75   0.0823
+      49     :164@CG_:237@CD2        3        1     3.75   0.0301
+      50     :166@CB_:290@CG2        3        1     3.77   0.0331
+      51     :165@CA_:237@CE1        3        1     3.79   0.0787
+      52       :118@C_:227@OH        3        1     3.79   0.0227
+      53      :117@C_:298@CH2        3        1     3.79  0.00698
+      54     :117@CA_:298@CZ2        3        1     3.79   0.0862
+      55      :116@O_:298@CZ2        3        1      3.8    0.143
+      56     :172@ND2_:292@CA        3        1      3.8    0.147
+      57     :115@CE2_:294@CB        3        1      3.8    0.116
+      58       :172@CG_:291@C        3        1      3.8   0.0819
+      59     :163@CG_:290@CG2        3        1      3.8    0.104
+      60     :164@CG_:248@OD1        3        1     3.81   0.0848
+      61     :164@NE_:237@CE2        3        1     3.82    0.121
+      62      :164@CG_:237@CG        3        1     3.82     0.11
+      63     :163@CD_:290@CG2        3        1     3.83   0.0377
+      64     :115@CA_:296@CG2        3        1     3.84   0.0342
+      65     :114@NE2_:294@CG        3        1     3.84   0.0221
+      66      :118@N_:298@CZ2        3        1     3.85   0.0347
+      67        :170@O_:290@O        3        1     3.86   0.0604
+      68      :94@CG2_:293@CA        3        1     3.86   0.0827
+      69     :172@OD1_:291@CA        3        1     3.87      0.1
+      70     :164@NH2_:251@CG        3        1     3.87   0.0114
+      71    :115@CE2_:290@CG2        3        1     3.89   0.0817
+      72      :165@CA_:240@CB        3        1      3.9   0.0144
+      73      :118@CA_:227@CZ        3        1      3.9  0.00917
+      74     :164@CG_:237@CE2        3        1     3.93   0.0342
+      75      :165@CA_:237@CZ        2    0.667     3.86   0.0411
+      76      :116@O_:296@CG1        2    0.667     3.88   0.0645
+      77        :94@CB_:292@O        2    0.667     3.97   0.0106
+      78      :94@CG2_:293@CB        2    0.667     3.97   0.0219
+      79      :94@CD1_:293@CB        1    0.333     3.14  3.4e-08
+      80    :164@NH2_:251@OD2        1    0.333     3.44 3.66e-08
+      81      :172@ND2_:291@O        1    0.333     3.54        0
+      82     :172@ND2_:291@CA        1    0.333     3.55 3.11e-08
+      83      :165@N_:248@OD1        1    0.333     3.67        0
+      84      :167@NZ_:246@OG        1    0.333     3.68        0
+      85     :115@OH_:290@CG2        1    0.333     3.72        0
+      86       :172@CG_:291@O        1    0.333     3.78        0
+      87      :115@OH_:290@CB        1    0.333     3.83        0
+      88      :167@CE_:246@OG        1    0.333     3.84        0
+      89      :94@CD1_:293@CA        1    0.333     3.85 3.43e-08
+      90       :170@O_:290@CB        1    0.333     3.92        0
+      91     :165@CA_:248@OD1        1    0.333     3.93 1.67e-08
+      92     :142@CG_:234@OE1        1    0.333     3.96 2.43e-08
+      93      :118@OG_:227@OH        1    0.333     3.97 3.15e-08
+      94       :165@N_:237@CZ        1    0.333        4 1.97e-08
+TIME: Analyses took 0.0000 seconds.
+
+DATASETS (8 total):
+	CHECK_00002 "CHECK_00002" (integer), size is 3 (0.012 kB)
+	CHECK_00003 "CHECK_00003" (integer), size is 3 (0.012 kB)
+	CD3_VHH[native] "CD3_VHH[native]" (integer), size is 3 (0.012 kB)
+	CD3_VHH[nonnative] "CD3_VHH[nonnative]" (integer), size is 3 (0.012 kB)
+	CD3_VHH[mindist] "CD3_VHH[mindist]" (double), size is 3 (0.024 kB)
+	Backbone "Backbone" (double, rms), size is 3 (0.024 kB)
+	Fit_CD3 "Fit_CD3" (double, rms), size is 3 (0.024 kB)
+	Interface_CA "Interface_CA" (double, rms), size is 3 (0.024 kB)
+    Total data set memory usage is at least 0.144 kB
+
+DATAFILES (7 total):
+  interface_contacts.dat (Standard Data File):  CD3_VHH[native] CD3_VHH[nonnative] CD3_VHH[mindist]
+  backbone_rmsd.dat (Standard Data File):  Backbone
+  interface_ca_rmsd.dat (Standard Data File):  Interface_CA
+  solute_short_contacts.txt (Structure check)
+  interface_short_contacts.txt (Structure check)
+  STDOUT (Native Contacts)
+  STDOUT (Contact Res Pairs)
+
+RUN TIMING:
+TIME:		Init               : 0.0000 s (  0.00%)
+TIME:		Trajectory Process : 1.3530 s ( 99.78%)
+TIME:		Action Post        : 0.0002 s (  0.01%)
+TIME:		Analysis           : 0.0000 s (  0.00%)
+TIME:		Data File Write    : 0.0003 s (  0.02%)
+TIME:		Other              : 0.0024 s (  0.00%)
+TIME:	Run Total 1.3560 s
+---------- RUN END ---------------------------------------------------
+  [quit]
+TIME: Total execution time: 1.5647 seconds.
+--------------------------------------------------------------------------------
+To cite CPPTRAJ use:
+Daniel R. Roe and Thomas E. Cheatham, III, "PTRAJ and CPPTRAJ: Software for
+  Processing and Analysis of Molecular Dynamics Trajectory Data". J. Chem.
+  Theory Comput., 2013, 9 (7), pp 3084-3095.
+

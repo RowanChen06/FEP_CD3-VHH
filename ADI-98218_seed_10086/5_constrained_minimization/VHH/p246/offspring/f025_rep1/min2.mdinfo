@@ -1,0 +1,9 @@
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+      1      -1.2985E+05     1.4149E-01     7.5753E+00     CD       1298
+
+ BOND    =     9704.5185  ANGLE   =      142.2730  DIHED      =     1235.0729
+ VDWAALS =    24855.9092  EEL     =  -170458.3523  HBOND      =        0.0000
+ 1-4 VDW =      363.2068  1-4 EEL =     4303.4487  RESTRAINT  =        6.2598
+ EAMBER  =  -129853.9232

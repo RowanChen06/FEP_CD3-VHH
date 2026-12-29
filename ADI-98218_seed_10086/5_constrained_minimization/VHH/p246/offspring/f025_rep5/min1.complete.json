@@ -1,0 +1,76 @@
+{
+  "identity": {
+    "design_id": "p246_f025_rep5",
+    "endpoint_subdir": "p246/offspring/f025_rep5",
+    "generated_sha256": "3adcafce8e339432b537c2b55d7c9b69b7fe30af2c042bd59b0ca768537a8e9c",
+    "h_sequence_sha256": "d36d523374d192b7285da9a798ac54e8e09d0ba98b4246ab91680013ea405891",
+    "mutations": "S30D D31S",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "VHH"
+  },
+  "inputs": {
+    "3_leap_pdb/review_his.py": "fa420bba19be19206304fa4052740fdd00ee69aabe3036c7c0816ba0b2c2cc9e",
+    "4_build/VHH/p246/offspring/f025_rep5/build.complete.json": "10af347679b1b6c44ee97a2f45b9f277c455f0a880caa6746ac69c6ec2223c63",
+    "4_build/VHH/p246/offspring/f025_rep5/system.inpcrd": "7a61b4d2c88668c746c3da74d473536d7e16a38d58ceab6f47abe90d7efbe414",
+    "4_build/VHH/p246/offspring/f025_rep5/system.prmtop": "b58470ac78ceb82dceaa222ef8e1678bc8d18e9bda08b26cfafd9fcd5e3b8615",
+    "5_constrained_minimization/minimize.in": "24161e51a5c37cfcb1550762773b880c428c1f633d73bbc03fc9fa7e37d8cdf1",
+    "5_constrained_minimization/minimize.py": "33d13541d8a1fa7808e060d7f74eb1da56914a3e2df2a1962c4a26d0dc0a6a5b",
+    "amber_io.py": "84bdb8dab634f0016d886e9f0356de7a37ff527ffaefd4c7fa44510cf0629a93",
+    "md_protocol.py": "9364ad3242de17345f6f391106aa6810db77d659ec20e442b3a9c4ffa1a5624d",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "min1",
+  "large_files": {
+    "inputs": {
+      "4_build/VHH/p246/offspring/f025_rep5/system.inpcrd": [
+        1125206,
+        1798436457975822511
+      ],
+      "4_build/VHH/p246/offspring/f025_rep5/system.prmtop": [
+        5412387,
+        1798436457977822326
+      ]
+    },
+    "outputs": {
+      "min1.rst7": [
+        1125273,
+        1798530837493007015
+      ]
+    }
+  },
+  "outputs": {
+    "min1.engine.log": "dc9b2eb6b096c1f04c156b48be2e68018f54802f290aa12fb8ae495123961e64",
+    "min1.in": "f3a88c4ec8d189f668d357239834c260bcee43020c6f12a357d8049fb6684852",
+    "min1.mdinfo": "fc6f841b19a20c46cb7ece8eba238e3e1a8c66e878e09e809d8e713fe61100c2",
+    "min1.metrics.json": "3fbf9e5c04d54008ed14a61ddfe4ce2c052aa211f528b8363a461c17a28e0a4b",
+    "min1.out": "b9bb92f4ced9fd8dd25bbe4565eb6551c2c282b200d08ff97d34ebd676f7b2ac",
+    "min1.rst7": "149aec788e0b8345815bff5b7d2d0dfc8e3fffa017c496450ab9934030fe52d9"
+  },
+  "project_inputs": {
+    "code": {
+      "md_workflow/__init__.py": "c99efe608569a94595e8c3c6a2fb0173aa8405540bbeee7df09640a34a7009e5",
+      "md_workflow/config.py": "f7597183b1f12b1f364b15a2079509dcb47517b8db64785a00ad75678bcfabe8",
+      "md_workflow/engine.py": "bf8741c2ecf86e66e783078f9b19165da6e8c9d16f84f0a5c72740a39ccbaee5",
+      "md_workflow/logs.py": "87db0804a1beebc153584df18fae3173176eb9aa28cb15d92ed862575fe7799c"
+    },
+    "parameters": {
+      "cutoff_angstrom": 10.0,
+      "drms": 0.01,
+      "maxcyc": 5000,
+      "ncyc": 1000,
+      "ntmin": 1,
+      "ntpr": 100,
+      "ntwr": 5000,
+      "restraint_atoms": [
+        "N",
+        "CA",
+        "C",
+        "O",
+        "OXT"
+      ],
+      "restraint_wt": 10.0,
+      "round": "min1"
+    }
+  },
+  "stage": 5
+}

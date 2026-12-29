@@ -1,0 +1,116 @@
+
+CPPTRAJ: Trajectory Analysis. V7.6.2 (AmberTools)
+    ___  ___  ___  ___
+     | \/ | \/ | \/ | 
+    _|_/\_|_/\_|_/\_|_
+
+| Date/time: 12/29/26 16:07:48
+| Available memory: 68.008 GB
+
+	Reading 'system.prmtop' as Amber Topology
+	Radius Set: modified Bondi radii (mbondi)
+INPUT: Reading input from 'check.in'
+  [trajin system.inpcrd]
+	Reading 'system.inpcrd' as Amber Restart
+  [trajin min1.rst7]
+	Reading 'min1.rst7' as Amber Restart
+  [trajin min2.rst7]
+	Reading 'min2.rst7' as Amber Restart
+  [reference system.inpcrd]
+	Reading 'system.inpcrd' as Amber Restart
+	Setting active reference for distance-based masks: 'system.inpcrd'
+  [check :1-118&!@/H cut 2.0 nobondcheck reportfile solute_short_contacts.txt]
+    CHECKSTRUCTURE: Checking atoms in mask ':1-118&!@/H&!@/XP', warnings output to solute_short_contacts.txt.
+	Number of problems in each frame will be saved to set 'CHECK_00002'
+	Not checking bond lengths.
+	Checking for bond-ring intersections.
+	  Ring center to bond center distance < 0.5 Ang. is considered intersecting.
+	  Ring center to bond center distance < 1.25 Ang. is considered intersecting
+	    if the angle between the bond and perpendicular ring vectors is < 65 deg.
+	Checking for inter-atomic distances < 2.00 Ang.
+	Pair list cutoff will be determined from system size.
+  [autoimage anchor :1-118]
+    AUTOIMAGE: To box center based on center of mass, anchor mask is [:1-118]
+	Auto-imaging using molecule distances.
+  [rms Backbone :1-118@N,CA,C,O,OXT first nomod out backbone_rmsd.dat]
+    RMSD: (:1-118@N,CA,C,O,OXT), reference is first frame (:1-118@N,CA,C,O,OXT).
+	Best-fit RMSD will be calculated, coords will not be modified.
+  [run]
+---------- RUN BEGIN -------------------------------------------------
+
+PARAMETER FILES (1 total):
+ 0: system.prmtop, 30328 atoms, 9696 res, box: Truncated octahedron, 9579 mol, 9512 solvent
+
+INPUT TRAJECTORIES (3 total):
+ 0: 'system.inpcrd' is an AMBER restart file, no velocities, Parm system.prmtop (Truncated octahedron box) (reading 1 of 1)
+ 1: 'min1.rst7' is an AMBER restart file, no velocities, Parm system.prmtop (Truncated octahedron box) (reading 1 of 1)
+ 2: 'min2.rst7' is an AMBER restart file, no velocities, Parm system.prmtop (Truncated octahedron box) (reading 1 of 1)
+  Coordinate processing will occur on 3 frames.
+
+REFERENCE FRAMES (1 total):
+    0: system.inpcrd:1
+	Active reference frame for distance-based masks is 'default_name'
+
+BEGIN TRAJECTORY PROCESSING:
+.....................................................
+ACTION SETUP FOR PARM 'system.prmtop' (3 actions):
+  0: [check :1-118&!@/H cut 2.0 nobondcheck reportfile solute_short_contacts.txt]
+	Excluding extra points using mask expression '&!@/XP'.
+	Using pair list.
+	Set pairlist cutoff to 8.741937 Ang. based on minimum box dimension 76.421454 Ang.
+	Total Grid memory: 13.410 MB
+TIME:	Pair List Setup: 0.0117 s
+	Grid dimensions: 21 21 21 (9261 total).
+	Excluding bond interactions.
+	Memory used by full exclusion list: 10.732 kB
+	Mask [:1-118&!@/H&!@/XP] corresponds to 883 atoms.
+	Imaging on.
+  1: [autoimage anchor :1-118]
+	Original box is truncated octahedron, turning on 'familiar'.
+	Anchoring on atoms selected by mask ':1-118'
+	Mask [:1-118] corresponds to 1726 atoms.
+	Mask [:1-118] corresponds to molecule 1
+	9578 molecules are mobile.
+  2: [rms Backbone :1-118@N,CA,C,O,OXT first nomod out backbone_rmsd.dat]
+	Target mask: [:1-118@N,CA,C,O,OXT](473)
+	Reference topology: system.prmtop
+	Reference mask: [:1-118@N,CA,C,O,OXT](473)
+----- system.inpcrd (1-1, 1) -----
+ 0% 
+----- min1.rst7 (1-1, 1) -----
+50% 
+----- min2.rst7 (1-1, 1) -----
+100% Complete.
+
+Read 3 frames and processed 3 frames.
+TIME: Avg. throughput= 146.8429 frames / second.
+
+ACTION OUTPUT:
+TIME: Analyses took 0.0000 seconds.
+
+DATASETS (2 total):
+	CHECK_00002 "CHECK_00002" (integer), size is 3 (0.012 kB)
+	Backbone "Backbone" (double, rms), size is 3 (0.024 kB)
+    Total data set memory usage is at least 0.036 kB
+
+DATAFILES (2 total):
+  backbone_rmsd.dat (Standard Data File):  Backbone
+  solute_short_contacts.txt (Structure check)
+
+RUN TIMING:
+TIME:		Init               : 0.0000 s (  0.07%)
+TIME:		Trajectory Process : 0.0204 s ( 95.44%)
+TIME:		Action Post        : 0.0000 s (  0.00%)
+TIME:		Analysis           : 0.0000 s (  0.00%)
+TIME:		Data File Write    : 0.0001 s (  0.34%)
+TIME:		Other              : 0.0009 s (  0.04%)
+TIME:	Run Total 0.0214 s
+---------- RUN END ---------------------------------------------------
+  [quit]
+TIME: Total execution time: 0.0694 seconds.
+--------------------------------------------------------------------------------
+To cite CPPTRAJ use:
+Daniel R. Roe and Thomas E. Cheatham, III, "PTRAJ and CPPTRAJ: Software for
+  Processing and Analysis of Molecular Dynamics Trajectory Data". J. Chem.
+  Theory Comput., 2013, 9 (7), pp 3084-3095.
+

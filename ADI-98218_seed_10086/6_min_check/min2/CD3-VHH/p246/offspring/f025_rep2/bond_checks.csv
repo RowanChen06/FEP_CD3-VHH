@@ -1,0 +1,5 @@
+kind,checked_in_group,flagged_in_group,atom_1,atom_2,amber_atom_1,amber_atom_2,target_A,min2_A,deviation_A,limit_A,review_min2
+water_OH,44104,0,WAT:6419.H1,WAT:6419.O,22654,22653,0.9572,1.0145514,0.0573514,0.1,0
+solute_heavy,2423,0,D32.CZ,D32.NH2,188,192,1.34,1.2942484,0.0457516,0.2,0
+solute_XH,2269,0,H74.OG,H74.HG,3987,3988,0.96,0.9961587,0.0361587,0.1,0
+water_HH,22052,0,WAT:17531.H2,WAT:17531.H1,55991,55990,1.5136,1.4808218,0.0327782,0.1,0

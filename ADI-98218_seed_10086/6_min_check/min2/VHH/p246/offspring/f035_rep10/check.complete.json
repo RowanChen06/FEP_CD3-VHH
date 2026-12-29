@@ -1,0 +1,118 @@
+{
+  "identity": {
+    "design_id": "p246_f035_rep10",
+    "endpoint_subdir": "p246/offspring/f035_rep10",
+    "generated_sha256": "22b25879bdf7fd434a74001f8e47c309ec3345ea36764265cd2fc4611491124f",
+    "h_sequence_sha256": "14bb63d42b00346b897fba70396d4769973a1d197692d08d13b3b0510934c21c",
+    "mutations": "S27N T52D G54A S56W Y99L T102N",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "VHH"
+  },
+  "inputs": {
+    "3_leap_pdb/review_his.py": "fa420bba19be19206304fa4052740fdd00ee69aabe3036c7c0816ba0b2c2cc9e",
+    "4_build/VHH/p246/offspring/f035_rep10/build.complete.json": "ce75408a05a36ce2f317fc6933f038fb1fc3c50abad8d8d6bcffee4706f5af91",
+    "4_build/VHH/p246/offspring/f035_rep10/build_warnings.csv": "8f90846d6e9f4e0eab8c9ef8814a5199eb24fb1ac304530f1fc852e35858d31e",
+    "4_build/VHH/p246/offspring/f035_rep10/initial_ions.csv": "243d4febab19d2c9e7dc4aebe726a57764d4b4f3607b3ca9119d4671c7e0ee17",
+    "4_build/VHH/p246/offspring/f035_rep10/system.inpcrd": "b5ebec6321609e86474c5cdc0878a53dcf9db7b336124e010ed892e4007ed461",
+    "4_build/VHH/p246/offspring/f035_rep10/system.prmtop": "00a13fa412abb91c11f027d0cac0f234fa1c41630d0c20031edc163a49661bf4",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min1.engine.log": "dc9b2eb6b096c1f04c156b48be2e68018f54802f290aa12fb8ae495123961e64",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min1.metrics.json": "e254a819cd9dbe8b02370fae04e3666734b169285a67fe01bf011a0590207cdf",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min1.out": "f33ea927b3e7da016ce198d7842ccb16ce9f9dacb6c8eb186cfc014401adc6eb",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min1.rst7": "1edb0a26406e5b928d192a6e4bda3827913b2fb97044562d3c78065f9776bc05",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min2.complete.json": "481fbf92db1b174f1696097bf6ff562ee52c1b768934ce93fbb1cc6e8a190b37",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min2.engine.log": "dc9b2eb6b096c1f04c156b48be2e68018f54802f290aa12fb8ae495123961e64",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min2.metrics.json": "1be4fee3b21b416620b9190dc780c337b4f1950652b31033bae7a43f1551d7bc",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min2.out": "66f4c25d4fdd8ad85fa7bea534acc059201538cbdfebb54f28000117a9884c66",
+    "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min2.rst7": "dbd7f93777a47617b28ebdb3d089781fd6af2cc16ff00eb2ed328448280c65ca",
+    "6_min_check/check_min.py": "2d3e76ede7eb3490bdeeaf2ab37967d1ca4bf4c8e85c33246b5d40566c131b69",
+    "6_min_check/check_vhh.in": "e7540c73f50608df7a607585b6640091810329d530af72f3b3bdd0ce18e2ef0c",
+    "amber_io.py": "84bdb8dab634f0016d886e9f0356de7a37ff527ffaefd4c7fa44510cf0629a93",
+    "md_protocol.py": "9364ad3242de17345f6f391106aa6810db77d659ec20e442b3a9c4ffa1a5624d",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "check",
+  "large_files": {
+    "inputs": {
+      "4_build/VHH/p246/offspring/f035_rep10/system.inpcrd": [
+        1103561,
+        1798436458070813728
+      ],
+      "4_build/VHH/p246/offspring/f035_rep10/system.prmtop": [
+        5321088,
+        1798436458080812803
+      ],
+      "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min1.rst7": [
+        1103628,
+        1798531493546840085
+      ],
+      "5_constrained_minimization/VHH/p246/offspring/f035_rep10/min2.rst7": [
+        1103628,
+        1798531523447535892
+      ]
+    },
+    "outputs": {}
+  },
+  "outputs": {
+    "backbone_rmsd.dat": "194d5839ff7f617818906a35052f894a7a7e2e305bea375e9faa7efe9ec9fc7b",
+    "bond_checks.csv": "97769b4b490aaeb513b28703a172d23a0c5cf827f17c60d2e93a3cc66775397c",
+    "check.in": "55815b0169bf85f7420e49099e74e8e546e7e574a30a8192dec470674e7196b9",
+    "check_summary.json": "9a1ddb0277b9bd3841f533b8dc6a9d66efa96841db3d3716461b69956648abe3",
+    "cpptraj.log": "e608cdfe1674acb2e38c853d032cc3ec708e737b3a9e736b2e3128f5ec45fac8",
+    "gmax_frequency.csv": "528a410b0c1f1c2500dac0e353e49ed68494e04b96db5f2218582c44cae9975f",
+    "gradient_tail.csv": "149dfda3dda6bfe9454968f36cd009e6dab17f38e87a5208dcab9480d191a384",
+    "heavy_contacts.csv": "b01cb7322610f97c94f1f9445630ea304bced44142cc6dfae03b1011d6a8ffd1",
+    "his_contacts.csv": "b01cb7322610f97c94f1f9445630ea304bced44142cc6dfae03b1011d6a8ffd1",
+    "interface_ions.csv": "ca7ae7e3e4083fbfa84c78e9d34ff6dbd8c113e06f94d3b2b7497147e498ea25",
+    "leap_contacts.csv": "b01cb7322610f97c94f1f9445630ea304bced44142cc6dfae03b1011d6a8ffd1",
+    "link_geometry.csv": "831bb65b9c3c837c277b4e2fced7da76a7ad9ee7694300f6871041d620c9e2f9",
+    "min_log.tsv": "813784e2db52a3878df02a86c224f0da3f5feb38fc878f5bf68c461fa8c0b67d",
+    "solute_short_contacts.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "water_contacts.csv": "a41fa6ddb786ea277fcfd76496993a802a8fbd08901c1571d44c58a787d2b2e0"
+  },
+  "project_inputs": {
+    "code": {
+      "md_workflow/__init__.py": "c99efe608569a94595e8c3c6a2fb0173aa8405540bbeee7df09640a34a7009e5",
+      "md_workflow/bonds.py": "2eaab8945aed23d2e1f8f8fbddaf910daaa6850dee5c4f5e4a9f41e6b7ca55e7",
+      "md_workflow/config.py": "f7597183b1f12b1f364b15a2079509dcb47517b8db64785a00ad75678bcfabe8",
+      "md_workflow/diagnostics.py": "a060fef51c5802d1b4617142795b719c4972ed9e051048348352259b8a6cabee",
+      "md_workflow/engine.py": "bf8741c2ecf86e66e783078f9b19165da6e8c9d16f84f0a5c72740a39ccbaee5",
+      "md_workflow/geometry.py": "3116f12aa76584a96283fd62d2d5e69de5f889289eb7e57e31516a59b15dbb74",
+      "md_workflow/logs.py": "87db0804a1beebc153584df18fae3173176eb9aa28cb15d92ed862575fe7799c",
+      "md_workflow/review.py": "d40b6cb43f412858116ba2ec40678834733d94a958770ddf8623cc59a15088b1"
+    },
+    "parameters": {
+      "backbone_rmsd_max_angstrom": 1.0,
+      "cb_sg_sg_range_deg": [
+        90.0,
+        120.0
+      ],
+      "chi3_deviation_deg": 30.0,
+      "disulfide_range_angstrom": [
+        1.8,
+        2.3
+      ],
+      "gmax_priority": 10.0,
+      "gmax_review": 5.0,
+      "heavy_bond_deviation_angstrom": 0.2,
+      "heavy_contact_min_angstrom": 2.0,
+      "his_contact_min_angstrom": 2.8,
+      "hydrogen_bond_deviation_angstrom": 0.1,
+      "interface_cutoff_angstrom": 4.0,
+      "interface_radius_angstrom": 5.0,
+      "interface_rmsd_max_angstrom": 1.5,
+      "ion_ion_min_angstrom": 2.5,
+      "ion_solute_min_angstrom": 2.0,
+      "leap_contact_min_angstrom": 1.5,
+      "native_contact_fraction_min": 0.7,
+      "peptide_range_angstrom": [
+        1.15,
+        1.6
+      ],
+      "rms_priority": 0.1,
+      "rms_review": 0.05,
+      "tail_points": 10,
+      "water_contact_min_angstrom": 2.0
+    }
+  },
+  "stage": 6
+}

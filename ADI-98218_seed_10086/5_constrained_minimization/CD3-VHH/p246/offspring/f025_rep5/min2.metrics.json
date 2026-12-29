@@ -1,0 +1,32 @@
+{
+  "round": "min2",
+  "first": {
+    "step": 1,
+    "energy_kcal_mol": -304870.0,
+    "rms_gradient": 0.1996,
+    "gmax": 14.135,
+    "gmax_atom": "CG",
+    "gmax_atom_index": 2174,
+    "gmax_site": "E80.CG"
+  },
+  "final": {
+    "step": 5000,
+    "energy_kcal_mol": -306370.0,
+    "rms_gradient": 0.12399,
+    "gmax": 8.7538,
+    "gmax_atom": "H2",
+    "gmax_atom_index": 23104,
+    "gmax_site": "WAT:6568.H2"
+  },
+  "reached_limit": true,
+  "converged": false,
+  "drms": 0.001,
+  "maxcyc": 5000,
+  "restraint_wt": 2.0,
+  "issues": [
+    "RMS_ABOVE_TARGET"
+  ],
+  "start": "min1.rst7",
+  "reference": "system.inpcrd",
+  "engine": "/data1/lxg/amber26/amber26/bin/pmemd.cuda_DPFP"
+}

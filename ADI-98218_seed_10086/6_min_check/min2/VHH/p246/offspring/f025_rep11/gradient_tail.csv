@@ -1,0 +1,3 @@
+round,ntpr,point_count,tail_requested,tail_count,tail_first_step,tail_last_step,tail_pass_count,tail_pass_fraction,tail_gmax_peak_step,tail_gmax_peak_site,tail_gmax_peak_atom_index,tail_top_atom_index,tail_top_site,tail_top_count,tail_top_fraction,tail_top_ties,tail_rms_min,tail_rms_median,tail_rms_max,tail_rms_std,tail_gmax_min,tail_gmax_median,tail_gmax_max,tail_gmax_std,linmin_failure,linmin_restarts,repeated_linmin_failure
+min1,100,51,10,10,4100,5000,0,0.0,4100,H31.CG,404,846,H60.C,5,0.5,1,0.086626,0.14747,0.28913,0.0537912891074382,3.8009,8.04105,15.142,3.332267095477192,False,0,False
+min2,100,51,10,10,4100,5000,5,0.5,4100,H31.CG,404,404,H31.CG,7,0.7,1,0.03769,0.0498975,0.1407,0.028346546560207294,2.3064,4.0367999999999995,11.268,2.4448229245489337,False,0,False
