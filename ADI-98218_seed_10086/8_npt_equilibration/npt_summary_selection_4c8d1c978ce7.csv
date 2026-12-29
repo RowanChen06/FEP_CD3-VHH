@@ -1,0 +1,4 @@
+design_id,system,parent_id,mutations,segment,status,steps,time_ps,frames,restraint_wt,endpoint,error
+p246,CD3-VHH,p246,,npt1,DONE,250000,700.0,100,2.0,CD3-VHH/p246/parent,
+p246,CD3-VHH,p246,,npt2,DONE,250000,1200.0,100,0.5,CD3-VHH/p246/parent,
+p246,CD3-VHH,p246,,npt3,DONE,500000,2200.0,200,0.0,CD3-VHH/p246/parent,
