@@ -1,0 +1,7 @@
+design_id,system,parent_id,mutations,segment,status,steps,time_ps,frames,restraint_wt,endpoint,error
+p246_f015_rep3,CD3-VHH,p246,S27N S28N,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/offspring/f015_rep3,
+p246_f015_rep3,VHH,p246,S27N S28N,heat,DONE,200000,200.0,40,2.0,VHH/p246/offspring/f015_rep3,
+p246_f035_rep8,CD3-VHH,p246,S27D S28T,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/offspring/f035_rep8,
+p246_f035_rep8,VHH,p246,S27D S28T,heat,DONE,200000,200.0,40,2.0,VHH/p246/offspring/f035_rep8,
+p246_f025_rep11,CD3-VHH,p246,S56T S105H,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/offspring/f025_rep11,
+p246_f025_rep11,VHH,p246,S56T S105H,heat,DONE,200000,200.0,40,2.0,VHH/p246/offspring/f025_rep11,

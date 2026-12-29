@@ -1,0 +1,25 @@
+
+ NSTEP =   189000   TIME(PS) =     189.000  TEMP(K) =   299.78  PRESS =     0.0
+ Etot   =   -188286.9747  EKtot   =     43064.2852  EPtot      =   -231351.2599
+ BOND   =       859.1871  ANGLE   =      2221.5785  DIHED      =      3863.0260
+ 1-4 NB =      1082.8814  1-4 EEL =     12014.6203  VDWAALS    =     28563.7919
+ EELEC  =   -280117.0437  EHBOND  =         0.0000  RESTRAINT  =       160.6986
+ EAMBER (non-restraint)  =   -231511.9585
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+ ------------------------------------------------------------------------------
+| Current Timing Info
+| -------------------
+| Total steps:    200000 | Completed:    189000 ( 94.5%) | Remaining:     11000
+|
+| Average timings for last  189000 steps:
+|     Elapsed(s) =      60.02 Per Step(ms) =       0.32
+|         ns/day =     272.09   seconds/ns =     317.55
+|
+| Average timings for all steps:
+|     Elapsed(s) =      60.02 Per Step(ms) =       0.32
+|         ns/day =     272.09   seconds/ns =     317.55
+|
+|
+| Estimated time remaining:       3.5 seconds.
+ ------------------------------------------------------------------------------
