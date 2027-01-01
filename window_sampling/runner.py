@@ -85,8 +85,21 @@ def verified_probe(job, version=None):
     count = job.source["water_review"]["count"]
     check(
         count == water["water_count"] > 0
+        and water.get("relaxed_water_count") == count
         and all(e["water_count"] == count for e in report["endpoints"]),
-        "端点探针水数与第 10 步不一致",
+        "全盒弛豫或端点探针水数与第 10 步不一致",
+    )
+    nearest = water["nearby_min_oo_A"]
+    pair = water["nearest_oxygen_A_1based"]
+    check(
+        (nearest is None and not pair)
+        or (
+            nearest is not None
+            and nearest >= job.cfg["relaxation"]["oxygen_floor_A"]
+            and len(pair) == 2
+            and 0 < pair[0] < pair[1] <= job.natom
+        ),
+        "全盒最近邻水氧记录缺失或间距不足",
     )
     moved = {
         str(d["oxygen"]) for d in job.source["water_review"]["decisions"] if d["action"] == "MOVE"

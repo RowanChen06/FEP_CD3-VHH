@@ -35,7 +35,7 @@ try:
     from hybrid_topology import assembly, geometry
     from hybrid_topology import config as hconfig
     from hybrid_topology.validation import clean_cross_endpoint_terms
-    from window_sampling import validation
+    from window_sampling import relaxation, validation
 except ImportError:
     HAVE_NUMERIC = False
 else:
@@ -532,6 +532,73 @@ class Synthetic(unittest.TestCase):
             float,
         )
 
+    def test_shell_edge_uses_both_relaxed_waters(self):
+        # 重现两种跨壳水对的间距。拼回旧的第二颗水会制造碰撞。
+        cfg, params = hconfig.load(), self.job.cfg["relaxation"]
+        ids = np.arange(6).reshape(2, 3)
+        for distance, mixed in [(2.840469, 2.173591), (2.829998, 2.240644)]:
+            with self.subTest(initial=distance):
+                xyz = np.array([[5.6, 0, 0], [5.6, 1, 0], [5.6, 0, 1]])
+                original = np.vstack([xyz, xyz + [distance, 0, 0]])
+                a = SimpleNamespace(
+                    box=self.box, xyz=original.copy(), parm=SimpleNamespace(atoms=[])
+                )
+                local = relaxation.shell(
+                    a, ids, dict(kept=[], moves=[]), params["shell_A"], [[0, 0, 0]]
+                )
+                np.testing.assert_array_equal(local, ids[:1])
+                trial = original[ids] + [distance - mixed, 0, 0]
+                trial[:, 1, 1] += 0.04
+                restored, shift = relaxation.restore_rigid(self.box, original[ids], trial)
+                self.assertAlmostEqual(shift, distance - mixed)
+                a.xyz[local] = restored[:1]
+                with self.assertRaisesRegex(ValueError, "水氧 1 与 4"):
+                    relaxation.check_solvent(a, ids, cfg, params)
+                a.xyz[ids] = restored
+                np.testing.assert_allclose(a.xyz, original + [shift, 0, 0], atol=1e-10)
+                nearest, pair = relaxation.check_solvent(a, ids, cfg, params)
+                self.assertAlmostEqual(nearest, distance)
+                self.assertEqual(pair, [1, 4])
+
+    def test_periodic_water_search_matches_minimum_image(self):
+        rng = np.random.default_rng(112)
+        for box in (self.box, geometry.Box([9, 12, 16, 90, 90, 90])):
+            xyz = rng.uniform(-1, 2, (72, 3)) @ box.matrix
+            xyz[1] = xyz[0] + box.matrix[1] + [2.1, 0, 0]
+            xyz[-1] = xyz[0] - box.matrix[2] + [0, 0, 1.8]
+            indices = np.triu_indices(len(xyz), k=1)
+            i, j = (x[indices[0] < 50] for x in indices)
+            d2 = np.sum(box.delta(xyz[i] - xyz[j]) ** 2, axis=1)
+            expected = {(u, v): d for u, v, d in zip(i, j, d2, strict=True) if d <= 3.6**2}
+            found = {}
+            for a, b, sq in relaxation._water_neighbors(box, xyz, 50, 3.6):
+                for u, v, value in zip(a, b, sq, strict=True):
+                    self.assertNotIn((u, v), found)
+                    found[u, v] = value
+            self.assertEqual(expected.keys(), found.keys())
+            for key, value in expected.items():
+                self.assertAlmostEqual(found[key], value)
+
+    def test_bulk_water_guards_across_box(self):
+        ids = np.arange(6).reshape(2, 3)
+        first = np.array([[0, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=float)
+        cfg, params = hconfig.load(), self.job.cfg["relaxation"]
+        self.assertEqual(params["oxygen_floor_A"], 2.3)
+        a = SimpleNamespace(box=self.box, parm=SimpleNamespace(atoms=[]))
+        a.xyz = np.vstack([first, first + self.box.matrix[1] + [2.299, 0, 0]])
+        with self.assertRaisesRegex(ValueError, "水氧"):
+            relaxation.check_solvent(a, ids, cfg, params)
+        a.xyz[3:, 0] += 0.002
+        self.assertAlmostEqual(relaxation.check_solvent(a, ids, cfg, params)[0], 2.301)
+        a.xyz[4] = a.xyz[3] - [1.15, 0, 0]
+        with self.assertRaisesRegex(ValueError, "氢短接触"):
+            relaxation.check_solvent(a, ids, cfg, params)
+        a.xyz[4] = a.xyz[3] + first[1]
+        a.xyz = np.vstack([a.xyz, self.box.matrix[2] - [1.9, 0, 0]])
+        a.parm.atoms = [SimpleNamespace(atomic_number=11)] * 7
+        with self.assertRaisesRegex(ValueError, "蛋白或离子"):
+            relaxation.check_solvent(a, ids, cfg, params)
+
     def test_single_ion_moves_and_periodic_restraint(self):
         j = self.job
         for atom in (8, 9):
@@ -669,6 +736,9 @@ class Synthetic(unittest.TestCase):
         binary.write_text("mock")
         version = {"sha256": digest(binary)}
         source = digest(j.topology), digest(j.initial)
+        # 此水远离突变区，旧版会在写盘时丢弃其平移和旋转。
+        oxygen = a.xyz[-3] + [0.25, 0.5, -0.125]
+        rigid = oxygen + np.array([[0, 0, 0], [1, 0, 0], [0, -1, 0]])
 
         def fake_engine(
             job,
@@ -688,8 +758,17 @@ class Synthetic(unittest.TestCase):
                 self.assertEqual(start, reference)
                 self.assertEqual(text, inputs.relax(job))
                 mock_min(job, folder, text, start)
+                trial = validation.Rst7.open(str(start))
+                xyz = trial.coordinates.reshape(-1, 3).copy()
+                xyz[-3:] = oxygen + [[0, 0, 0], [1.05, 0, 0], [0, -0.95, 0]]
+                trial.coordinates = xyz
+                trial.write(str(folder / "restart.rst7"), netcdf=False)
                 return
             xyz = validation.Rst7.open(str(start)).coordinates.reshape(-1, 3)
+            if folder.name.endswith(("_projection", "_reference")) or folder.name.startswith(
+                "base_"
+            ):
+                np.testing.assert_allclose(xyz[-3:], rigid, atol=1e-7)
             f, e = np.zeros_like(xyz), 0.0
             if wall:
                 e, f[atom - 1] = restraints.wall_value(job, xyz, a.box, atom)
@@ -714,6 +793,9 @@ class Synthetic(unittest.TestCase):
             self.assertEqual((digest(j.topology), digest(j.initial)), source)
             report_path = next((j.dest / "validation/attempts").glob("*/report.json"))
             report = json.loads(report_path.read_text())
+            self.assertEqual(report["water"]["local_oxygen_A_1based"], [])
+            self.assertEqual(report["water"]["relaxed_water_count"], 1)
+            self.assertGreater(report["water"]["max_shift_A"], 0.5)
             self.assertEqual(len(report["probes"]), 27)
             self.assertEqual(report["matrix_max_error_kcal_mol"], 0.0)
             report_path.write_text("{}")
@@ -737,6 +819,9 @@ class Synthetic(unittest.TestCase):
         water = dict(
             status="PASS",
             water_count=1,
+            relaxed_water_count=1,
+            nearby_min_oo_A=None,
+            nearest_oxygen_A_1based=[],
             start_sha256=digest(joint),
             local_oxygen_A_1based=[7],
             local_residues=j.source["local_residues"],
