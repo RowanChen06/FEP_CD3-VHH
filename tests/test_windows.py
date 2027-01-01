@@ -95,14 +95,26 @@ def example(root, delta=1):
     )
 
 
+def min_region(number, row):
+    # Amber 26 在两区各输出相同的全局梯度，但软核分项各自不同。
+    return (
+        f"| TI region  {number}\n\n\n\n"
+        f"   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER\n{row}\n"
+        f"  SC_EPtot = {number}.50\n"
+    )
+
+
+def min_pair(row):
+    return min_region(1, row) + min_region(2, row)
+
+
 def mock_min(job, folder, text, start):
     (folder / "mdin").write_text(text)
     if job.ions:
         (folder / "ions.RST").write_text(restraints.disang(job))
     (folder / "engine.log").write_text("mock")
-    header = "NSTEP ENERGY RMS GMAX NAME NUMBER\n"
     (folder / "mdout").write_text(
-        header + "1 -10 3 10 O 1\nFINAL RESULTS\n" + header + "10 -11 0.08 3 O 1\n"
+        min_pair("1 -10 3 10 O 1") + "FINAL RESULTS\n" + min_pair("10 -11 0.08 3 O 1")
     )
     (folder / "restart.rst7").write_bytes(start.read_bytes())
 
@@ -150,6 +162,68 @@ class Example(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
         self.job = example(self.root)
+
+    def test_dual_region_minimization(self):
+        log = self.root / "mdout"
+        (self.root / "engine.log").write_text("")
+        for section, n, rms, gmax, atom, index in (
+            ("relaxation", 1000, "2.2689E-01", "1.6864E+01", "NE2", 2190),
+            ("relaxation", 1000, "4.4255E-01", "2.8181E+01", "CE1", 867),
+            ("window_minimization", 500, "9.0D-02", "1.5", "O", 1),
+        ):
+            with self.subTest(section=section, atom=atom):
+                end = min_pair(f"   {n}  -3.0291E+05  {rms}  {gmax}   {atom}  {index}")
+                text = (
+                    " TI region 1:  71062 atoms\n TI region 2:  71068 atoms\n"
+                    + min_pair("1 -2.3504E+05 1.4373E+01 1.1601E+02 C 1")
+                    + end
+                    + "  FINAL RESULTS\n\n"
+                    + end
+                    + " 5. TIMINGS\n"
+                )
+                log.write_text(text)
+                info = runner.check_log(self.root, self.job.cfg[section], 71090)
+                self.assertEqual(info["steps"], n)
+                self.assertEqual(info["rms"], float(rms.replace("D", "E")))
+                self.assertEqual(info["converged"], n == 500)
+                self.assertEqual(
+                    (info["gmax"], info["gmax_name"], info["gmax_atom"]), (float(gmax), atom, index)
+                )
+                self.assertEqual(log.read_text(), text)
+
+    def test_reject_broken_region_pairs(self):
+        log = self.root / "mdout"
+        (self.root / "engine.log").write_text("")
+        start = min_pair("1 -10 3 10 O 1")
+        marker = "FINAL RESULTS\n"
+        row = "1000 -11 0.12 3 O 1"
+        a, b = min_region(1, row), min_region(2, row)
+        plain = a.split("\n", 1)[1]
+        invalid = [
+            start + marker + a,
+            start + marker + b,
+            start + marker + a + a,
+            start + marker + b + a,
+            start + marker + a + b + a + b,
+            start + marker + plain + plain,
+            start + marker + a + b + plain,
+            start + a + marker + b + a + b,
+            start + marker + a + b + "FATAL\n",
+            start.replace("1 -10", "1 -12", 1) + marker + a + b,
+            start + marker + a + b.replace(row, ""),
+            start + marker + min_pair("1000 -11 NaN 3 O 1"),
+            start + marker + min_pair("1000 -11 0.1 3 O 2"),
+            start + marker + min_pair("100 -11 0.2 3 O 1"),
+            start + marker + min_pair("1000 -9 0.1 3 O 1"),
+        ]
+        for column, replacement in enumerate(("999", "-12", "0.1", "4", "C", "2")):
+            fields = row.split()
+            fields[column] = replacement
+            invalid.append(start + marker + a + min_region(2, " ".join(fields)))
+        for i, text in enumerate(invalid):
+            with self.subTest(case=i), self.assertRaises(ValueError):
+                log.write_text(text)
+                runner.check_log(self.root, self.job.cfg["relaxation"], 1)
 
     def test_shared_window_config(self):
         cfg = config.load()
