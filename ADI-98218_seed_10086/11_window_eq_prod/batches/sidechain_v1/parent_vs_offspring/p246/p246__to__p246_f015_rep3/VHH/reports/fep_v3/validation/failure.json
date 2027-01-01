@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "code_commit": "17096f2db0c5c15d6e2ad63f4c4250509db6ada7",
+  "framework": "ADI-98218_seed_10086",
+  "comparison_id": "p246__to__p246_f015_rep3",
+  "system": "VHH",
+  "batch": "sidechain_v1",
+  "label": "fep_v3",
+  "stage": 11,
+  "status": "FAIL",
+  "phase": "validate/joint_relaxation/residual_contacts",
+  "exception": "ValueError",
+  "error": "联合弛豫后仍有蛋白或水冲突，见 relaxation.json",
+  "cause": "Full-box relaxation completed and the periodic water-boundary checks passed (relaxed_water_count equals water_count; minimum O-O distance above the 2.3 A floor), but the residual protein-water contact check still found contacts, so the endpoint probes were not started.",
+  "validation_complete": false,
+  "endpoint_probes_started": 0,
+  "production_started": false,
+  "windows_prepared": 16,
+  "production_segments_planned": 80,
+  "production_segments_completed": 0,
+  "mbar_data_available": false,
+  "window_status_counts": {
+    "COMPLETE": 0,
+    "REVIEW": 0,
+    "FAIL": 0,
+    "PENDING": 16
+  },
+  "relaxation": {
+    "attempt": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/VHH/runs/fep_v3/validation/attempts/probes-99gknf4a",
+    "relaxation_json": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/VHH/runs/fep_v3/validation/attempts/probes-99gknf4a/relaxation.json",
+    "relaxation_json_bytes": 4648,
+    "relaxation_json_sha256": "89741f1478c78d2b79783d7550b778bb893823e00d110eab2790039de48cb71d",
+    "mdout": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/VHH/runs/fep_v3/validation/attempts/probes-99gknf4a/relax/mdout",
+    "mdout_sha256": "2640a6707beaf2ceb94232677387af6a37307bab0325dea4b8c97e0b86348d72",
+    "mdout_bytes": 58953,
+    "maxcyc": 1000,
+    "drms": 0.1,
+    "final_maximization_cycles_reached": true,
+    "steps": 1000,
+    "converged": false,
+    "rms_gradient": 0.44255,
+    "gmax": 28.181,
+    "gmax_atom_name": "CE1",
+    "gmax_atom_number": 867,
+    "water_count": 9481,
+    "relaxed_water_count": 9481,
+    "nearby_min_oo_A": 2.590651388176091,
+    "nearest_oxygen_A_1based": [
+      26590,
+      27685
+    ],
+    "protein_contacts": [],
+    "residual_contacts": [
+      {
+        "atom": 422,
+        "atom_name": "OH",
+        "cause": "LJ",
+        "distance_A": 2.439601,
+        "endpoint": "A",
+        "lj_kcal": 10.04437,
+        "oxygen": 14074,
+        "residue": 32,
+        "resname": "TYR",
+        "severity": "BLOCK",
+        "water_atom": 14074,
+        "water_name": "O",
+        "water_residue": 4278
+      },
+      {
+        "atom": 428,
+        "atom_name": "OH",
+        "cause": "LJ",
+        "distance_A": 2.439601,
+        "endpoint": "B",
+        "lj_kcal": 10.04437,
+        "oxygen": 14074,
+        "residue": 32,
+        "resname": "TYR",
+        "severity": "BLOCK",
+        "water_atom": 14074,
+        "water_name": "O",
+        "water_residue": 4278
+      }
+    ],
+    "relaxed_rst7_local": {
+      "path": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/VHH/runs/fep_v3/validation/attempts/probes-99gknf4a/relaxed.rst7",
+      "bytes": 1104579,
+      "sha256": "edb32ea085fd2bd5fe23c91a2f72172c5a00944c4f8d20528ca22a209e68057e"
+    }
+  },
+  "session": {
+    "name": "fep_adi_p246_f015_v3",
+    "started_at": "2027-01-02T02:52:38+08:00",
+    "ended_at": "2027-01-02T02:53:09+08:00",
+    "duration_seconds": 31,
+    "exit_code": 1
+  },
+  "gpu_ids_validation": [
+    0,
+    1
+  ],
+  "driver_log": {
+    "relative_path": "ADI-98218_seed_10086/11_window_eq_prod/logs/p246__to__p246_f015_rep3.sidechain_v1.fep_v3.log",
+    "bytes": 2578,
+    "sha256": "fd1f141ba2c316f161d812cd4d39b2c55b4e6146ec829e7af446a6f1fd5c1aee"
+  },
+  "expected_report_files_not_generated": [
+    "validation/complete.json",
+    "report.json",
+    "window_status.csv",
+    "production_segments.json"
+  ]
+}

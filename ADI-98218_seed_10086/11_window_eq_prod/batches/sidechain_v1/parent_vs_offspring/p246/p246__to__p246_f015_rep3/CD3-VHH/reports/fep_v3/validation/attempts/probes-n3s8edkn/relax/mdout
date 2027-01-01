@@ -1,0 +1,1304 @@
+
+          -------------------------------------------------------
+          Amber 26 PMEMD                              2026
+          -------------------------------------------------------
+
+| PMEMD implementation of SANDER, Release 26
+
+|  Compiled date/time: Sun Apr 19 23:01:55 2026
+| Run on 01/02/2027 at 02:53:00
+
+|   Executable path: /data1/lxg/amber26/amber26/bin/pmemd.cuda
+| Working directory: /data1/cyx/FEP_CD3-VHH/ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v3/validation/attempts/probes-n3s8edkn/relax
+|          Hostname: Unknown
+File Assignments:
+|   MDIN: mdin                                                                  
+|  MDOUT: mdout                                                                 
+| INPCRD: /data1/cyx/FEP_CD3-VHH/ADI-98218_seed_10086/10_hybrid_topology/batches
+|   PARM: /data1/cyx/FEP_CD3-VHH/ADI-98218_seed_10086/10_hybrid_topology/batches
+| RESTRT: restart.rst7                                                          
+|   REFC: /data1/cyx/FEP_CD3-VHH/ADI-98218_seed_10086/10_hybrid_topology/batches
+|  MDVEL: mdvel                                                                 
+|   MDEN: mden                                                                  
+|  MDCRD: mdcrd                                                                 
+| MDINFO: mdinfo                                                                
+|  MDFRC: mdfrc                                                                 
+
+
+ Here is the input file:
+
+RBFE joint protein and water relaxation before validation                      
+&cntrl                                                                         
+  imin=1, irest=0, ntx=1, ntmin=2, ntb=1, ntp=0, igb=0,                        
+  maxcyc=1000, ncyc=1000, drms=0.1, dx0=0.001,                                 
+  cut=10.0, ntc=1, ntf=1,                                                      
+  ntr=1, restraint_wt=10.0,                                                    
+  restraintmask='!(:WAT|(:191-192,215,217-222,289,309-310&!@N,H,H1,H2,H3,CA,HA,
+  ntpr=50, ntwx=0, ntxo=1, iwrap=0, ifmbar=0,                                  
+  icfe=1, ifsc=1, clambda=0.5, gti_lam_sch=0, gti_cut=1, gti_chg_keep=1,       
+  gti_add_sc=1,                                                                
+  gti_bat_sc=1,                                                                
+  timask1='@3266-3287',                                                        
+  timask2='@4643-4670',                                                        
+  scmask1='@3271-3274,3282-3285',                                              
+  scmask2='@4648-4654,4662-4668',                                              
+  nmropt=0,                                                                    
+/                                                                              
+
+
+Note: ig = -1. Setting random seed to   514961 based on wallclock time in 
+      microseconds.
+| irandom = 1, using AMBER's internal random number generator (default).
+ 
+|--------------------- INFORMATION ----------------------
+| GPU (CUDA) Version of PMEMD in use: NVIDIA GPU IN USE.
+|                    Version 18.0.0
+| 
+|                      03/25/2018
+| 
+| Implementation by:
+|                    Ross C. Walker     (SDSC)
+|                    Scott Le Grand     (nVIDIA)
+| 
+| Version 18 performance extensions by:
+|                    David Cerutti     (Rutgers)
+| 
+| Precision model in use:
+|      [SPFP] - Single Precision Forces, 64-bit Fixed Point
+|               Accumulation. (Default)
+| 
+|--------------------------------------------------------
+ 
+|----------------- CITATION INFORMATION -----------------
+|
+|    When publishing work that utilized the CUDA version
+|    of AMBER, please cite the following in addition to
+|    the regular AMBER citations:
+|
+|  - Romelia Salomon-Ferrer; Andreas W. Goetz; Duncan
+|    Poole; Scott Le Grand; Ross C. Walker "Routine
+|    microsecond molecular dynamics simulations with
+|    AMBER - Part II: Particle Mesh Ewald", J. Chem.
+|    Theory Comput., 2013, 9 (9), pp3878-3888,
+|    DOI: 10.1021/ct400314y.
+|
+|  - Andreas W. Goetz; Mark J. Williamson; Dong Xu;
+|    Duncan Poole; Scott Le Grand; Ross C. Walker
+|    "Routine microsecond molecular dynamics simulations
+|    with AMBER - Part I: Generalized Born", J. Chem.
+|    Theory Comput., 2012, 8 (5), pp1542-1555.
+|
+|  - Scott Le Grand; Andreas W. Goetz; Ross C. Walker
+|    "SPFP: Speed without compromise - a mixed precision
+|    model for GPU accelerated molecular dynamics
+|    simulations.", Comp. Phys. Comm., 2013, 184
+|    pp374-380, DOI: 10.1016/j.cpc.2012.09.022
+|
+|    When publishing work that utilized the CUDA version
+|    of TI, BAR, MBAR or FEP please cite the following 
+|    publications in addition to the regular AMBER 
+|    GPU citations:
+|
+|  - Daniel J. Mermelstein; Charles Lin; Gard Nelson; 
+|    Rachael Kretsch; J. Andrew McCammon; Ross C. Walker
+|    "Fast and Flexible GPU Accelerated Binding 
+|    Free Energy Calculations within the AMBER Molecular
+|    Dynamics Package" J. Comp. Chem., 2018,
+|    DOI: 10.1002/jcc.25187
+|
+|  - Tai-Sung Lee; Yuan Hu; Brad Sherborne; Zhuyan Guo;
+|    Darrin M. York
+|    "Toward Fast and Accurate Binding Affinity Prediction with
+|    pmemdGTI: An Efficient Implementation of GPU-Accelerated
+|    Thermodynamic Integration"
+|    J. Chem. Theory Comput., 2017, 13 (7), 3077
+|
+|
+|--------------------------------------------------------
+ 
+|------------------- GPU DEVICE INFO --------------------
+|
+|            CUDA_VISIBLE_DEVICES: GPU-d27491c5-de76-8d9a-c7b5-96e40ec5a057
+|   CUDA Capable Devices Detected:      1
+|           CUDA Device ID in use:      0
+|                CUDA Device Name: NVIDIA RTX PRO 6000 Blackwell Server Edition
+|     CUDA Device Global Mem Size:  97290 MB
+| CUDA Device Num Multiprocessors:    188
+|           CUDA Device Core Freq:   2.43 GHz
+|
+|--------------------------------------------------------
+ 
+ 
+| Conditional Compilation Defines Used:
+| PUBFFT
+| BINTRAJ
+| CUDA
+| EMIL
+
+| Largest sphere to fit in unit cell has radius =    39.782
+
+| New format PARM file being parsed.
+| Version =    1.000 Date = 01/02/27 Time = 01:43:25
+
+| Note: 1-4 EEL scale factors are being read from the topology file.
+
+| Note: 1-4 VDW scale factors are being read from the topology file.
+| Duplicated    0 dihedrals
+
+| Duplicated    0 dihedrals
+
+--------------------------------------------------------------------------------
+   1.  RESOURCE   USE: 
+--------------------------------------------------------------------------------
+
+ getting new box info from bottom of inpcrd
+ NATOM  =   71090 NTYPES =      35 NBONH =   68544 MBONA  =    2436
+ NTHETH =    5181 MTHETA =    3306 NPHIH =   10754 MPHIA  =   10577
+ NHPARM =       0 NPARM  =       0 NNB   =  114227 NRES   =   22556
+ NBONA  =    2436 NTHETA =    3306 NPHIA =   10577 NUMBND =      75
+ NUMANG =     173 NPTRA  =     226 NATYP =       1 NPHB   =       0
+ IFBOX  =       2 NMXRS  =      24 IFCAP =       0 NEXTRA =       0
+ NCOPY  =       0
+
+| Coordinate Index Table dimensions:    15   15   15
+| Direct force subcell size =     6.4963    6.4963    6.4963
+
+     BOX TYPE: TRUNCATED OCTAHEDRON
+
+--------------------------------------------------------------------------------
+   2.  CONTROL  DATA  FOR  THE  RUN
+--------------------------------------------------------------------------------
+
+                                                                                
+
+General flags:
+     imin    =       1, nmropt  =       0
+
+Nature and format of input:
+     ntx     =       1, irest   =       0, ntrx    =       1
+
+Nature and format of output:
+     ntxo    =       1, ntpr    =      50, ntrx    =       1, ntwr    =       1
+     iwrap   =       0, ntwx    =       0, ntwv    =       0, ntwe    =       0
+     ioutfm  =       1, ntwprt  =       0, idecomp =       0, rbornstat=      0
+
+Potential function:
+     ntf     =       1, ntb     =       1, igb     =       0, nsnb    =      25
+     ipol    =       0, gbsa    =       0, iesp    =       0
+     dielc   =   1.00000, cut     =  10.00000, intdiel =   1.00000
+
+Frozen or restrained atoms:
+     ibelly  =       0, ntr     =       1
+     restraint_wt =  10.00000
+
+Energy minimization:
+     maxcyc  =    1000, ncyc    =    1000, ntmin   =       2
+     dx0     =   0.00100, drms    =   0.10000
+
+Free energy options:
+     icfe    =       1, ifsc    =       1, klambda =       1
+     clambda =  0.5000, scalpha =  0.5000, scbeta  = 12.0000
+     sceeorder =       2
+     dynlmb =  0.0000 logdvdl =       0
+
+| Intermolecular bonds treatment:
+|     no_intermolecular_bonds =       1
+
+| Energy averages sample interval:
+|     ene_avg_sampling =       1
+
+Ewald parameters:
+     verbose =       0, ew_type =       0, nbflag  =       1, use_pme =       1
+     vdwmeth =       1, eedmeth =       1, netfrc  =       0
+     Box X =   97.445   Box Y =   97.445   Box Z =   97.445
+     Alpha =  109.471   Beta  =  109.471   Gamma =  109.471
+     NFFT1 =  100       NFFT2 =  100       NFFT3 =  100
+     Cutoff=   10.000   Tol   =0.100E-04
+     Ewald Coefficient =  0.27511
+     Interpolation order =    4
+
+    LOADING THE CONSTRAINED ATOMS AS GROUPS
+
+
+   5.  REFERENCE ATOM COORDINATES
+
+  Hybrid A to B in A periodic cell                                                
+     Mask !(:WAT|(:191-192,215,217-222,289,309-310&!@N,H,H1,H2,H3,CA,HA,HA2,HA3,C,O,OXT)); matches  4728 atoms
+     TI Mask 1 @3266-3287; matches     22 atoms
+     TI Mask 2 @4643-4670; matches     28 atoms
+     TI region 1:   71062 atoms
+     TI region 2:   71068 atoms
+     SC Mask 1 @3271-3274,3282-3285; matches      8 atoms
+     SC Mask 2 @4648-4654,4662-4668; matches     14 atoms
+| gti_syn_mass has been set to   1
+
+|--------------------------------------------------------------------------------------------
+| Extra TI control variables
+|     gti_add_sc     =   1, gti_ele_gauss  =   0, gti_auto_alpha =   0, gti_scale_beta =   0
+|     gti_ele_exp    =   2, gti_vdw_exp    =   6, gti_ele_sc     =   0, gti_vdw_sc     =   0
+|     gti_cut        =   1, gti_cut_sc     =   0
+|     gti_cut_sc_on    =  0.0000, gti_cut_sc_off    =  0.0000
+|--------------------------------------------------------------------------------------------
+
+
+--------------------------------------------------------------------------------
+   3.  ATOMIC COORDINATES AND VELOCITIES
+--------------------------------------------------------------------------------
+
+Hybrid A to B in A periodic cell                                                
+ begin time read from input coords =     0.000 ps
+
+ 
+ Number of triangulated 3-point waters found:    22087
+ Number of shake restraints removed in TI region  1 :        0
+ Number of shake restraints removed in TI region  2 :        0
+
+     Sum of charges for TI region  1 =  -0.00000019
+     Skip neutralizing charges...
+
+
+     Sum of charges for TI region  2 =  -0.00000018
+     Skip neutralizing charges...
+
+| Dynamic Memory, Types Used:
+| Reals             2994090
+| Integers          3436779
+
+| Nonbonded Pairs Initial Allocation:    21502947
+
+| GPU memory information (estimate):
+| KB of GPU memory in use:    401100
+| KB of CPU memory in use:    170604
+
+--------------------------------------------------------------------------------
+   4.  RESULTS
+--------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+      1      -2.3504E+05     1.4373E+01     1.1601E+02     C         261
+
+ BOND    =      870.2887  ANGLE   =     2352.5238  DIHED      =     3807.7254
+ VDWAALS =    29779.5496  EEL     =  -284847.7460  HBOND      =        0.0000
+ 1-4 VDW =     1038.9229  1-4 EEL =    11956.4093  RESTRAINT  =        0.0000
+ DV/DL  =       -21.2814
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =        11.4246
+ SC_BOND=         0.2333  SC_ANGLE=         1.9304  SC_DIHED   =         0.0205
+ SC_14NB=         0.0000  SC_14EEL=         7.2518  SC_VDW     =        -0.0743
+ SC_EEL =         2.0630
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      2.6269  SC_VDW_DER=      -1.2102  SC_DERIV   =         1.4167
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+      1      -2.3504E+05     1.4373E+01     1.1601E+02     C         261
+
+ BOND    =      870.2887  ANGLE   =     2352.5238  DIHED      =     3807.7254
+ VDWAALS =    29779.5496  EEL     =  -284847.7460  HBOND      =        0.0000
+ 1-4 VDW =     1038.9229  1-4 EEL =    11956.4093  RESTRAINT  =        0.0000
+ DV/DL  =       -21.2814
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -107.1327
+ SC_BOND=         2.3026  SC_ANGLE=         1.1930  SC_DIHED   =         8.7527
+ SC_14NB=         0.9158  SC_14EEL=      -149.4525  SC_VDW     =        -0.2024
+ SC_EEL =        29.3581
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      2.6269  SC_VDW_DER=      -1.2102  SC_DERIV   =         1.4167
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+     50      -2.6927E+05     5.1768E+00     5.3711E+01     CD       4105
+
+ BOND    =    19314.6858  ANGLE   =      739.4693  DIHED      =     3496.5505
+ VDWAALS =    25866.6792  EEL     =  -331784.2515  HBOND      =        0.0000
+ 1-4 VDW =      927.8633  1-4 EEL =    11976.3004  RESTRAINT  =      192.6323
+ EAMBER  =  -269462.7030
+ DV/DL  =       -17.6310
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         9.0617
+ SC_BOND=         0.0040  SC_ANGLE=         0.0477  SC_DIHED   =         0.0125
+ SC_14NB=         0.0000  SC_14EEL=         7.0510  SC_VDW     =        -0.0760
+ SC_EEL =         2.0224
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      2.5833  SC_VDW_DER=      -0.9053  SC_DERIV   =         1.6780
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+     50      -2.6927E+05     5.1768E+00     5.3711E+01     CD       4105
+
+ BOND    =    19314.6858  ANGLE   =      739.4693  DIHED      =     3496.5505
+ VDWAALS =    25866.6792  EEL     =  -331784.2515  HBOND      =        0.0000
+ 1-4 VDW =      927.8633  1-4 EEL =    11976.3004  RESTRAINT  =      192.6323
+ EAMBER  =  -269462.7030
+ DV/DL  =       -17.6310
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.1589
+ SC_BOND=         0.7282  SC_ANGLE=         0.9583  SC_DIHED   =         8.1453
+ SC_14NB=         0.7300  SC_14EEL=      -149.3815  SC_VDW     =        -0.2024
+ SC_EEL =        28.8631
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      2.5833  SC_VDW_DER=      -0.9053  SC_DERIV   =         1.6780
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    100      -2.8163E+05     3.0141E+00     3.9865E+01     CD       4105
+
+ BOND    =    15310.9825  ANGLE   =      648.6485  DIHED      =     3450.4067
+ VDWAALS =    26454.1017  EEL     =  -340701.5574  HBOND      =        0.0000
+ 1-4 VDW =      916.3406  1-4 EEL =    11976.6523  RESTRAINT  =      313.5863
+ EAMBER  =  -281944.4251
+ DV/DL  =       -18.1177
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         9.0050
+ SC_BOND=         0.0110  SC_ANGLE=         0.0267  SC_DIHED   =         0.0073
+ SC_14NB=         0.0000  SC_14EEL=         7.0095  SC_VDW     =        -0.0781
+ SC_EEL =         2.0286
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      2.2021  SC_VDW_DER=      -0.8011  SC_DERIV   =         1.4010
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    100      -2.8163E+05     3.0141E+00     3.9865E+01     CD       4105
+
+ BOND    =    15310.9825  ANGLE   =      648.6485  DIHED      =     3450.4067
+ VDWAALS =    26454.1017  EEL     =  -340701.5574  HBOND      =        0.0000
+ 1-4 VDW =      916.3406  1-4 EEL =    11976.6523  RESTRAINT  =      313.5863
+ EAMBER  =  -281944.4251
+ DV/DL  =       -18.1177
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.5964
+ SC_BOND=         0.6749  SC_ANGLE=         1.2952  SC_DIHED   =         8.0357
+ SC_14NB=         0.5737  SC_14EEL=      -149.3574  SC_VDW     =        -0.2040
+ SC_EEL =        28.3853
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      2.2021  SC_VDW_DER=      -0.8011  SC_DERIV   =         1.4010
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    150      -2.8669E+05     1.7898E+00     3.0193E+01     CD       4105
+
+ BOND    =    18470.1177  ANGLE   =      640.7405  DIHED      =     3440.6827
+ VDWAALS =    28044.4492  EEL     =  -350519.3808  HBOND      =        0.0000
+ 1-4 VDW =      912.0395  1-4 EEL =    11977.5116  RESTRAINT  =      347.3418
+ EAMBER  =  -287033.8397
+ DV/DL  =       -18.5958
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         9.0082
+ SC_BOND=         0.0125  SC_ANGLE=         0.0267  SC_DIHED   =         0.0042
+ SC_14NB=         0.0000  SC_14EEL=         7.0095  SC_VDW     =        -0.0794
+ SC_EEL =         2.0348
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.9142  SC_VDW_DER=      -0.8542  SC_DERIV   =         1.0600
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    150      -2.8669E+05     1.7898E+00     3.0193E+01     CD       4105
+
+ BOND    =    18470.1177  ANGLE   =      640.7405  DIHED      =     3440.6827
+ VDWAALS =    28044.4492  EEL     =  -350519.3808  HBOND      =        0.0000
+ 1-4 VDW =      912.0395  1-4 EEL =    11977.5116  RESTRAINT  =      347.3418
+ EAMBER  =  -287033.8397
+ DV/DL  =       -18.5958
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.7245
+ SC_BOND=         0.6633  SC_ANGLE=         1.4093  SC_DIHED   =         8.0204
+ SC_14NB=         0.5389  SC_14EEL=      -149.4219  SC_VDW     =        -0.2069
+ SC_EEL =        28.2725
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.9142  SC_VDW_DER=      -0.8542  SC_DERIV   =         1.0600
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    200      -2.8972E+05     5.6643E-01     5.0265E+00     CE3      4505
+
+ BOND    =    17715.6433  ANGLE   =      635.6400  DIHED      =     3437.2872
+ VDWAALS =    29599.6554  EEL     =  -354353.2632  HBOND      =        0.0000
+ 1-4 VDW =      911.0674  1-4 EEL =    11976.6486  RESTRAINT  =      358.7664
+ EAMBER  =  -290077.3214
+ DV/DL  =       -19.1457
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         9.0059
+ SC_BOND=         0.0132  SC_ANGLE=         0.0254  SC_DIHED   =         0.0025
+ SC_14NB=         0.0000  SC_14EEL=         7.0077  SC_VDW     =        -0.0802
+ SC_EEL =         2.0373
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.6399  SC_VDW_DER=      -0.9142  SC_DERIV   =         0.7257
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    200      -2.8972E+05     5.6643E-01     5.0265E+00     CE3      4505
+
+ BOND    =    17715.6433  ANGLE   =      635.6400  DIHED      =     3437.2872
+ VDWAALS =    29599.6554  EEL     =  -354353.2632  HBOND      =        0.0000
+ 1-4 VDW =      911.0674  1-4 EEL =    11976.6486  RESTRAINT  =      358.7664
+ EAMBER  =  -290077.3214
+ DV/DL  =       -19.1457
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.8233
+ SC_BOND=         0.6366  SC_ANGLE=         1.4167  SC_DIHED   =         8.0154
+ SC_14NB=         0.5185  SC_14EEL=      -149.3657  SC_VDW     =        -0.2097
+ SC_EEL =        28.1649
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.6399  SC_VDW_DER=      -0.9142  SC_DERIV   =         0.7257
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    250      -2.9186E+05     1.4807E+00     9.7278E+01     CE3      4505
+
+ BOND    =    17681.8057  ANGLE   =      638.4826  DIHED      =     3435.6960
+ VDWAALS =    31086.5972  EEL     =  -357955.3116  HBOND      =        0.0000
+ 1-4 VDW =      910.5920  1-4 EEL =    11976.4863  RESTRAINT  =      364.5299
+ EAMBER  =  -292225.6518
+ DV/DL  =       -19.6620
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9984
+ SC_BOND=         0.0133  SC_ANGLE=         0.0230  SC_DIHED   =         0.0016
+ SC_14NB=         0.0000  SC_14EEL=         7.0045  SC_VDW     =        -0.0807
+ SC_EEL =         2.0367
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.3847  SC_VDW_DER=      -0.9667  SC_DERIV   =         0.4180
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    250      -2.9186E+05     1.4807E+00     9.7278E+01     CE3      4505
+
+ BOND    =    17681.8057  ANGLE   =      638.4826  DIHED      =     3435.6960
+ VDWAALS =    31086.5972  EEL     =  -357955.3116  HBOND      =        0.0000
+ 1-4 VDW =      910.5920  1-4 EEL =    11976.4863  RESTRAINT  =      364.5299
+ EAMBER  =  -292225.6518
+ DV/DL  =       -19.6620
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.2983
+ SC_BOND=         1.1402  SC_ANGLE=         1.4677  SC_DIHED   =         8.0130
+ SC_14NB=         0.5016  SC_14EEL=      -149.2464  SC_VDW     =        -0.2122
+ SC_EEL =        28.0377
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.3847  SC_VDW_DER=      -0.9667  SC_DERIV   =         0.4180
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    300      -2.9366E+05     4.3798E-01     1.1830E+01     NE2      2190
+
+ BOND    =    18491.6292  ANGLE   =      634.5236  DIHED      =     3434.8780
+ VDWAALS =    32439.2625  EEL     =  -361912.5930  HBOND      =        0.0000
+ 1-4 VDW =      909.9036  1-4 EEL =    11976.8160  RESTRAINT  =      368.4754
+ EAMBER  =  -294025.5802
+ DV/DL  =       -19.9029
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9916
+ SC_BOND=         0.0135  SC_ANGLE=         0.0227  SC_DIHED   =         0.0011
+ SC_14NB=         0.0000  SC_14EEL=         7.0003  SC_VDW     =        -0.0811
+ SC_EEL =         2.0351
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.1922  SC_VDW_DER=      -1.0122  SC_DERIV   =         0.1800
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    300      -2.9366E+05     4.3798E-01     1.1830E+01     NE2      2190
+
+ BOND    =    18491.6292  ANGLE   =      634.5236  DIHED      =     3434.8780
+ VDWAALS =    32439.2625  EEL     =  -361912.5930  HBOND      =        0.0000
+ 1-4 VDW =      909.9036  1-4 EEL =    11976.8160  RESTRAINT  =      368.4754
+ EAMBER  =  -294025.5802
+ DV/DL  =       -19.9029
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.9406
+ SC_BOND=         0.6354  SC_ANGLE=         1.4451  SC_DIHED   =         8.0119
+ SC_14NB=         0.4945  SC_14EEL=      -149.3626  SC_VDW     =        -0.2145
+ SC_EEL =        28.0497
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.1922  SC_VDW_DER=      -1.0122  SC_DERIV   =         0.1800
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    350      -2.9500E+05     1.2919E+00     1.7365E+02     C        4640
+
+ BOND    =    18803.2720  ANGLE   =      639.2767  DIHED      =     3434.3653
+ VDWAALS =    33629.5816  EEL     =  -364763.4013  HBOND      =        0.0000
+ 1-4 VDW =      909.8414  1-4 EEL =    11976.9854  RESTRAINT  =      371.7416
+ EAMBER  =  -295370.0790
+ DV/DL  =       -20.2080
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9823
+ SC_BOND=         0.0129  SC_ANGLE=         0.0215  SC_DIHED   =         0.0008
+ SC_14NB=         0.0000  SC_14EEL=         6.9964  SC_VDW     =        -0.0813
+ SC_EEL =         2.0320
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.0142  SC_VDW_DER=      -1.0526  SC_DERIV   =        -0.0383
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    350      -2.9500E+05     1.2919E+00     1.7365E+02     C        4640
+
+ BOND    =    18803.2720  ANGLE   =      639.2767  DIHED      =     3434.3653
+ VDWAALS =    33629.5816  EEL     =  -364763.4013  HBOND      =        0.0000
+ 1-4 VDW =      909.8414  1-4 EEL =    11976.9854  RESTRAINT  =      371.7416
+ EAMBER  =  -295370.0790
+ DV/DL  =       -20.2080
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -110.9836
+ SC_BOND=         0.6560  SC_ANGLE=         1.4423  SC_DIHED   =         8.0115
+ SC_14NB=         0.4872  SC_14EEL=      -149.3643  SC_VDW     =        -0.2167
+ SC_EEL =        28.0003
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      1.0142  SC_VDW_DER=      -1.0526  SC_DERIV   =        -0.0383
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    400      -2.9616E+05     6.9334E-01     6.4202E+01     NE2      2190
+
+ BOND    =    18997.6475  ANGLE   =      635.1619  DIHED      =     3434.1741
+ VDWAALS =    34653.7256  EEL     =  -367142.9436  HBOND      =        0.0000
+ 1-4 VDW =      909.6040  1-4 EEL =    11977.0022  RESTRAINT  =      373.4606
+ EAMBER  =  -296535.6283
+ DV/DL  =       -20.4741
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9746
+ SC_BOND=         0.0140  SC_ANGLE=         0.0196  SC_DIHED   =         0.0006
+ SC_14NB=         0.0000  SC_14EEL=         6.9930  SC_VDW     =        -0.0816
+ SC_EEL =         2.0289
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.8774  SC_VDW_DER=      -1.0861  SC_DERIV   =        -0.2087
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    400      -2.9616E+05     6.9334E-01     6.4202E+01     NE2      2190
+
+ BOND    =    18997.6475  ANGLE   =      635.1619  DIHED      =     3434.1741
+ VDWAALS =    34653.7256  EEL     =  -367142.9436  HBOND      =        0.0000
+ 1-4 VDW =      909.6040  1-4 EEL =    11977.0022  RESTRAINT  =      373.4606
+ EAMBER  =  -296535.6283
+ DV/DL  =       -20.4741
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.0319
+ SC_BOND=         0.6169  SC_ANGLE=         1.4813  SC_DIHED   =         8.0118
+ SC_14NB=         0.4784  SC_14EEL=      -149.3583  SC_VDW     =        -0.2187
+ SC_EEL =        27.9567
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.8774  SC_VDW_DER=      -1.0861  SC_DERIV   =        -0.2087
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    450      -2.9711E+05     1.0842E+00     1.1662E+02     NE2      2190
+
+ BOND    =    19219.6171  ANGLE   =      637.5926  DIHED      =     3434.0298
+ VDWAALS =    35572.7032  EEL     =  -369234.0736  HBOND      =        0.0000
+ 1-4 VDW =      909.5975  1-4 EEL =    11976.8363  RESTRAINT  =      375.5993
+ EAMBER  =  -297483.6972
+ DV/DL  =       -20.7035
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9668
+ SC_BOND=         0.0143  SC_ANGLE=         0.0183  SC_DIHED   =         0.0005
+ SC_14NB=         0.0000  SC_14EEL=         6.9898  SC_VDW     =        -0.0817
+ SC_EEL =         2.0256
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.7579  SC_VDW_DER=      -1.1139  SC_DERIV   =        -0.3560
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    450      -2.9711E+05     1.0842E+00     1.1662E+02     NE2      2190
+
+ BOND    =    19219.6171  ANGLE   =      637.5926  DIHED      =     3434.0298
+ VDWAALS =    35572.7032  EEL     =  -369234.0736  HBOND      =        0.0000
+ 1-4 VDW =      909.5975  1-4 EEL =    11976.8363  RESTRAINT  =      375.5993
+ EAMBER  =  -297483.6972
+ DV/DL  =       -20.7035
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.0721
+ SC_BOND=         0.6062  SC_ANGLE=         1.5016  SC_DIHED   =         8.0123
+ SC_14NB=         0.4721  SC_14EEL=      -149.3588  SC_VDW     =        -0.2206
+ SC_EEL =        27.9151
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.7579  SC_VDW_DER=      -1.1139  SC_DERIV   =        -0.3560
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    500      -2.9796E+05     5.8615E-01     5.9954E+01     NE2      2190
+
+ BOND    =    19365.6184  ANGLE   =      635.0178  DIHED      =     3433.8263
+ VDWAALS =    36375.0764  EEL     =  -371033.0227  HBOND      =        0.0000
+ 1-4 VDW =      909.6679  1-4 EEL =    11976.6788  RESTRAINT  =      377.6088
+ EAMBER  =  -298337.1372
+ DV/DL  =       -20.8828
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9585
+ SC_BOND=         0.0128  SC_ANGLE=         0.0181  SC_DIHED   =         0.0004
+ SC_14NB=         0.0000  SC_14EEL=         6.9867  SC_VDW     =        -0.0819
+ SC_EEL =         2.0223
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.6533  SC_VDW_DER=      -1.1355  SC_DERIV   =        -0.4822
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    500      -2.9796E+05     5.8615E-01     5.9954E+01     NE2      2190
+
+ BOND    =    19365.6184  ANGLE   =      635.0178  DIHED      =     3433.8263
+ VDWAALS =    36375.0764  EEL     =  -371033.0227  HBOND      =        0.0000
+ 1-4 VDW =      909.6679  1-4 EEL =    11976.6788  RESTRAINT  =      377.6088
+ EAMBER  =  -298337.1372
+ DV/DL  =       -20.8828
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.1072
+ SC_BOND=         0.6441  SC_ANGLE=         1.4814  SC_DIHED   =         8.0129
+ SC_14NB=         0.4697  SC_14EEL=      -149.3683  SC_VDW     =        -0.2224
+ SC_EEL =        27.8754
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.6533  SC_VDW_DER=      -1.1355  SC_DERIV   =        -0.4822
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    550      -2.9868E+05     8.7658E-01     1.0109E+02     NE2      2190
+
+ BOND    =    19535.9096  ANGLE   =      636.7922  DIHED      =     3433.7466
+ VDWAALS =    37109.6949  EEL     =  -372662.4076  HBOND      =        0.0000
+ 1-4 VDW =      909.7579  1-4 EEL =    11976.3763  RESTRAINT  =      379.4036
+ EAMBER  =  -299060.1301
+ DV/DL  =       -21.0715
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9517
+ SC_BOND=         0.0126  SC_ANGLE=         0.0175  SC_DIHED   =         0.0004
+ SC_14NB=         0.0000  SC_14EEL=         6.9839  SC_VDW     =        -0.0821
+ SC_EEL =         2.0194
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.5632  SC_VDW_DER=      -1.1515  SC_DERIV   =        -0.5882
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    550      -2.9868E+05     8.7658E-01     1.0109E+02     NE2      2190
+
+ BOND    =    19535.9096  ANGLE   =      636.7922  DIHED      =     3433.7466
+ VDWAALS =    37109.6949  EEL     =  -372662.4076  HBOND      =        0.0000
+ 1-4 VDW =      909.7579  1-4 EEL =    11976.3763  RESTRAINT  =      379.4036
+ EAMBER  =  -299060.1301
+ DV/DL  =       -21.0715
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.1429
+ SC_BOND=         0.6476  SC_ANGLE=         1.4898  SC_DIHED   =         8.0137
+ SC_14NB=         0.4659  SC_14EEL=      -149.3730  SC_VDW     =        -0.2242
+ SC_EEL =        27.8373
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.5632  SC_VDW_DER=      -1.1515  SC_DERIV   =        -0.5882
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    600      -2.9936E+05     4.8917E-01     5.5705E+01     NE2      2190
+
+ BOND    =    19662.8328  ANGLE   =      634.0709  DIHED      =     3433.7638
+ VDWAALS =    37778.0401  EEL     =  -374132.6394  HBOND      =        0.0000
+ 1-4 VDW =      909.7372  1-4 EEL =    11976.4734  RESTRAINT  =      380.4531
+ EAMBER  =  -299737.7212
+ DV/DL  =       -21.2677
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9461
+ SC_BOND=         0.0133  SC_ANGLE=         0.0164  SC_DIHED   =         0.0004
+ SC_14NB=         0.0000  SC_14EEL=         6.9814  SC_VDW     =        -0.0823
+ SC_EEL =         2.0168
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.4860  SC_VDW_DER=      -1.1621  SC_DERIV   =        -0.6761
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    600      -2.9936E+05     4.8917E-01     5.5705E+01     NE2      2190
+
+ BOND    =    19662.8328  ANGLE   =      634.0709  DIHED      =     3433.7638
+ VDWAALS =    37778.0401  EEL     =  -374132.6394  HBOND      =        0.0000
+ 1-4 VDW =      909.7372  1-4 EEL =    11976.4734  RESTRAINT  =      380.4531
+ EAMBER  =  -299737.7212
+ DV/DL  =       -21.2677
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.1834
+ SC_BOND=         0.6187  SC_ANGLE=         1.5208  SC_DIHED   =         8.0148
+ SC_14NB=         0.4608  SC_14EEL=      -149.3736  SC_VDW     =        -0.2259
+ SC_EEL =        27.8010
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.4860  SC_VDW_DER=      -1.1621  SC_DERIV   =        -0.6761
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    650      -2.9994E+05     8.6820E-01     1.1125E+02     NE2      2190
+
+ BOND    =    19809.2149  ANGLE   =      636.2450  DIHED      =     3433.7743
+ VDWAALS =    38398.5571  EEL     =  -375489.0982  HBOND      =        0.0000
+ 1-4 VDW =      909.7494  1-4 EEL =    11976.1486  RESTRAINT  =      381.7040
+ EAMBER  =  -300325.4089
+ DV/DL  =       -21.4229
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9407
+ SC_BOND=         0.0136  SC_ANGLE=         0.0158  SC_DIHED   =         0.0003
+ SC_14NB=         0.0000  SC_14EEL=         6.9791  SC_VDW     =        -0.0825
+ SC_EEL =         2.0144
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.4150  SC_VDW_DER=      -1.1678  SC_DERIV   =        -0.7528
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    650      -2.9994E+05     8.6820E-01     1.1125E+02     NE2      2190
+
+ BOND    =    19809.2149  ANGLE   =      636.2450  DIHED      =     3433.7743
+ VDWAALS =    38398.5571  EEL     =  -375489.0982  HBOND      =        0.0000
+ 1-4 VDW =      909.7494  1-4 EEL =    11976.1486  RESTRAINT  =      381.7040
+ EAMBER  =  -300325.4089
+ DV/DL  =       -21.4229
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.2188
+ SC_BOND=         0.6083  SC_ANGLE=         1.5397  SC_DIHED   =         8.0160
+ SC_14NB=         0.4572  SC_14EEL=      -149.3772  SC_VDW     =        -0.2277
+ SC_EEL =        27.7650
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.4150  SC_VDW_DER=      -1.1678  SC_DERIV   =        -0.7528
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    700      -3.0049E+05     2.5721E-01     1.1417E+01     NE2      2190
+
+ BOND    =    19902.5628  ANGLE   =      633.5406  DIHED      =     3433.6984
+ VDWAALS =    38938.9590  EEL     =  -376665.5324  HBOND      =        0.0000
+ 1-4 VDW =      909.8923  1-4 EEL =    11975.9519  RESTRAINT  =      382.7365
+ EAMBER  =  -300870.9274
+ DV/DL  =       -21.5492
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9354
+ SC_BOND=         0.0128  SC_ANGLE=         0.0157  SC_DIHED   =         0.0003
+ SC_14NB=         0.0000  SC_14EEL=         6.9769  SC_VDW     =        -0.0827
+ SC_EEL =         2.0122
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.3514  SC_VDW_DER=      -1.1684  SC_DERIV   =        -0.8170
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    700      -3.0049E+05     2.5721E-01     1.1417E+01     NE2      2190
+
+ BOND    =    19902.5628  ANGLE   =      633.5406  DIHED      =     3433.6984
+ VDWAALS =    38938.9590  EEL     =  -376665.5324  HBOND      =        0.0000
+ 1-4 VDW =      909.8923  1-4 EEL =    11975.9519  RESTRAINT  =      382.7365
+ EAMBER  =  -300870.9274
+ DV/DL  =       -21.5492
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.2492
+ SC_BOND=         0.6283  SC_ANGLE=         1.5329  SC_DIHED   =         8.0170
+ SC_14NB=         0.4557  SC_14EEL=      -149.3853  SC_VDW     =        -0.2293
+ SC_EEL =        27.7315
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.3514  SC_VDW_DER=      -1.1684  SC_DERIV   =        -0.8170
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    750      -3.0097E+05     7.4421E-01     9.5060E+01     NE2      2190
+
+ BOND    =    20026.3980  ANGLE   =      636.0969  DIHED      =     3433.6688
+ VDWAALS =    39461.7473  EEL     =  -377799.3528  HBOND      =        0.0000
+ 1-4 VDW =      909.9780  1-4 EEL =    11975.5152  RESTRAINT  =      383.8373
+ EAMBER  =  -301355.9485
+ DV/DL  =       -21.6755
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9306
+ SC_BOND=         0.0125  SC_ANGLE=         0.0156  SC_DIHED   =         0.0003
+ SC_14NB=         0.0000  SC_14EEL=         6.9749  SC_VDW     =        -0.0829
+ SC_EEL =         2.0102
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.2926  SC_VDW_DER=      -1.1637  SC_DERIV   =        -0.8712
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    750      -3.0097E+05     7.4421E-01     9.5060E+01     NE2      2190
+
+ BOND    =    20026.3980  ANGLE   =      636.0969  DIHED      =     3433.6688
+ VDWAALS =    39461.7473  EEL     =  -377799.3528  HBOND      =        0.0000
+ 1-4 VDW =      909.9780  1-4 EEL =    11975.5152  RESTRAINT  =      383.8373
+ EAMBER  =  -301355.9485
+ DV/DL  =       -21.6755
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.2791
+ SC_BOND=         0.6403  SC_ANGLE=         1.5338  SC_DIHED   =         8.0183
+ SC_14NB=         0.4540  SC_14EEL=      -149.3923  SC_VDW     =        -0.2310
+ SC_EEL =        27.6977
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.2926  SC_VDW_DER=      -1.1637  SC_DERIV   =        -0.8712
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    800      -3.0144E+05     2.9965E-01     3.0836E+01     NE2      2190
+
+ BOND    =    20112.2682  ANGLE   =      633.5025  DIHED      =     3433.6607
+ VDWAALS =    39932.8128  EEL     =  -378819.0294  HBOND      =        0.0000
+ 1-4 VDW =      910.0605  1-4 EEL =    11975.7059  RESTRAINT  =      384.3748
+ EAMBER  =  -301821.0188
+ DV/DL  =       -21.8093
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9268
+ SC_BOND=         0.0129  SC_ANGLE=         0.0150  SC_DIHED   =         0.0003
+ SC_14NB=         0.0000  SC_14EEL=         6.9732  SC_VDW     =        -0.0831
+ SC_EEL =         2.0086
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.2450  SC_VDW_DER=      -1.1545  SC_DERIV   =        -0.9095
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    800      -3.0144E+05     2.9965E-01     3.0836E+01     NE2      2190
+
+ BOND    =    20112.2682  ANGLE   =      633.5025  DIHED      =     3433.6607
+ VDWAALS =    39932.8128  EEL     =  -378819.0294  HBOND      =        0.0000
+ 1-4 VDW =      910.0605  1-4 EEL =    11975.7059  RESTRAINT  =      384.3748
+ EAMBER  =  -301821.0188
+ DV/DL  =       -21.8093
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.3143
+ SC_BOND=         0.6188  SC_ANGLE=         1.5570  SC_DIHED   =         8.0196
+ SC_14NB=         0.4510  SC_14EEL=      -149.3942  SC_VDW     =        -0.2326
+ SC_EEL =        27.6661
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.2450  SC_VDW_DER=      -1.1545  SC_DERIV   =        -0.9095
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    850      -3.0184E+05     5.7850E-01     7.6891E+01     NE2      2190
+
+ BOND    =    20211.0251  ANGLE   =      634.4282  DIHED      =     3433.6415
+ VDWAALS =    40368.9455  EEL     =  -379759.9155  HBOND      =        0.0000
+ 1-4 VDW =      910.1495  1-4 EEL =    11975.7277  RESTRAINT  =      385.0410
+ EAMBER  =  -302225.9982
+ DV/DL  =       -21.9205
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9233
+ SC_BOND=         0.0130  SC_ANGLE=         0.0147  SC_DIHED   =         0.0002
+ SC_14NB=         0.0000  SC_14EEL=         6.9716  SC_VDW     =        -0.0832
+ SC_EEL =         2.0070
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.2033  SC_VDW_DER=      -1.1411  SC_DERIV   =        -0.9379
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    850      -3.0184E+05     5.7850E-01     7.6891E+01     NE2      2190
+
+ BOND    =    20211.0251  ANGLE   =      634.4282  DIHED      =     3433.6415
+ VDWAALS =    40368.9455  EEL     =  -379759.9155  HBOND      =        0.0000
+ 1-4 VDW =      910.1495  1-4 EEL =    11975.7277  RESTRAINT  =      385.0410
+ EAMBER  =  -302225.9982
+ DV/DL  =       -21.9205
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.3448
+ SC_BOND=         0.6143  SC_ANGLE=         1.5681  SC_DIHED   =         8.0209
+ SC_14NB=         0.4491  SC_14EEL=      -149.3984  SC_VDW     =        -0.2342
+ SC_EEL =        27.6354
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.2033  SC_VDW_DER=      -1.1411  SC_DERIV   =        -0.9379
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    900      -3.0220E+05     8.5677E-01     1.1580E+02     NE2      2190
+
+ BOND    =    20306.7237  ANGLE   =      636.2363  DIHED      =     3433.6369
+ VDWAALS =    40770.4160  EEL     =  -380621.4769  HBOND      =        0.0000
+ 1-4 VDW =      910.1802  1-4 EEL =    11975.4916  RESTRAINT  =      385.6290
+ EAMBER  =  -302588.7923
+ DV/DL  =       -22.0144
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9200
+ SC_BOND=         0.0129  SC_ANGLE=         0.0145  SC_DIHED   =         0.0002
+ SC_14NB=         0.0000  SC_14EEL=         6.9701  SC_VDW     =        -0.0834
+ SC_EEL =         2.0057
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1687  SC_VDW_DER=      -1.1240  SC_DERIV   =        -0.9553
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    900      -3.0220E+05     8.5677E-01     1.1580E+02     NE2      2190
+
+ BOND    =    20306.7237  ANGLE   =      636.2363  DIHED      =     3433.6369
+ VDWAALS =    40770.4160  EEL     =  -380621.4769  HBOND      =        0.0000
+ 1-4 VDW =      910.1802  1-4 EEL =    11975.4916  RESTRAINT  =      385.6290
+ EAMBER  =  -302588.7923
+ DV/DL  =       -22.0144
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.3735
+ SC_BOND=         0.6148  SC_ANGLE=         1.5746  SC_DIHED   =         8.0221
+ SC_14NB=         0.4478  SC_14EEL=      -149.4031  SC_VDW     =        -0.2357
+ SC_EEL =        27.6061
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1687  SC_VDW_DER=      -1.1240  SC_DERIV   =        -0.9553
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    950      -3.0257E+05     3.6978E-01     4.4142E+01     NE2      2190
+
+ BOND    =    20366.3237  ANGLE   =      634.0649  DIHED      =     3433.5532
+ VDWAALS =    41147.5835  EEL     =  -381427.8424  HBOND      =        0.0000
+ 1-4 VDW =      910.3204  1-4 EEL =    11975.2493  RESTRAINT  =      386.2299
+ EAMBER  =  -302960.7474
+ DV/DL  =       -22.0803
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9169
+ SC_BOND=         0.0126  SC_ANGLE=         0.0145  SC_DIHED   =         0.0002
+ SC_14NB=         0.0000  SC_14EEL=         6.9688  SC_VDW     =        -0.0836
+ SC_EEL =         2.0044
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1398  SC_VDW_DER=      -1.1036  SC_DERIV   =        -0.9638
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+    950      -3.0257E+05     3.6978E-01     4.4142E+01     NE2      2190
+
+ BOND    =    20366.3237  ANGLE   =      634.0649  DIHED      =     3433.5532
+ VDWAALS =    41147.5835  EEL     =  -381427.8424  HBOND      =        0.0000
+ 1-4 VDW =      910.3204  1-4 EEL =    11975.2493  RESTRAINT  =      386.2299
+ EAMBER  =  -302960.7474
+ DV/DL  =       -22.0803
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.4002
+ SC_BOND=         0.6241  SC_ANGLE=         1.5742  SC_DIHED   =         8.0232
+ SC_14NB=         0.4472  SC_14EEL=      -149.4090  SC_VDW     =        -0.2373
+ SC_EEL =        27.5775
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1398  SC_VDW_DER=      -1.1036  SC_DERIV   =        -0.9638
+ ------------------------------------------------------------------------------
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1000      -3.0291E+05     2.2689E-01     1.6864E+01     NE2      2190
+
+ BOND    =    20437.3858  ANGLE   =      633.4505  DIHED      =     3433.5345
+ VDWAALS =    41502.3939  EEL     =  -382184.0811  HBOND      =        0.0000
+ 1-4 VDW =      910.3556  1-4 EEL =    11975.2334  RESTRAINT  =      386.5762
+ EAMBER  =  -303291.7273
+ DV/DL  =       -22.1470
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9143
+ SC_BOND=         0.0126  SC_ANGLE=         0.0143  SC_DIHED   =         0.0002
+ SC_14NB=         0.0000  SC_14EEL=         6.9677  SC_VDW     =        -0.0838
+ SC_EEL =         2.0032
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1197  SC_VDW_DER=      -1.0807  SC_DERIV   =        -0.9611
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1000      -3.0291E+05     2.2689E-01     1.6864E+01     NE2      2190
+
+ BOND    =    20437.3858  ANGLE   =      633.4505  DIHED      =     3433.5345
+ VDWAALS =    41502.3939  EEL     =  -382184.0811  HBOND      =        0.0000
+ 1-4 VDW =      910.3556  1-4 EEL =    11975.2334  RESTRAINT  =      386.5762
+ EAMBER  =  -303291.7273
+ DV/DL  =       -22.1470
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.4284
+ SC_BOND=         0.6206  SC_ANGLE=         1.5826  SC_DIHED   =         8.0244
+ SC_14NB=         0.4461  SC_14EEL=      -149.4127  SC_VDW     =        -0.2388
+ SC_EEL =        27.5494
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1197  SC_VDW_DER=      -1.0807  SC_DERIV   =        -0.9611
+ ------------------------------------------------------------------------------
+
+
+
+  Maximum number of minimization cycles reached.
+
+
+                    FINAL RESULTS
+
+
+| TI region  1
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1000      -3.0291E+05     2.2689E-01     1.6864E+01     NE2      2190
+
+ BOND    =    20437.3858  ANGLE   =      633.4505  DIHED      =     3433.5345
+ VDWAALS =    41502.3939  EEL     =  -382184.0811  HBOND      =        0.0000
+ 1-4 VDW =      910.3556  1-4 EEL =    11975.2334  RESTRAINT  =      386.5762
+ EAMBER  =  -303291.7273
+ DV/DL  =       -22.1470
+  Softcore part of the system:       8 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =         8.9143
+ SC_BOND=         0.0126  SC_ANGLE=         0.0143  SC_DIHED   =         0.0002
+ SC_14NB=         0.0000  SC_14EEL=         6.9677  SC_VDW     =        -0.0838
+ SC_EEL =         2.0032
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1197  SC_VDW_DER=      -1.0807  SC_DERIV   =        -0.9611
+ ------------------------------------------------------------------------------
+
+
+| TI region  2
+
+
+
+   NSTEP       ENERGY          RMS            GMAX         NAME    NUMBER
+   1000      -3.0291E+05     2.2689E-01     1.6864E+01     NE2      2190
+
+ BOND    =    20437.3858  ANGLE   =      633.4505  DIHED      =     3433.5345
+ VDWAALS =    41502.3939  EEL     =  -382184.0811  HBOND      =        0.0000
+ 1-4 VDW =      910.3556  1-4 EEL =    11975.2334  RESTRAINT  =      386.5762
+ EAMBER  =  -303291.7273
+ DV/DL  =       -22.1470
+  Softcore part of the system:      14 atoms,       TEMP(K)    =           0.00
+ SC_Etot=         0.0000  SC_EKtot=         0.0000  SC_EPtot   =      -111.4284
+ SC_BOND=         0.6206  SC_ANGLE=         1.5826  SC_DIHED   =         8.0244
+ SC_14NB=         0.4461  SC_14EEL=      -149.4127  SC_VDW     =        -0.2388
+ SC_EEL =        27.5494
+ SC_RES_DIST=     0.0000  SC_RES_ANG=       0.0000  SC_RES_TORS=         0.0000
+ SC_EEL_DER=      0.1197  SC_VDW_DER=      -1.0807  SC_DERIV   =        -0.9611
+ ------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+   5.  TIMINGS
+--------------------------------------------------------------------------------
+
+|  NonSetup CPU Time in Major Routines:
+|
+|     Routine           Sec        %
+|     ------------------------------
+|     Nonbond           0.38   11.73
+|     Bond              0.00    0.00
+|     Angle             0.00    0.00
+|     Dihedral          0.00    0.00
+|     Shake             0.00    0.00
+|     Other             2.89   88.27
+|     ------------------------------
+|     Total             3.27
+
+|  PME Nonbond Pairlist CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     Set Up Cit           0.00    0.00
+|     Build List           0.00    0.00
+|     ---------------------------------
+|     Total                0.00    0.00
+
+|  PME Direct Force CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     NonBonded Calc       0.00    0.00
+|     Exclude Masked       0.00    0.00
+|     Other                0.00    0.04
+|     ---------------------------------
+|     Total                0.00    0.04
+
+|  PME Reciprocal Force CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     1D bspline           0.00    0.00
+|     Grid Charges         0.00    0.00
+|     Scalar Sum           0.00    0.00
+|     Gradient Sum         0.00    0.00
+|     FFT                  0.00    0.00
+|     ---------------------------------
+|     Total                0.00    0.00
+
+|  Setup CPU time:            1.51 seconds
+|  NonSetup CPU time:         3.27 seconds
+|  Total CPU time:            4.78 seconds     0.00 hours
+
+|  Setup wall time:           1    seconds
+|  NonSetup wall time:        3    seconds
+|  Total wall time:           4    seconds     0.00 hours

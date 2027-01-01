@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "code_commit": "17096f2db0c5c15d6e2ad63f4c4250509db6ada7",
+  "framework": "ADI-98218_seed_10086",
+  "comparison_id": "p246__to__p246_f015_rep3",
+  "system": "CD3-VHH",
+  "batch": "sidechain_v1",
+  "label": "fep_v3",
+  "stage": 11,
+  "status": "FAIL",
+  "phase": "validate/joint_relaxation/residual_contacts",
+  "exception": "ValueError",
+  "error": "联合弛豫后仍有蛋白或水冲突，见 relaxation.json",
+  "cause": "Full-box relaxation completed and the periodic water-boundary checks passed (relaxed_water_count equals water_count; minimum O-O distance above the 2.3 A floor), but the residual protein-water contact check still found contacts, so the endpoint probes were not started.",
+  "validation_complete": false,
+  "endpoint_probes_started": 0,
+  "production_started": false,
+  "windows_prepared": 16,
+  "production_segments_planned": 80,
+  "production_segments_completed": 0,
+  "mbar_data_available": false,
+  "window_status_counts": {
+    "COMPLETE": 0,
+    "REVIEW": 0,
+    "FAIL": 0,
+    "PENDING": 16
+  },
+  "relaxation": {
+    "attempt": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v3/validation/attempts/probes-n3s8edkn",
+    "relaxation_json": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v3/validation/attempts/probes-n3s8edkn/relaxation.json",
+    "relaxation_json_bytes": 5652,
+    "relaxation_json_sha256": "bdbc09f79a80eb4c3ab5e93ab6a146613f7e502acccc37851a21750174964f2e",
+    "mdout": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v3/validation/attempts/probes-n3s8edkn/relax/mdout",
+    "mdout_sha256": "0ffc028bd535661077e9775dcbec41b07740005be17001823d1894551c1beeaa",
+    "mdout_bytes": 58971,
+    "maxcyc": 1000,
+    "drms": 0.1,
+    "final_maximization_cycles_reached": true,
+    "steps": 1000,
+    "converged": false,
+    "rms_gradient": 0.22689,
+    "gmax": 16.864,
+    "gmax_atom_name": "NE2",
+    "gmax_atom_number": 2190,
+    "water_count": 22087,
+    "relaxed_water_count": 22087,
+    "nearby_min_oo_A": 2.5930051814418102,
+    "nearest_oxygen_A_1based": [
+      60323,
+      67316
+    ],
+    "protein_contacts": [],
+    "residual_contacts": [
+      {
+        "atom": 2933,
+        "atom_name": "OE2",
+        "cause": "LJ",
+        "distance_A": 2.441403,
+        "endpoint": "A",
+        "lj_kcal": 7.80154,
+        "oxygen": 12821,
+        "residue": 191,
+        "resname": "GLU",
+        "severity": "REVIEW",
+        "water_atom": 12821,
+        "water_name": "O",
+        "water_residue": 3141
+      },
+      {
+        "atom": 2933,
+        "atom_name": "OE2",
+        "cause": "LJ",
+        "distance_A": 2.441403,
+        "endpoint": "B",
+        "lj_kcal": 7.80154,
+        "oxygen": 12821,
+        "residue": 191,
+        "resname": "GLU",
+        "severity": "REVIEW",
+        "water_atom": 12821,
+        "water_name": "O",
+        "water_residue": 3141
+      },
+      {
+        "atom": 2932,
+        "atom_name": "OE1",
+        "cause": "LJ",
+        "distance_A": 2.515236,
+        "endpoint": "A",
+        "lj_kcal": 5.0806,
+        "oxygen": 67325,
+        "residue": 191,
+        "resname": "GLU",
+        "severity": "REVIEW",
+        "water_atom": 67325,
+        "water_name": "O",
+        "water_residue": 21309
+      },
+      {
+        "atom": 2932,
+        "atom_name": "OE1",
+        "cause": "LJ",
+        "distance_A": 2.515236,
+        "endpoint": "B",
+        "lj_kcal": 5.0806,
+        "oxygen": 67325,
+        "residue": 191,
+        "resname": "GLU",
+        "severity": "REVIEW",
+        "water_atom": 67325,
+        "water_name": "O",
+        "water_residue": 21309
+      }
+    ],
+    "relaxed_rst7_local": {
+      "path": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v3/validation/attempts/probes-n3s8edkn/relaxed.rst7",
+      "bytes": 2594910,
+      "sha256": "180d453ccaf0c6661763e92d2a62cc834907e5053c610722e8b8bb4230d9344c"
+    }
+  },
+  "session": {
+    "name": "fep_adi_p246_f015_v3",
+    "started_at": "2027-01-02T02:52:38+08:00",
+    "ended_at": "2027-01-02T02:53:09+08:00",
+    "duration_seconds": 31,
+    "exit_code": 1
+  },
+  "gpu_ids_validation": [
+    0,
+    1
+  ],
+  "driver_log": {
+    "relative_path": "ADI-98218_seed_10086/11_window_eq_prod/logs/p246__to__p246_f015_rep3.sidechain_v1.fep_v3.log",
+    "bytes": 2578,
+    "sha256": "fd1f141ba2c316f161d812cd4d39b2c55b4e6146ec829e7af446a6f1fd5c1aee"
+  },
+  "expected_report_files_not_generated": [
+    "validation/complete.json",
+    "report.json",
+    "window_status.csv",
+    "production_segments.json"
+  ]
+}
