@@ -17,12 +17,12 @@ from fep_common import ROOT, digest, disulfide_review, read_csv, require
 from md_workflow import endpoints as endpoints
 from md_workflow import selection
 
-from . import ion_review, water_review
+from . import ion_review, sidechain_review, water_review
 from .config import load, runtime
 from .ion_review import fingerprint
 from .plan import HERE, MANIFEST, edges
 
-VERSION = 3
+VERSION = 4
 MANIFEST_NAME = "build_manifest.json"
 REQUIRED = {
     "hybrid.prmtop",
@@ -31,6 +31,7 @@ REQUIRED = {
     "masks.json",
     "mutations.csv",
     "coions.json",
+    "sidechain_selection.json",
     "water_relocation.json",
     "validation/water_before.csv",
     "validation/water_after.csv",
@@ -78,7 +79,7 @@ def verify_endpoint(case, disulfides=None):
 
 
 def trajectory_digest(case):
-    """绑定 A 端正式选择的全水轨迹与同一段完成记录，去水副本不能代替原件。"""
+    """绑定指定端点正式选择的全水轨迹与同一段完成记录，去水副本不能代替原件。"""
     target = selection.selected(case)
     path = target.file("nc")
     receipt = json.loads(target.record.read_text(encoding="utf-8"))
@@ -105,6 +106,8 @@ def fingerprints(plan):
     ]
     paths.extend([repo / "md_workflow/config.py", repo / "md_workflow/trajectory.py"])
     result = {p.relative_to(repo).as_posix(): digest(p) for p in paths}
+    path = selection.selected(plan.b).file("nc")
+    result[path.relative_to(repo).as_posix()] = trajectory_digest(plan.b)
     if plan.delta:
         path = selection.selected(plan.a).file("nc")
         result[path.relative_to(repo).as_posix()] = trajectory_digest(plan.a)
@@ -114,6 +117,7 @@ def fingerprints(plan):
 def identity(plan, cfg):
     return dict(
         version=VERSION,
+        batch=plan.batch,
         edge=asdict(plan.edge),
         task=plan.identity,
         settings=cfg,
@@ -122,8 +126,14 @@ def identity(plan, cfg):
     )
 
 
-def approvals(plan, expected, book, waters):
+def approve_sidechain(plan, expected, sides):
+    require(sides is not None, "请先 --suggest-sidechains 并确认侧链")
+    expected["sidechain_review"] = sides.approved(plan, sidechain_review.source_id(expected))
+
+
+def approvals(plan, expected, book, waters, sides):
     """第 10、11 步只认当前支路的同一套人工决定。中性冲突也要核对全水轨迹。"""
+    approve_sidechain(plan, expected, sides)
     water = waters.approved(plan, water_review.source_id(expected))
     expected["water_review"] = water
     if plan.delta:
@@ -158,10 +168,22 @@ def verify_quality(dest, expected, result):
             f"λ={row['lambda']} 的端点验收与几何明细或数值状态不一致",
         )
     codes = set(expected["required_reviews"]).union(*issues.values())
+    if expected["sidechain_review"]["selection"]["status"] == "REVIEW":
+        codes.add("PROTEIN_CONTACT")
     require(
         "|".join(sorted(codes)) == result["review_codes"]
         and result["quality"] == ("REVIEW" if codes else "PASS"),
         f"混合拓扑验收状态与复核项不一致 {dest}",
+    )
+
+
+def verify_sidechain(dest, expected):
+    selection = json.loads((dest / "sidechain_selection.json").read_text(encoding="utf-8"))
+    require(
+        selection == expected["sidechain_review"]
+        and selection["selection"]["status"] in ("PASS", "REVIEW")
+        and selection["source_id"] == sidechain_review.source_id(expected),
+        "侧链确认、构象来源或蛋白冲突复核不一致",
     )
 
 
@@ -294,6 +316,7 @@ def verify_result(dest, expected):
     verify_quality(dest, expected, result)
     verify_ions(dest, expected, result)
     verify_water(dest, expected, result)
+    verify_sidechain(dest, expected)
     require(
         result["numerical_status"]
         == ("NOT_RUN" if expected["settings"]["single_point"] == "off" else "PASS"),
@@ -322,6 +345,7 @@ def publication(plan, expected, *, reviews=()):
             verify_quality(work, expected, result)
             verify_ions(work, expected, result)
             verify_water(work, expected, result)
+            verify_sidechain(work, expected)
             require(
                 load() == expected["settings"]
                 and plan.edge in edges(read_csv(MANIFEST), [plan.edge.comparison])

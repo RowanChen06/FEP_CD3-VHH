@@ -18,7 +18,13 @@ from hybrid_topology import cli, config, ion_review, plan, records, water_review
 
 try:
     import numpy as np
-    from hybrid_toy import fixture, molecule, write_bath
+    from hybrid_toy import (
+        confirm_sidechains,
+        confirmed_end,
+        fixture,
+        molecule,
+        write_bath,
+    )
     from parmed.amber import Rst7
 except ImportError:
     HAVE_NUMERIC = False
@@ -209,7 +215,7 @@ class Water(unittest.TestCase):
         self.o = int(self.ids[0, 0] + 1)
         a = self.a
         # 一颗水的两个氢分别指向两条链的羰基氧。
-        for res, direction in zip(a.parm.residues[:2], ([0, 2.8, 0], [2.8, 0, 0])):
+        for res, direction in zip(a.parm.residues[:2], ([0, 2.8, 0], [2.8, 0, 0]), strict=True):
             index = next(atom.idx for atom in res.atoms if atom.name == "O")
             a.xyz[index] = a.xyz[-6] + direction
         stats = History(a, self.ids, [self.o], self.meta, self.cfg)
@@ -253,6 +259,7 @@ class Water(unittest.TestCase):
                 file.write_text("synthetic")
         nc = self.p.a.directory(8) / "npt3.nc"
         write_bath(nc, self.a)
+        write_bath(self.p.b.directory(8) / "npt3.nc", self.b)
         pair = [self.p, replace(self.p, edge=replace(self.p.edge, comparison="second"))]
         args = SimpleNamespace(mode="suggest", verify_all=False, jobs=1)
         with (
@@ -271,6 +278,7 @@ class Water(unittest.TestCase):
             patch.object(ion_pairs, "scan_pairs", wraps=ion_pairs.scan_pairs) as scan,
             patch.object(cli, "publication", side_effect=AssertionError),
         ):
+            dest = confirm_sidechains(pair, self.cfg)
             rows = cli.run_groups(pair, args, self.cfg)
             self.assertEqual([r["status"] for r in rows], ["SUGGESTED"] * 2, rows)
             self.assertEqual(scan.call_count, 1)
@@ -315,8 +323,16 @@ class Water(unittest.TestCase):
         with patch.object(plan, "HERE", folder):
             target = self.p.directory
             target.mkdir(parents=True)
+            side = confirmed_end(self.p, self.a, self.b, self.cfg)
             result = build.build(
-                target, self.p, self.a, self.b, self.cfg, approved=approved, water=choice
+                target,
+                self.p,
+                self.a,
+                self.b,
+                self.cfg,
+                approved=approved,
+                water=choice,
+                sidechain=side,
             )
         self.assertEqual((result["water_count"], result["moved_waters"]), (1, 1))
         records.verify_water(target, expected, result)
@@ -328,6 +344,8 @@ class Water(unittest.TestCase):
 
         job = example(self.root, self.p.delta)
         job.source["water_review"] = choice
+        job.source["sidechain_review"] = side
+        job.source["local_residues"] = [2, 4]
         job.plan.changes, job.plan.a, job.plan.b = self.p.changes, self.p.a, self.p.b
         job.plan.directory = target
         job.ions, job.masks = read("coions.json")["selected"], read("masks.json")
@@ -348,6 +366,11 @@ class Water(unittest.TestCase):
         water_indices = np.array(read("water_relocation.json")["moves"][0]["hybrid_atoms"]) - 1
         original = Rst7.open(str(job.initial)).coordinates.reshape(-1, 3)
         upstream = common.digest(job.initial)
+        side_index = next(
+            int(r["hybrid_atom"]) - 1
+            for r in common.read_csv(target / "atom_mapping.csv")
+            if r["role"] == "b_softcore" and r["atom_name"] == "OD1"
+        )
 
         def minimize(j, exe, gpu, work, mdin, top, start, wall, *, reference):
             self.assertTrue(wall)
@@ -359,13 +382,14 @@ class Water(unittest.TestCase):
             (work / "engine.log").write_text("mock")
             header = "NSTEP ENERGY RMS GMAX NAME NUMBER\n"
             (work / "mdout").write_text(
-                header + "1 -10 3 10 O 1\nFINAL RESULTS\n" + header + "500 -11 0.12 3 O 1\n"
+                header + "1 -10 3 10 O 1\nFINAL RESULTS\n" + header + "1000 -11 0.12 3 O 1\n"
             )
             state = Rst7(natom=job.natom, title="mock min", time=0)
             trial = original.copy()
             trial[water_indices] += [0.2, 0, 0]
             trial[water_indices[1], 1] += 0.003
-            trial[0, 2] += 0.3  # 受限蛋白的位移不能传入窗口
+            trial[0, 2] += 0.3  # 非局部主链位移不能传入窗口
+            trial[side_index, 2] += 0.05  # B 端局部侧链位移应写入共同起点
             state.coordinates, state.box = trial, self.a.box.values
             state.write(str(work / "restart.rst7"), netcdf=False)
 
@@ -397,6 +421,8 @@ class Water(unittest.TestCase):
         self.assertEqual(common.digest(job.initial), upstream)
         final = Rst7.open(str(start)).coordinates.reshape(-1, 3)
         np.testing.assert_array_equal(final[0], original[0])
+        self.assertAlmostEqual(final[side_index, 2] - original[side_index, 2], 0.05, places=6)
+        self.assertAlmostEqual(report["water"]["protein_max_shift_A"], 0.05, places=6)
         np.testing.assert_allclose(
             final[water_indices[0]] - original[water_indices[0]], [0.2, 0, 0]
         )
@@ -420,4 +446,6 @@ class Water(unittest.TestCase):
         for tail in ("200 -12 0.4 1 O 1", "500 -9 0.1 1 O 1", "500 -12 0.1 1 O 1\nLINMIN FAILURE"):
             (self.root / "mdout").write_text(text + tail)
             with self.assertRaises(ValueError):
-                relaxation._check_log(self.root, windows.load()["relaxation"], 1)
+                from window_sampling.minimization import check_log
+
+                check_log(self.root, windows.load()["relaxation"], 1)

@@ -79,7 +79,15 @@ def source_id(expected):
         | {"pair_beta_carbon", "charge_tolerance_e"}
     )
     settings = {k: expected["settings"][k] for k in keys}
-    return fingerprint([expected["edge"], expected["task"], expected["inputs"], settings])
+    return fingerprint(
+        [
+            expected["edge"],
+            expected["task"],
+            expected["inputs"],
+            settings,
+            expected["sidechain_review"],
+        ]
+    )
 
 
 def _key(row):
@@ -214,7 +222,7 @@ def _atomic(path, data):
 
 
 class Tables:
-    """按转换分组的只读明细与人工复核表。离子和水使用同一套保护与事务。"""
+    """按转换分组的只读明细与人工复核表。侧链、离子和水使用同一套保护与事务。"""
 
     def __init__(self, root):
         self.root = Path(root)

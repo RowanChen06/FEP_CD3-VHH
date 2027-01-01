@@ -32,8 +32,12 @@ usage() {
   ./run_fep.sh <Framework目录名> 9 --design ID --system CD3-VHH --check-review
   ./run_fep.sh <Framework目录名> 10 --all --dry-run
   ./run_fep.sh <Framework目录名> 10 --comparison ID --check-inputs
+  ./run_fep.sh <Framework目录名> 10 --all --suggest-sidechains
+  ./run_fep.sh <Framework目录名> 10 --all --check-sidechains
   ./run_fep.sh <Framework目录名> 10 --all --suggest
   ./run_fep.sh <Framework目录名> 10 --all --check-review
+  ./run_fep.sh <Framework目录名> 10 --comparison ID --run
+  第 10、11 步用同一 --batch 名称，默认 sidechain_v1，旧结果保留在原路径。
   ./run_fep.sh <Framework目录名> 11 --all --dry-run
   ./run_fep.sh <Framework目录名> 11 --comparison ID --check-inputs
   ./run_fep.sh <Framework目录名> 11 --comparison ID --prepare
@@ -124,6 +128,7 @@ else
         if [[ $arg == --suggest && $stage == 3 ]]; then mode=suggest; fi
         if [[ ( $stage == 8 || $stage == 9 ) && $arg == --suggest ]]; then mode=inspect; fi
         if [[ ( $stage == 2 || $stage == 10 ) && ( $arg == --suggest || $arg == --check-review ) ]]; then mode=execute; fi
+        if [[ $stage == 10 && ( $arg == --suggest-sidechains || $arg == --check-sidechains ) ]]; then mode=execute; fi
         if [[ $stage == 11 && $arg == --validate ]]; then mode=execute; fi
     done
 fi

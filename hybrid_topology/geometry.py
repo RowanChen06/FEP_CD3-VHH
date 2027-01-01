@@ -2,7 +2,7 @@
 仅做局部刚体变换，不拟合整条链。公用骨架原子精确复用 A 的坐标，含周期边界处理。
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import product
 
 import numpy as np
@@ -69,6 +69,9 @@ class Placement:
     matched: dict
     changed_a: set
     changed_b: set
+    # 邻居仍是两端共享的原子，只计入几何和水检查，不进入炼金掩码。
+    neighbor_a: set = field(default_factory=set)
+    neighbor_b: set = field(default_factory=set)
 
 
 def frame(endpoint, names, beta):
@@ -104,7 +107,8 @@ def graft(a, b, changes, cfg):
         aa, bb = names(ra), names(rb)
         if i not in sites:
             require(
-                ra.name == rb.name and aa.keys() == bb.keys(), f"未突变残基 {i + 1} 的模板或原子集合不同"
+                ra.name == rb.name and aa.keys() == bb.keys(),
+                f"未突变残基 {i + 1} 的模板或原子集合不同",
             )
             paired = set(aa)
         else:

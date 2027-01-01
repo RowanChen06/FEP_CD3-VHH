@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """第 11 步，按本框架的转换清单准备和运行相对结合自由能 FEP 窗口。
 --dry-run、--check-inputs、--status 只读。--prepare 只生成输入。
---validate 回放移水决定，按需弛豫局部水并做端点和离子测试。--run 仅补算通过验证的窗口，参数见 config/window_config.toml。
+--validate 回放侧链和移水，联合弛豫蛋白和水，核验端点与离子。
+--run 从本支共同起点按 λ 独立最小化、平衡和采样。--batch 与第 10 步相同。
 生产段输出全 λ 能量供 MBAR 分析，本阶段不计算结合自由能。"""
 
 import sys

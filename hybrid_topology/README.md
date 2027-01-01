@@ -17,13 +17,25 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 默认检查两支。可用 `--system VHH` 选一支，或将 `--comparison "$edge"` 换成 `--all` 选整个框架。CPU 并发按 A 端分组，见 [server.env](../environment/server.env) 的 `FEP_HYBRID_JOBS`。
 
-## 先确认水分子
+## 先确认侧链
+
+新表在本框架的 `10_hybrid_topology/batches/sidechain_v1/`。换方案时为第 10、11 步指定相同的 `--batch 新名称`。原目录的拓扑与批准记录保留，未经过本流程的旧结果不能直接进入新版窗口。
+
+1. 执行 `./run_fep.sh "$fw" 10 --comparison "$edge" --suggest-sidechains`。对照只读的 `sidechain_candidates.csv`，在 `sidechain_review.csv` 每支、每段各确认一行。
+2. 接受建议则留空 `manual_candidate`，改选则填同一行对应的候选编号，如 `C001`。改选、微调、联动邻居或残余 `REVIEW` 须填 `note`。核实后填 `confirmed=YES`。`BLOCK` 和 `NO_VALID_SET` 不放行。
+3. 用 `./run_fep.sh "$fw" 10 --comparison "$edge" --check-sidechains --verify-all` 重算候选并验表。全部通过后才生成水和离子建议。
+
+每支按 B 端所选 NPT 的末 1000 ps 等距取 200 帧，必须保留该段全水轨迹。按各突变位点局部重原子 RMSD 的最大值聚类，半径 0.70 Å，最多 4 个簇。`frame=0` 是原重启，其余为该段从 1 起的帧号，`support` 为簇帧数。多位点来自同一帧。`torsions_deg` 按 Amber 残基编号列出投影后可定义的 χ1、χ2（度），便于对照候选。优先无冲突原投影，再看实测代表帧。仍无通过项才按固定顺序试同一 χ1 区内的 ±10/20/30° 及最多 3 个直接碰撞的共享邻居，邻居不加入炼金掩码。建议不按亲和力或界面接触数排序。
+
+A 和投影 B 分别检查周期短接触、连接键和手性，排除拓扑排除对。单对 LJ 排斥达到 5 kcal/mol 提示复核，达到 10 kcal/mol、重原子距离小于 2 Å 或含氢原子对小于 1.2 Å 阻断。阈值是项目试验值，`hits` 列给出触发项，`max_lj_kcal` 只统计触发项。
+
+## 再确认水分子
 
 ```bash
 ./run_fep.sh "$fw" 10 --comparison "$edge" --suggest
 ```
 
-所有转换均要确认。每支只取 A 的一套完整水盒，将 B 的突变残基投影进去。检查 A 和投影 B 的突变残基与每颗水的周期短接触。两端水数相同，复合物和游离态之间无需相同。B 原始水盒不参与拼接。没有冲突也保留一行 `CLEAR`。
+所有转换均要确认。每支只取 A 的一套完整水盒，将 B 的突变残基投影进去。检查突变及调整的共享侧链与每颗水的周期短接触，包含带 LJ 参数的氢与水氧。两端水数相同，复合物和游离态之间无需相同。B 原始水盒不参与拼接。没有冲突也保留一行 `CLEAR`。
 
 | 在本框架第 10 步查看 | 手动处理 |
 |---|---|
@@ -32,7 +44,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 | `protected` 非空 | 必须明确填写处理方式和理由。需要等待时保持 `PENDING` 或填 `manual_action=HOLD`。 |
 
 - **必须处理**　重原子与水氧距离小于 2 Å、任一含氢对小于 1.2 Å，或按物理拓扑计算的单对 12–6 排斥势达到 10 kcal/mol，标记 `BLOCK`，不能保留。仅达到 5 kcal/mol 的 `REVIEW` 可明确填 `KEEP` 和理由，位置留空。第 11 步须消除残余接触。
-- **结构水提示**　有冲突时读取 A 端所选全水轨迹末 1000 ps。按邻近残基骨架配准，区分同一颗水的驻留率 `resident` 和任意水的占有率 `occupied`。检查几何氢键、跨链水桥与离子壳层。缺少全水轨迹时不能用去水副本代替。无冲突的中性转换无需扫描。
+- **结构水提示**　有冲突时读取 A 端所选全水轨迹末 1000 ps。按邻近残基骨架配准，区分同一颗水的驻留率 `resident` 和任意水的占有率 `occupied`。检查几何氢键、跨链水桥与离子壳层。缺少全水轨迹时不能用去水副本代替。无冲突的中性转换可跳过 A 端的水和离子轨迹扫描。
 - **候选空隙**　保持水的分子身份、键长和夹角。新水氧距两端溶质重原子至少 8 Å、离子 6 Å、其他水氧 3 Å，不同目的地间至少 7 Å。另查氢短接触。没有合格位置时显示 `NO_SITE`，不要删水、交换水或移动离子。可检查末态与 `[water]` 搜索参数后重新建议。这些阈值是项目初值。
 
 ## 变电荷转换还需确认离子
@@ -47,7 +59,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 | 稳定离子对 | 周期最短距离 ≤ 3.5 Å 记一次接触。同一对 Na⁺–Cl⁻ 的接触占比 ≥ 30% 或连续观测跨度 ≥ 50 ps，排除二者。不同伙伴分开统计 |
 | 末态距离 | 在 A 末态和 B 投影中，距溶质重原子至少 12 Å、距突变位点至少 20 Å。多个补偿离子之间至少 12 Å |
 
-在框架的 `10_hybrid_topology/` 中对照 `ion_candidates.csv`，离子决定只编辑 `ion_review.csv` 的 K–M 列。每个比较、转换段、体系及离子序号 `slot` 各占一行。
+在同一批次目录中对照 `ion_candidates.csv`，离子决定只编辑 `ion_review.csv` 的 K–M 列。每个比较、转换段、体系及离子序号 `slot` 各占一行。
 
 - **K · `manual_atom`** 留空接受 J 列建议。改选时填同一任务的 `atom`，即 A 端 `system.prmtop` 从 1 开始的原子号。`exclusion` 必须为空，组合不能重复或互列在 `incompatible`。
 - **L · `confirmed`** 确认后填 `YES`。`NO_VALID_SET` 表示缺少合格组合，需查排除原因。
@@ -57,20 +69,20 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-review
 ```
 
-`--suggest` 和 `--check-review` 可加 `--verify-all` 重扫轨迹。证据变化时，先备份对应明细和确认表，清空受影响行的人工选择和备注，将确认状态改回 `PENDING`，再生成建议。相同依据会复用已有决定。
+`--suggest` 和 `--check-review` 可加 `--verify-all` 重扫轨迹。相同证据可复用确认。改选侧链后，先前的水和离子证据失效。已有批准或产物时用新的 `--batch` 保留旧批次。
 
 ## 构建与验收
 
 输入与确认通过后，执行 `./run_fep.sh "$fw" 10 --comparison "$edge" --run`。用 `--status` 复查已有结果。发生参数或文件冲突时保留原结果，先检查 `build_manifest.json`。
 
-先查看 `water_relocation.json`、`validation/water_before.csv` 和 `validation/water_after.csv`。构建时再次核对每颗已确认水的接触、刚体几何和空隙，两端水必须逐原子共用且不在炼金掩码内。
+先查看 `sidechain_selection.json`、`water_relocation.json`、`validation/water_before.csv` 和 `validation/water_after.csv`。构建时再次核对每颗已确认水的接触、刚体几何和空隙，两端水必须逐原子共用且不在炼金掩码内。
 
 1. [构建程序](assembly.py)核对两支突变和电荷变化，保留未变区域、二硫键、HIS 与封端。`timask1/2` 标识两端变化区，`scmask1/2` 标识未配对原子。补偿离子加入 A 端的 `timask1` 和 `scmask1`。
 2. 回读 `hybrid.prmtop` 和 `hybrid.rst7`，核对物理端点投影、电荷、成键、排除表及 1–4 相互作用。查看 `validation/endpoint_validation.csv` 和 `validation/cross_endpoint_14.json`。可选单点检查默认关闭，PMEMD 数值验证在[第 11 步](../window_sampling/)执行。
-3. 查看 `hybrid_build_summary*.csv` 的 `quality` 和 `review_codes`。`REVIEW` 保留产物并返回非零状态。`COION` 查 `coions.json`，`MULTI_SITE` 评估是否拆分，`GRAFT_BOND` 和 `SOFTCORE_CONTACT` 查 `validation/geometry_review.csv`。`masks.json` 与 `atom_mapping.csv` 可定位具体原子。
+3. 查看 `hybrid_build_summary*.csv` 的 `quality` 和 `review_codes`。`REVIEW` 保留产物并返回非零状态。`PROTEIN_CONTACT` 查已选侧链及复核理由，`COION` 查 `coions.json`，`MULTI_SITE` 评估是否拆分，`GRAFT_BOND` 和 `SOFTCORE_CONTACT` 查 `validation/geometry_review.csv`。`masks.json` 与 `atom_mapping.csv` 可定位具体原子。
 
 ## 添加比较
 
 在本框架 `transformation_manifest.csv` 中登记父代间、父子间或子代间的 `comparison_id`、`endpoint_a`、`endpoint_b` 和 `relative_dir`。直接转换时 `transformation_id`、`step_from`、`step_to` 留空。拆分时每段一行，填齐这三列并保持总起止点和比较目录一致。中间态也需有独立端点和第 9 步报告。
 
-输出按 `10_hybrid_topology/<relative_dir>/<system>/` 保存。显式分段时再进入 `<transformation_id>/`。
+输出按 `10_hybrid_topology/batches/<batch>/<relative_dir>/<system>/` 保存。显式分段时再进入 `<transformation_id>/`。

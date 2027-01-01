@@ -28,7 +28,7 @@ from window_sampling import (
 
 try:
     import numpy as np
-    from hybrid_toy import fixture
+    from hybrid_toy import confirmed_end, fixture
     from netCDF4 import Dataset
     from synthetic_nc import make_trajectory
 
@@ -78,6 +78,8 @@ def example(root, delta=1):
         dest=root / "stage11",
         source={
             "test": True,
+            "box": [50.0, 50.0, 50.0, 90.0, 90.0, 90.0],
+            "local_residues": [1, 2],
             "water_review": dict(
                 count=1, clearance="confirmed", source_id="synthetic", decisions=[]
             ),
@@ -91,6 +93,18 @@ def example(root, delta=1):
         masks=masks,
         reviews=[],
     )
+
+
+def mock_min(job, folder, text, start):
+    (folder / "mdin").write_text(text)
+    if job.ions:
+        (folder / "ions.RST").write_text(restraints.disang(job))
+    (folder / "engine.log").write_text("mock")
+    header = "NSTEP ENERGY RMS GMAX NAME NUMBER\n"
+    (folder / "mdout").write_text(
+        header + "1 -10 3 10 O 1\nFINAL RESULTS\n" + header + "10 -11 0.08 3 O 1\n"
+    )
+    (folder / "restart.rst7").write_bytes(start.read_bytes())
 
 
 def sample_log(grid, bad="", probe=False):
@@ -192,6 +206,27 @@ class Example(unittest.TestCase):
                 inputs.seed(1, job.key, 1, 0, first.name),
                 inputs.seed(1, job.key, 1, 0, second.name),
             )
+
+    def test_minimization_grid_inputs_and_batch(self):
+        for delta in (0, -1, 1):
+            j = example(self.root, delta)
+            for label in j.grid:
+                text = inputs.minimize(j, label)
+                self.assertIn("imin=1,", text)
+                self.assertIn("ntmin=2,", text)
+                self.assertIn("clambda=" + label + ",", text)
+                self.assertIn("ifmbar=0,", text)
+                self.assertIn("maxcyc=500, ncyc=500", text)
+                self.assertNotIn("mbar_states=", text)
+                self.assertEqual("DISANG=" in text, bool(delta))
+                for phase in inputs.phases(j.cfg):
+                    self.assertNotIn("restraintmask", inputs.sample(j, 1, label, phase))
+            self.assertIn("maxcyc=1000, ncyc=1000", inputs.relax(j))
+            self.assertNotIn("restraintmask='!:WAT',", inputs.relax(j))
+            with self.assertRaises(ValueError):
+                inputs.minimize(j, "0.1234")
+        args = cli.parse("test", ["--all", "--batch", "independent", "--dry-run"])
+        self.assertEqual(args.batch, "independent")
 
     def test_do_not_accept_wrong_coion_or_projection(self):
         j = self.job
@@ -532,6 +567,14 @@ class Synthetic(unittest.TestCase):
         state.coordinates, state.box = system.coordinates, a.box.values
         state.write(str(j.initial), netcdf=False)
         write_csv(self.root / "atom_mapping.csv", rows)
+        j.source["sidechain_review"] = confirmed_end(p, a, b, hconfig.load())
+        j.source["local_residues"] = handoff.local_residues(
+            self.root / "atom_mapping.csv",
+            validation.read_restart(j.initial),
+            j.cfg["relaxation"]["shell_A"],
+            [],
+        )
+        self.assertEqual(j.source["local_residues"], [1, 2, 3, 4])
         _, audit, _, _ = validation.water_apply.apply(
             a, b, placed, hconfig.load(), j.source["water_review"]
         )
@@ -548,7 +591,25 @@ class Synthetic(unittest.TestCase):
         version = {"sha256": digest(binary)}
         source = digest(j.topology), digest(j.initial)
 
-        def fake_engine(job, exe, gpu, folder, text, top, start, wall, *, forces, restart):
+        def fake_engine(
+            job,
+            exe,
+            gpu,
+            folder,
+            text,
+            top,
+            start,
+            wall,
+            *,
+            forces=None,
+            restart=None,
+            reference=None,
+        ):
+            if reference:
+                self.assertEqual(start, reference)
+                self.assertEqual(text, inputs.relax(job))
+                mock_min(job, folder, text, start)
+                return
             xyz = validation.Rst7.open(str(start)).coordinates.reshape(-1, 3)
             f, e = np.zeros_like(xyz), 0.0
             if wall:
@@ -588,6 +649,26 @@ class Synthetic(unittest.TestCase):
         root = j.dest / "validation"
         work = storage.attempt(root, "probes")
         report = work / "report.json"
+        joint = work / "relaxed.rst7"
+        zeros = [0.0] * 27 + [50.0, 50.0, 50.0, 90.0, 90.0, 90.0]
+        joint.write_text("Toy\n9 0.0\n" + "".join(f"{n:12.7f}" for n in zeros) + "\n")
+        relax = work / "relax"
+        relax.mkdir()
+        mock_min(j, relax, inputs.relax(j), joint)
+        water = dict(
+            status="PASS",
+            water_count=1,
+            start_sha256=digest(joint),
+            local_oxygen_A_1based=[7],
+            local_residues=j.source["local_residues"],
+            mobile_protein_atoms=2,
+            protein_max_shift_A=0,
+            protein_contacts=[],
+            max_shift_A=0.0,
+            residual_contacts=[],
+        )
+        water["minimization"] = runner.check_log(relax, j.cfg["relaxation"], j.natom)
+        (work / "relaxation.json").write_text(json.dumps(water))
         probes = probe_records(j)
         wall = [{"clambda": k, "image": i} for k, i in [(0, 0), (0.5, 0), (1, 0), (1, 1)]]
         report.write_text(
@@ -596,8 +677,8 @@ class Synthetic(unittest.TestCase):
                     "probes": probes,
                     "matrix_max_error_kcal_mol": 0.0,
                     "lambda_states": j.grid,
-                    "water": dict(status="CLEAR", water_count=1, start_sha256=digest(j.initial)),
-                    "endpoints": [{"water_count": 1}, {"water_count": 1}],
+                    "water": water,
+                    "endpoints": [{"water_count": 1, "relocated_water_max_force_errors": {}}] * 2,
                     "ions": [{"hybrid_atom": k, "moves": [1, 2, 3], "wall": wall} for k in [8, 9]],
                 }
             )
@@ -606,7 +687,7 @@ class Synthetic(unittest.TestCase):
             root / "complete.json",
             runner.probe_binding(j, version),
             work,
-            [report],
+            [p for p in work.rglob("*") if p.is_file()],
             {"status": "PASS", "endpoints": 2, "coions": 2, "probes": len(probes)},
             "mock",
             before_publish=j.unchanged,
@@ -618,10 +699,22 @@ class Synthetic(unittest.TestCase):
         phases = list(inputs.phases(j.cfg))
         calls = []
 
-        def simulate(job, binary, gpu, folder, text, top, start, wall):
-            p = phases[len(calls)]
-            if p.production:
-                self.assertEqual(start, calls[-1] / "restart.rst7")
+        interrupt = [True]
+
+        def simulate(job, binary, gpu, folder, text, top, start, wall, *, reference=None):
+            if reference:
+                self.assertEqual(reference, joint)
+                self.assertEqual(start, joint)
+                self.assertEqual(text, inputs.minimize(job, label))
+                self.assertFalse(calls)
+                mock_min(job, folder, text, start)
+                calls.append(folder)
+                return
+            if interrupt[0]:
+                interrupt[0] = False
+                raise RuntimeError("synthetic eq interruption")
+            p = phases[len(calls) - 1]
+            self.assertEqual(start, calls[-1] / "restart.rst7")
             calls.append(folder)
             (folder / "mdin").write_text(text)
             (folder / "ions.RST").write_text(restraints.disang(j))
@@ -638,17 +731,43 @@ class Synthetic(unittest.TestCase):
             patch.object(runner.engine, "execute", side_effect=simulate),
             redirect_stdout(StringIO()),
         ):
+            with self.assertRaisesRegex(RuntimeError, "eq interruption"):
+                item.inspect(j.initial, "mock")
+            self.assertEqual(len(calls), 1)
+            first = digest(item.path / "min.complete.json")
+            self.assertEqual(item.inspect(), ([], False))
+            self.assertEqual(runner.status_row(item, [], False)["last_phase"], "min")
             records, complete = item.inspect(j.initial, "mock")
+            self.assertEqual(first, digest(item.path / "min.complete.json"))
             self.assertTrue(complete)
-            self.assertEqual(len(calls), 3)
+            self.assertEqual(len(calls), 4)
             self.assertEqual([s["mbar_blocks"] for s in records], [0, 2, 2])
             self.assertEqual(len(records[1]["ions"]), 2)
             index = json.loads((item.path / "production_segments.json").read_text())
+            self.assertEqual(first, index["minimization_sha256"])
             self.assertEqual(index["edgembar"]["environment"], "reference")
             self.assertEqual(index["edgembar"]["stage"], "direct")
             self.assertEqual([s["name"] for s in index["production"]], ["prod_001", "prod_002"])
             item.inspect(j.initial, "mock")
-            self.assertEqual(len(calls), 3)
+            self.assertEqual(len(calls), 4)
+            # 即使其他窗口已有生产段，也不能借用其最小化重启。
+            other = runner.Window(j, rep, "1.0000", proof)
+            storage.confirm_inputs(j, [(rep, other.label)], True)
+            self.assertEqual(other.start_coordinates(), joint)
+            self.assertFalse((other.path / "min.complete.json").exists())
+            self.assertEqual(other.inspect(), ([], False))
+            (other.path / "min.complete.json").write_bytes(
+                (item.path / "min.complete.json").read_bytes()
+            )
+            with self.assertRaises(ValueError):
+                other.inspect()
+            record = item.path / "min.complete.json"
+            content = record.read_bytes()
+            record.unlink()
+            with self.assertRaisesRegex(ValueError, "重启链中断"):
+                item.inspect(j.initial, "mock")
+            self.assertEqual(len(calls), 4)
+            record.write_bytes(content)
             (calls[0] / "restart.rst7").write_text("changed")
             with self.assertRaises(ValueError):
                 item.inspect()

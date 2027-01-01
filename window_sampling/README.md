@@ -15,7 +15,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 ./run_fep.sh "$fw" 11 --comparison "$edge" --status
 ```
 
-第 10 步完成后，先核验两支的构建记录、掩码、移水和离子决定，再写第 11 步输入。两条命令均不启动 PMEMD。
+第 10 步完成后，先核验两支的构建记录、掩码、侧链、移水和离子决定，再写第 11 步输入。两条命令均不启动 PMEMD。
 
 ```bash
 ./run_fep.sh "$fw" 11 --comparison "$edge" --check-inputs
@@ -24,14 +24,16 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 **以下两步分别占用 GPU，须分开执行。**
 
-1. 验证用 `./run_fep.sh "$fw" 11 --comparison "$edge" --validate --jobs 1`。如第 10 步有 `MULTI_SITE`、`SOFTCORE_CONTACT` 等复核码，先查看原记录。接受后仅在验证命令中逐项加 `--accept-review CODE`。
-2. 查看两支的 `validation/attempts/*/report.json` 和 `validation/complete.json`。通过后用 `./run_fep.sh "$fw" 11 --comparison "$edge" --run` 启动平衡和生产。
+1. 验证用 `./run_fep.sh "$fw" 11 --comparison "$edge" --validate --jobs 1`。如第 10 步有 `MULTI_SITE`、`PROTEIN_CONTACT`、`SOFTCORE_CONTACT` 等复核码，先查看原记录。接受后仅在验证命令中逐项加 `--accept-review CODE`。
+2. 查看两支的 `validation/attempts/*/report.json` 和 `validation/complete.json`。通过后用 `./run_fep.sh "$fw" 11 --comparison "$edge" --run` 逐窗最小化、平衡和生产。
 
 ### 局部弛豫与共同起点
 
-`--validate` 先从已确认的 A、B 独立重建两端坐标，逐项比对第 10 步移水记录、共享水数和编号。`CLEAR` 直接验证原混合坐标。对有冲突决定的支路，只做一次 λ=0.5 定容最速下降，最多 500 步，约束非水原子 10 kcal/(mol·Å²)。变电荷时保留同一单侧约束。最小化使用 `dx0`，不采集 MBAR 样本。
+所有支路均执行，包括 `CLEAR`。先回放侧链、移水和离子选择，核对第 10 步两端坐标。在 λ=0.5 定容最速下降最多 1000 步，释放突变区两端重原子 6 Å 内的可动侧链及水，主链、外层蛋白和离子用 10 kcal/(mol·Å²) 位置约束。变电荷时保留单侧平底约束。
 
-仅回填原位和新位 6 Å 内水分子的刚体位移与转动。蛋白、离子和远处水使用原坐标。重查壳层边界、两端重叠、水数及位移。查看 `validation/attempts/*/relaxation.json`，达到步数上限与达到梯度目标分开记录。通过检查的 `relaxed.rst7` 供本支全部探针和各窗独立平衡使用。缺失或摘要改变时停止。参数见 `[relaxation]`，弛豫不代替各窗平衡。
+试算后对齐原骨架，仅保留局部侧链和相关位置 6 Å 内整颗水的调整。复查键长、手性、两端蛋白与水接触、边界、配对坐标和水数。水氧或侧链重原子位移超过 2 Å 即停。检查 `validation/attempts/*/relaxation.json`。随后对实际写出的 `relaxed.rst7` 做端点及离子测试。
+
+每个 λ 和重复从本支同一份验证通过的起点独立执行 `min.in`，使用本窗 λ、主链重原子约束 2 kcal/(mol·Å²)，纯最速下降最多 500 步。核验 `min.complete.json` 后才由本窗最小化重启开始平衡。两轮最小化均用 `dx0=0.001`、`drms=0.1`，达到上限与达到梯度目标分别记录。两轮均不计入 MBAR 或动力学时长。参数是待验证的项目初值。
 
 ## 2. 每个窗口采集什么
 
@@ -65,10 +67,10 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 ## 5. 结果、复查与续算
 
-结果在 `11_window_eq_prod/<relative_dir>/<system>/[transformation_id/]runs/<label>/`，默认标签 `default`。这些文件保存在运行机器上，需另行备份。
+结果在 `11_window_eq_prod/batches/<batch>/<relative_dir>/<system>/[transformation_id/]runs/<label>/`。`--batch` 与第 10 步一致，默认 `sidechain_v1`。`--label` 仅区分第 11 步方案，默认 `default`。这些文件保存在运行机器上，需另行备份。
 
 - `run_manifest.json` 记录输入。每段启动和发布完成记录前复查上游及人工决定。若撤回 HIS 确认、第 6 步异常批准，或改选第 9 步末态，相关任务会暂停。其他端点的选版不受影响。
-- `window_status*.csv` 列出进度和能量块数。[日志检查](logs.py)按每个 `NSTEP` 核对累计块数，忽略重复区域和平均值。整段每帧各 λ 势能都相同时拒收。相邻状态的 ΔU 仅用于诊断。
+- `window_status*.csv` 列出最小化步数、RMS、GMAX、是否达标、进度和能量块数。[日志检查](logs.py)按每个 `NSTEP` 核对累计块数，忽略重复区域和平均值。整段每帧各 λ 势能都相同时拒收。相邻状态的 ΔU 仅用于诊断。
 - 轨迹每 50 ps 保存一帧。补偿离子距溶质重原子小于 5 Å 标记 `ION_CONTACT`。保存帧可能漏掉短时接触，后续还需评估约束自由能和有限尺寸效应。
 - 中断后用相同命令和标签补算缺段。换机可加 `--verify-all` 深检。更换 PMEMD 或修改协议时使用新标签重新准备和验证。
 

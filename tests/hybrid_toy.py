@@ -29,6 +29,7 @@ def molecule(sequence, offset=0.0, angle=90.0, water_count=1):
     types = {}
     adjacency = {}
     mol.bond_types.append(pmd.BondType(110.0, 1.4))
+    mol.bond_types.append(pmd.BondType(110.0, 1.05))
     mol.angle_types.append(pmd.AngleType(45.0, 109.5))
     mol.dihedral_types.append(pmd.DihedralType(0.2, 3, 0, scee=1.2, scnb=2.0))
 
@@ -46,7 +47,8 @@ def molecule(sequence, offset=0.0, angle=90.0, water_count=1):
         return x
 
     def bond(x, y):
-        mol.bonds.append(pmd.Bond(x, y, type=mol.bond_types[0]))
+        h = min(x.atomic_number, y.atomic_number) == 1
+        mol.bonds.append(pmd.Bond(x, y, type=mol.bond_types[int(h)]))
         adjacency[x.idx].append(y.idx)
         adjacency[y.idx].append(x.idx)
 
@@ -73,11 +75,13 @@ def molecule(sequence, offset=0.0, angle=90.0, water_count=1):
             bond(cb, atom("HB", 1, (k + 1.3, 2.1, -1.0)))
             if resname != "ALA":
                 side = atom(
-                    "OG" if resname == "SER" else "CG",
-                    8 if resname == "SER" else 6,
+                    "OG" if resname == "SER" else "OG1" if resname == "THR" else "CG",
+                    8 if resname in {"SER", "THR"} else 6,
                     (k + 1.6, 3.2, 0.35),
                 )
                 bond(cb, side)
+                if resname == "THR":
+                    bond(cb, atom("CG2", 6, (k + 0.1, 2.2, 0.55)))
                 bond(side, atom("HG", 1, (k + 1.8, 3.6, 1.3)))
                 if resname in ("ASP", "HIE", "LYS"):
                     bond(side, atom("OD1", 8, (k + 1.3, 4.5, 0.1)))
@@ -116,6 +120,7 @@ def molecule(sequence, offset=0.0, angle=90.0, water_count=1):
         oxygen = atom("O", 8, (x, 9.0, 10.0), -0.8)
         for index in range(2):
             bond(oxygen, atom(f"H{index + 1}", 1, (x + index, 10.0 - index, 10.0), 0.4))
+    mol.bond_types.claim()
     mol.coordinates = np.array(xyz)
     mol.box = np.array([90.0, 90.0, 90.0, angle, angle, angle])
     parm = AmberParm.from_structure(mol)
@@ -173,3 +178,38 @@ def write_bath(path, endpoint, edit=None):
         v["time"].units = "picosecond"
         if edit is not None:
             edit(v)
+
+
+def confirmed_end(plan, a, b, cfg):
+    """只为不涉及抽帧的底层单元测试构造有效原投影。实际检查几何并保留摘要。"""
+    from hybrid_topology import geometry, protein, sidechains
+
+    placed = geometry.graft(a, b, plan.changes, cfg)
+    report = protein.Screen(a, b, cfg).check(a, placed)
+    if report.status == "BLOCK":
+        raise AssertionError(report.hits)
+    return dict(
+        decision_id="synthetic",
+        candidate="C000",
+        method="END",
+        selection=sidechains._result(a, b, placed, report, 0, 0, [], []),
+    )
+
+
+def confirm_sidechains(plans, cfg):
+    """在测试临时目录生成真实候选，再模拟人工填写 YES。"""
+    from fep_common import read_csv, write_csv
+
+    from hybrid_topology import cli, sidechain_review
+
+    args = SimpleNamespace(mode="side-suggest", jobs=1, verify_all=False)
+    results = cli.run_groups(plans, args, cfg)
+    if not all(r["status"] == "SUGGESTED" for r in results):
+        raise AssertionError(results)
+    dest = plans[0].workspace
+    table = dest / sidechain_review.TABLE
+    rows = read_csv(table)
+    if not all(r["confirmed"] == "PENDING" for r in rows):
+        raise AssertionError("unexpected approval")
+    write_csv(table, [dict(r, confirmed="YES", note="synthetic") for r in rows])
+    return dest

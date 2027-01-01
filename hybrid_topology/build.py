@@ -16,9 +16,9 @@ from parmed.amber import AmberParm, Rst7
 
 from md_workflow.selection import selected
 
-from . import water_apply
+from . import sidechains, water_apply
 from .assembly import assemble, make_masks, reference_b
-from .geometry import Box, Physical, graft
+from .geometry import Box, Physical
 from .ion_pairs import validated_ions
 from .plan import risk_flags
 from .single_point import compare_single_point
@@ -119,8 +119,8 @@ def serialize(work, parm, rows, plan):
     return loaded, masks
 
 
-def build(work, plan, a, b, cfg, *, approved=(), water=None):
-    placed = graft(a, b, plan.changes, cfg)
+def build(work, plan, a, b, cfg, *, approved=(), water=None, sidechain=None):
+    a, placed = sidechains.replay(plan, a, b, cfg, sidechain, materialize=True)
     delta = math.fsum(x.charge for x in b.parm.atoms[: b.solute]) - math.fsum(
         x.charge for x in a.parm.atoms[: a.solute]
     )
@@ -128,6 +128,7 @@ def build(work, plan, a, b, cfg, *, approved=(), water=None):
     coions = validated_ions(a, b, placed, plan.delta, cfg, approved)
     require(sum(r["charge_e"] for r in coions) == plan.delta, "离子未补偿全部净电荷")
     a, audit, before, after = water_apply.apply(a, b, placed, cfg, water)
+    dump(work / "sidechain_selection.json", sidechain)
     table = [asdict(x) | {"mutation": x.mutation} for x in plan.changes]
     write_csv(work / "mutations.csv", table)
     parm, rows = assemble(a, b, placed, coions)
@@ -141,6 +142,8 @@ def build(work, plan, a, b, cfg, *, approved=(), water=None):
     del parm
     checks, alerts = [], []
     flags = list(risk_flags(plan.changes, plan.delta, cfg))
+    if sidechain["selection"]["status"] == "REVIEW":
+        flags.append("PROTEIN_CONTACT")
     folder = work / "validation"
     write_csv(folder / "water_before.csv", before, CONTACT_FIELDS)
     write_csv(folder / "water_after.csv", after, CONTACT_FIELDS)

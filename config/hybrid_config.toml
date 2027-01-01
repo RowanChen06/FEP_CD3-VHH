@@ -6,6 +6,18 @@ clash_review_angstrom = 2.0       # 软核重原子与非排除重原子
 bond_review_angstrom = 0.30       # 新移植侧链与骨架连接键偏离平衡长度时复核
 multi_site_review_from = 3        # 大范围直接转换需复核是否拆成中间态
 
+# 先用 B 端已选 NPT 的等长末段生成联合构象。两支独立取样，所有子代采用同一预算。
+# 以下单对 LJ 只作几何诊断，不是结合自由能。阈值为项目试验值。
+[sidechain]
+sidechain_tail_ps = 1000.0
+sidechain_frames = 200           # 固定等距抽帧，含末帧。数据不足拒绝降级。
+cluster_rmsd_A = 0.70            # 每个位点在局部坐标下的侧链重原子 RMSD
+max_clusters = 4                 # 每个联合簇只选一个真实帧
+max_neighbors = 3                # 只允许与突变侧链冲突的非共价邻居共同调整
+chi1_offsets_deg = [10, 20, 30]  # 必要时在原 χ1 构象区内双向微调
+protein_lj_review_kcal = 5.0
+protein_lj_block_kcal = 10.0
+
 [charge]
 # coion 在 A 浴中找与 ΔQ 同号的单价离子，随 A 端一起去耦。reject 禁止变电荷。
 mode = "coion"
@@ -24,7 +36,7 @@ stable_span_ps = 50.0            # 连续接触首末观测帧时间差 ≥ 此�
 
 # 两端共用本支 A 的完整 TIP3P 水盒。以下为项目筛查初值，均需在目标平台验证。
 [water]
-lj_review_kcal = 5.0           # 移植区重原子与水氧的单对 12–6 势，不含静电
+lj_review_kcal = 5.0           # 移植区含氢在内与水氧的单对 12–6 势，不含静电
 lj_block_kcal = 10.0           # 达到此值或短于 clash_review_angstrom 禁止保留
 hard_hydrogen_A = 1.2          # 突变区与水的任一含氢原子对过近
 bulk_solute_A = 8.0            # A 和 B 两端蛋白重原子

@@ -88,14 +88,14 @@ def protocol(job):
         "estimator": "MBAR",
         "dynamics": cfg["dynamics"],
         "validation": cfg["validation"],
+        "relaxation": cfg["relaxation"],
+        "window_minimization": cfg["window_minimization"],
         "softcore": cfg["charged" if job.ions else "neutral"],
     }
-    if inputs.needs_relaxation(job):
-        settings["relaxation"] = cfg["relaxation"]
     if job.ions:
         settings["restraint"] = cfg["restraint"]
     return {
-        "protocol": "RBFE-FEP-v2",
+        "protocol": "RBFE-FEP-v3",
         "task": job.key,
         "source": job.source,
         "settings": settings,
@@ -121,8 +121,7 @@ def confirm_inputs(job, selections, prepare=False):
         expect(manifest, text)
     if job.ions:
         expect(job.dest / "ions.RST", disang(job))
-    if inputs.needs_relaxation(job):
-        expect(job.dest / "validation/templates/relax.in", inputs.relax(job))
+    expect(job.dest / "validation/templates/relax.in", inputs.relax(job))
     for lam in (0, 0.5, 1):
         root = job.dest / "validation/templates"
         expect(root / f"lambda{lam}_off.in", inputs.probe(job, lam))
@@ -139,6 +138,7 @@ def confirm_inputs(job, selections, prepare=False):
         )
     for rep, label in selections:
         root = window(job, rep, label)
+        expect(root / "min.in", inputs.minimize(job, label))
         for phase in inputs.phases(job.cfg):
             expect(root / (phase.name + ".in"), inputs.sample(job, rep, label, phase))
     job.unchanged()

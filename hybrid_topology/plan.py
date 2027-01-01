@@ -2,6 +2,7 @@
 多段路径按起点、终点连通关系排序，不按清单行号猜测。两条热力学支路共用同一转换。
 """
 
+import itertools
 import json
 import re
 from collections import defaultdict
@@ -13,6 +14,7 @@ from fep_common import ROOT, SYSTEMS, cases, read_csv, relative, require
 from residues import AA, validate_map
 
 HERE = ROOT / "10_hybrid_topology"
+DEFAULT_BATCH = "sidechain_v1"
 MANIFEST = ROOT / "transformation_manifest.csv"
 KINDS = {"parent_vs_parent", "parent_vs_offspring", "offspring_vs_offspring"}
 INACTIVE = {"cancelled", "canceled", "excluded", "disabled"}
@@ -29,10 +31,10 @@ class Edge:
     a: str
     b: str
 
-    def destination(self, system):
-        base = HERE / relative(self.folder) / system
+    def destination(self, system, *, batch=DEFAULT_BATCH):
+        base = batch_root(batch) / relative(self.folder) / system
         result = base / self.step if self.step else base
-        require(result.resolve().is_relative_to(HERE.resolve()), "输出路径越界")
+        require(result.resolve() == result.absolute(), "输出路径越界或经过符号链接")
         return result
 
 
@@ -58,10 +60,15 @@ class Plan:
     changes: tuple
     delta: int
     flags: tuple
+    batch: str = DEFAULT_BATCH
+
+    @property
+    def workspace(self):
+        return batch_root(self.batch)
 
     @property
     def directory(self):
-        return self.edge.destination(self.a.system)
+        return self.edge.destination(self.a.system, batch=self.batch)
 
     @property
     def mutations(self):
@@ -80,12 +87,28 @@ class Plan:
         )
 
 
+def compact(indices):
+    blocks = []
+    for _, group in itertools.groupby(enumerate(indices), lambda x: x[1] - x[0]):
+        numbers = [value for _, value in group]
+        blocks.append(f"{numbers[0]}-{numbers[-1]}" if len(numbers) > 1 else str(numbers[0]))
+    require(blocks, "空的 Amber 掩码")
+    return "@" + ",".join(blocks)
+
+
 def identifier(text):
     require(
         isinstance(text, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", text),
         f"不安全的编号 {text!r}",
     )
     return text
+
+
+def batch_root(batch):
+    """旧结果始终留在原处。一个新批次完整隔离确认表、汇总、构建和下游窗口。"""
+    root = HERE / "batches" / identifier(batch)
+    require(root.resolve() == root.absolute(), "阶段 10 批次目录不能经过符号链接")
+    return root
 
 
 def edges(rows, requested=None):
@@ -136,7 +159,9 @@ def edges(rows, requested=None):
                 identifier(step)
                 identifier(a)
                 identifier(b)
-            require(step not in identifiers and a != b and a not in todo, f"{key} 分支、重复编号或自环")
+            require(
+                step not in identifiers and a != b and a not in todo, f"{key} 分支、重复编号或自环"
+            )
             identifiers.add(step)
             todo[a] = Edge(key, kind, start, end, folder, step, a, b)
         current = start
@@ -144,7 +169,9 @@ def edges(rows, requested=None):
             edge = todo.pop(current)
             result.append(edge)
             current = edge.b
-        require(not todo and current == end, f"{key} 从 {start} 到 {end} 的路径中断、成环或有多余段")
+        require(
+            not todo and current == end, f"{key} 从 {start} 到 {end} 的路径中断、成环或有多余段"
+        )
     return result
 
 
@@ -167,7 +194,8 @@ def select(requested=None):
         )
         if edge.kind == "parent_vs_offspring":
             require(
-                b["parent_id"] == edge.start == Path(edge.folder).parts[1], f"{edge.comparison} 父代不符"
+                b["parent_id"] == edge.start == Path(edge.folder).parts[1],
+                f"{edge.comparison} 父代不符",
             )
     return selection, lookup
 
@@ -177,7 +205,9 @@ def metadata(case):
     rows = read_csv(base / "residue_map.csv")
     validate_map(case, rows)
     metrics = json.loads((base / "build_metrics.json").read_text())
-    require(all(int(r["amber_resseq"]) == i for i, r in enumerate(rows, 1)), f"{base} Amber 编号异常")
+    require(
+        all(int(r["amber_resseq"]) == i for i, r in enumerate(rows, 1)), f"{base} Amber 编号异常"
+    )
     require(metrics["solute_residues"] == len(rows), f"{base} 溶质残基数不符")
     require(
         metrics["protein_force_field"] == "ff14SB" and metrics["water_model"] == "TIP3P",
@@ -194,7 +224,13 @@ def describe(edge, a, b, source_a, source_b, cfg):
     require(ma["amber_inputs_sha256"] == mb["amber_inputs_sha256"], "两端 Amber 参数来源不一致")
     changes = []
     for ra, rb in zip(rows_a, rows_b, strict=True):
-        for key in ("pdb_chain", "pdb_resseq", "pdb_icode", "amber_resseq", "disulfide_partner_pdb"):
+        for key in (
+            "pdb_chain",
+            "pdb_resseq",
+            "pdb_icode",
+            "amber_resseq",
+            "disulfide_partner_pdb",
+        ):
             require(ra[key] == rb[key], f"两端 {key} 不一致，检查编号及二硫键")
         if ra["resname"] == rb["resname"]:
             require(ra["amber_resname"] == rb["amber_resname"], "未突变残基的质子化或模板不同")
@@ -255,7 +291,8 @@ def paired_plans(edge, lookup, cache, cfg):
         return (plan.delta, [(c.mutation, c.template_a, c.template_b) for c in plan.changes])
 
     require(
-        signature(plans[0]) == signature(plans[1]), f"{edge.comparison} 两支突变、模板或净电荷变化不一致"
+        signature(plans[0]) == signature(plans[1]),
+        f"{edge.comparison} 两支突变、模板或净电荷变化不一致",
     )
     destinations = {p.directory.resolve() for p in plans}
     require(len(destinations) == len(SYSTEMS), "复合物与游离态使用了相同的输出目录")

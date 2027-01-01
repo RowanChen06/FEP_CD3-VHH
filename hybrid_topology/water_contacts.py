@@ -1,7 +1,7 @@
 """只读检查 A 水盒中的突变残基。对 A 原构象及移植后的 B 各算一次，按 A 水氧编号合并。
 
-重原子使用对应物理拓扑中的 Amber 12–6 系数。含氢短接触单独检查，不把氢键当成
-重原子重叠。这里的能量只是单对排斥筛查值，不是自由能或完整的非键能。
+对水氧使用对应物理拓扑的 Amber 12–6 系数，包括带 LJ 参数的侧链氢。
+含氢原子对另有较短的硬距离下限。这里的能量只用于单对排斥筛查。
 """
 
 import math
@@ -94,8 +94,8 @@ def contacts(a, b, placed, cfg, waters=None):
     out = []
     ow = None
     for end, system, xyz, changed, water in (
-        ("A", a, a.xyz, placed.changed_a, ids[0, 0]),
-        ("B", b, placed.xyz, placed.changed_b, b_oxygen.idx),
+        ("A", a, a.xyz, placed.changed_a | placed.neighbor_a, ids[0, 0]),
+        ("B", b, placed.xyz, placed.changed_b | placed.neighbor_b, b_oxygen.idx),
     ):
         parm = system.parm
         types = parm.parm_data["ATOM_TYPE_INDEX"]
@@ -107,9 +107,9 @@ def contacts(a, b, placed, cfg, waters=None):
             atom = parm.atoms[i]
             heavy = atom.atomic_number > 1
             radius = hcut + 1.2
-            if heavy:
-                c12, c6 = lj_coefficients(parm, (types[i] - 1, ot))
-                require(c12 >= 0 and c6 >= 0, "不支持负的 LJ 系数")
+            c12, c6 = lj_coefficients(parm, (types[i] - 1, ot))
+            if heavy or c12 or c6:
+                require(math.isfinite(c12 + c6) and c12 >= 0 and c6 >= 0, "水接触 LJ 系数无效")
                 # 解 c12/r^12 - c6/r^6 = lj_cut；不依赖经验半径截断。
                 limit = (
                     (2 * c12 / (math.hypot(c6, 2 * math.sqrt(c12 * lj_cut)) + c6)) ** (1 / 6)
@@ -120,26 +120,18 @@ def contacts(a, b, placed, cfg, waters=None):
             d2 = _squared_distances(a.box, oxy - xyz[i], radius)
             for j in np.flatnonzero(d2 <= radius**2 + 1e-10):
                 o = ids[j, 0]
-                if heavy:
-                    d = math.sqrt(d2[j])
-                    inv = max(d, 1e-6) ** -6
-                    lj = inv * (c12 * inv - c6)
-                    if d < hard or lj >= lj_cut:
-                        level = "BLOCK" if d < hard or lj >= cfg["lj_block_kcal"] else "REVIEW"
-                        out.append(
-                            _record(
-                                a,
-                                o,
-                                end,
-                                atom,
-                                o,
-                                d,
-                                level,
-                                "DISTANCE" if d < hard else "LJ",
-                                round(float(lj), 5),
-                            )
-                        )
-                others = ids[j, 1:] if heavy else ids[j]
+                d = math.sqrt(d2[j])
+                inv = max(d, 1e-6) ** -6
+                lj = inv * (c12 * inv - c6)
+                close = d < (hard if heavy else hcut)
+                if close or lj >= lj_cut:
+                    level = "BLOCK" if close or lj >= cfg["lj_block_kcal"] else "REVIEW"
+                    if heavy:
+                        cause = "DISTANCE" if close else "LJ"
+                    else:
+                        cause = "HYDROGEN" if close else "H_LJ"
+                    out.append(_record(a, o, end, atom, o, d, level, cause, round(float(lj), 5)))
+                others = ids[j, 1:]
                 ds = _squared_distances(a.box, a.xyz[others] - xyz[i], hcut)
                 for k in np.flatnonzero(ds < hcut**2):
                     out.append(

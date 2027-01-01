@@ -7,7 +7,7 @@ from contextlib import ExitStack
 from fep_common import SYSTEMS
 
 from hybrid_topology import config as hybrid
-from hybrid_topology.plan import identifier
+from hybrid_topology.plan import DEFAULT_BATCH, identifier
 from hybrid_topology.records import MANIFEST_NAME
 
 from .config import check, labels, load
@@ -23,6 +23,7 @@ def parse(description, argv):
     select.add_argument("--comparison", action="append", metavar="ID", help="比较编号，可重复")
     parser.add_argument("--transformation", help="只选择指定比较的某一段")
     parser.add_argument("--system", choices=(*SYSTEMS, "both"), default="both")
+    parser.add_argument("--batch", default=DEFAULT_BATCH, help="第 10 步的批次名，须与所选拓扑一致")
     parser.add_argument("--label", default="default", help="独立批次名。改参数时指定新名字")
     parser.add_argument(
         "--lambda",
@@ -45,15 +46,15 @@ def parse(description, argv):
     modes = parser.add_mutually_exclusive_group(required=True)
     for flag, mode, help_text in (
         ("--dry-run", "preview", "只按第 4 步元数据预览，不需要已构建的混合拓扑"),
-        ("--check-inputs", "check", "只读核验第 10 步交接记录、移水和离子决定"),
+        ("--check-inputs", "check", "只读核验第 10 步交接记录、侧链、移水和离子决定"),
         ("--status", "status", "只读核对已准备的窗口、端点验收和已发布的分段"),
         ("--prepare", "prepare", "只生成第 11 步输入，不调用 PMEMD"),
         (
             "--validate",
             "validate",
-            "按需弛豫局部水，调用 PMEMD 核验端点、离子移动和约束，不做正式采样",
+            "联合弛豫局部蛋白和水，调用 PMEMD 核验端点、离子移动和约束，不做正式采样",
         ),
-        ("--run", "run", "仅运行通过端点验证后缺失的平衡与 FEP 生产段"),
+        ("--run", "run", "通过端点验证后逐窗独立最小化、平衡及 FEP 生产，复用合格分段"),
     ):
         modes.add_argument(flag, dest="mode", action="store_const", const=mode, help=help_text)
     args = parser.parse_args(argv)
@@ -84,6 +85,7 @@ def choose(cfg, delta, args):
 def run(args):
     cfg, hcfg = load(), hybrid.load()
     identifier(args.label)
+    identifier(args.batch)
     plans = plans_for(args, hcfg)
     if args.mode == "preview":
         total = 0

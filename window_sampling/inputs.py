@@ -4,7 +4,9 @@
 from dataclasses import dataclass
 from hashlib import sha256
 
-from .config import labels
+from hybrid_topology.plan import compact
+
+from .config import check, labels
 
 MASKS = ("timask1", "timask2", "scmask1", "scmask2")
 
@@ -78,24 +80,54 @@ def sample(job, rep, label, phase):
     return render(f"RBFE {phase.name} rep {rep} lambda {label}", lines, wall)
 
 
-def needs_relaxation(job):
-    return bool(job.source["water_review"]["decisions"])
+def local_mask(job):
+    """掩码只施加位置约束。水和局部蛋白侧链释放，其他原子受约束。"""
+    residues = job.source["local_residues"]
+    check(
+        residues and residues == sorted(set(residues)) and min(residues) > 0, "弛豫局部残基列表无效"
+    )
+    region = compact(residues)[1:]
+    mask = f"!(:WAT|(:{region}&!@N,H,H1,H2,H3,CA,HA,HA2,HA3,C,O,OXT))"
+    check(len(mask) <= 256, "局部位置约束掩码过长，停止以防 Amber 截断")
+    return mask
 
 
-def relax(job):
-    """只供 --validate 使用，λ=0.5、定容、纯最速下降，不输出或采集 MBAR 样本。"""
-    r = job.cfg["relaxation"]
+def _minimum(job, label, section, mask, title):
+    r = job.cfg[section]
     wall = bool(job.ions)
     steps = r["maxcyc"]
     lines = [
         "imin=1, irest=0, ntx=1, ntmin=2, ntb=1, ntp=0, igb=0,",
         f"maxcyc={steps}, ncyc={steps}, drms={r['drms']}, dx0={r['dx0']},",
         f"cut={job.cfg['dynamics']['cutoff_angstrom']}, ntc=1, ntf=1,",
-        f"ntr=1, restraintmask='!:WAT', restraint_wt={r['restraint_wt']},",
+        f"ntr=1, restraint_wt={r['restraint_wt']},",
+        f"restraintmask='{mask}',",
         f"ntpr={min(50, steps)}, ntwx=0, ntxo=1, iwrap=0, ifmbar=0,",
-        *hamiltonian(job, 0.5, wall),
+        *hamiltonian(job, label, wall),
     ]
-    return render("RBFE water relaxation before validation", lines, wall)
+    return render(title, lines, wall)
+
+
+def relax(job):
+    return _minimum(
+        job,
+        0.5,
+        "relaxation",
+        local_mask(job),
+        "RBFE joint protein and water relaxation before validation",
+    )
+
+
+def minimize(job, label):
+    """每个窗口单独从通过端点核验的坐标起步，不读相邻窗口。"""
+    check(label in job.grid, "最小化 λ 不在已核验网格内")
+    return _minimum(
+        job,
+        label,
+        "window_minimization",
+        "!:WAT&@N,CA,C,O,OXT",
+        f"RBFE independent minimization lambda {label}",
+    )
 
 
 def probe(job, label, *, wall=False, physical=False, matrix=False):

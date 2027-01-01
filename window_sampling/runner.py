@@ -1,7 +1,7 @@
-"""按支路核验探针，通过后才按窗口派发。每窗依次平衡、分段采样并保存可追踪的重启链。
+"""按支路核验探针，通过后才按窗口派发。每窗独立最小化后依次平衡、分段采样并保存可追踪的重启链。
 待计算窗口按本机空闲 GPU 排队，现有合格分段在分配资源前跳过。"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from fep_common import digest
 
@@ -9,6 +9,7 @@ from . import engine, inputs
 from .config import check
 from .handoff import read
 from .logs import check_phase, matrix_error
+from .minimization import check_log, check_result
 from .storage import (
     attempt,
     encoded,
@@ -57,18 +58,17 @@ def verified_probe(job, version=None):
         return None
     if version is None:
         version = read(complete)["binding"]["engine"]
-    required = ["report.json"]
-    if inputs.needs_relaxation(job):
-        required += [
-            "relaxed.rst7",
-            "relaxation.json",
-            "relax/mdin",
-            "relax/mdout",
-            "relax/engine.log",
-            "relax/restart.rst7",
-        ]
-        if job.ions:
-            required.append("relax/ions.RST")
+    required = [
+        "report.json",
+        "relaxed.rst7",
+        "relaxation.json",
+        "relax/mdin",
+        "relax/mdout",
+        "relax/engine.log",
+        "relax/restart.rst7",
+    ]
+    if job.ions:
+        required.append("relax/ions.RST")
     folder, metrics = unseal(complete, probe_binding(job, version), required)
     report = read(folder / "report.json")
     check(
@@ -88,37 +88,34 @@ def verified_probe(job, version=None):
         and all(e["water_count"] == count for e in report["endpoints"]),
         "端点探针水数与第 10 步不一致",
     )
-    if inputs.needs_relaxation(job):
-        moved = {
-            str(d["oxygen"])
-            for d in job.source["water_review"]["decisions"]
-            if d["action"] == "MOVE"
-        }
-        for endpoint in report["endpoints"]:
-            errors = endpoint["relocated_water_max_force_errors"]
-            check(
-                errors.keys() == moved
-                and all(
-                    0 <= value <= job.cfg["validation"]["force_tolerance_kcal_mol_A"]
-                    for value in errors.values()
-                ),
-                "移水原子力复核缺失或超差",
-            )
+    moved = {
+        str(d["oxygen"]) for d in job.source["water_review"]["decisions"] if d["action"] == "MOVE"
+    }
+    for endpoint in report["endpoints"]:
+        errors = endpoint["relocated_water_max_force_errors"]
         check(
-            water == read(folder / "relaxation.json")
-            and water["status"] == "PASS"
-            and not water["residual_contacts"]
-            and water["local_oxygen_A_1based"]
-            and water["max_shift_A"] <= job.cfg["relaxation"]["max_shift_A"]
-            and digest(folder / "relaxed.rst7") == water["start_sha256"]
-            and (folder / "relax/mdin").read_text(encoding="ascii") == inputs.relax(job),
-            "局部弛豫记录、输入或起点与端点验证不一致",
+            errors.keys() == moved
+            and all(
+                0 <= value <= job.cfg["validation"]["force_tolerance_kcal_mol_A"]
+                for value in errors.values()
+            ),
+            "移水原子力复核缺失或超差",
         )
-    else:
-        check(
-            water["status"] == "CLEAR" and water["start_sha256"] == digest(job.initial),
-            "未移水支路验证起点与第 10 步不符",
-        )
+    check(
+        water == read(folder / "relaxation.json")
+        and water["status"] == "PASS"
+        and not water["residual_contacts"]
+        and water["local_residues"] == job.source["local_residues"]
+        and water["mobile_protein_atoms"] > 0
+        and not water["protein_contacts"]
+        and 0 <= water["protein_max_shift_A"] <= job.cfg["relaxation"]["protein_max_shift_A"]
+        and (water["local_oxygen_A_1based"] or not job.source["water_review"]["decisions"])
+        and 0 <= water["max_shift_A"] <= job.cfg["relaxation"]["max_shift_A"]
+        and water["minimization"] == check_log(folder / "relax", job.cfg["relaxation"], job.natom)
+        and digest(folder / "relaxed.rst7") == water["start_sha256"]
+        and (folder / "relax/mdin").read_text(encoding="ascii") == inputs.relax(job),
+        "局部弛豫记录、输入或起点与端点验证不一致",
+    )
     for ion, data in zip(job.ions, report["ions"], strict=True):
         check(
             ion["hybrid_atom"] == data["hybrid_atom"]
@@ -167,6 +164,7 @@ class Window:
     rep: int
     label: str
     proof: str
+    min_metrics: dict = field(default_factory=dict, init=False)
 
     @property
     def path(self):
@@ -187,8 +185,7 @@ class Window:
 
     def start_coordinates(self):
         """只用本次通过全部探针的坐标。排队或断点恢复期间也不允许悄悄退回旧起点。"""
-        if not self.proof or not inputs.needs_relaxation(self.job):
-            return self.job.initial
+        check(self.proof, "缺少有效端点验证，不可选择窗口起点")
         complete = safe(self.job.dest / "validation/complete.json")
         data = read(complete)
         check(digest(complete) == self.proof, "端点验证记录已改变")
@@ -200,79 +197,122 @@ class Window:
         )
         return start
 
+    def _phase(self, phase, previous, start, binary, gpu):
+        """计算或只读验收一个阶段。只有封存且摘要通过的重启才能成为下一段输入。"""
+        minimizing = phase.name == "min"
+        record = safe(self.path / (phase.name + ".complete.json"))
+        text = (
+            inputs.minimize(self.job, self.label)
+            if minimizing
+            else inputs.sample(self.job, self.rep, self.label, phase)
+        )
+        planned = safe(self.path / (phase.name + ".in"))
+        check(planned.read_text(encoding="ascii") == text, f"已准备的输入改变 {planned}")
+        binding = {
+            "probe": self.proof,
+            "previous": previous,
+            "start": digest(start),
+            "mdin": digest(planned),
+            "replica": self.rep,
+            "label": self.label,
+            "phase": phase.name,
+        }
+        required = [
+            "mdin",
+            "mdout",
+            "restart.rst7",
+            "engine.log" if minimizing else "trajectory.nc",
+        ]
+        if self.job.ions:
+            required.append("ions.RST")
+        if not record.exists():
+            if binary is None:
+                return None
+            self.current()
+            folder = attempt(self.path, phase.name)
+            print(
+                f"  {self.job.key} rep{self.rep} λ={self.label} {phase.name} {folder.name}",
+                flush=True,
+            )
+            engine.execute(
+                self.job,
+                binary,
+                gpu,
+                folder,
+                text,
+                self.job.topology,
+                start,
+                bool(self.job.ions),
+                **({"reference": start} if minimizing else {}),
+            )
+            if minimizing:
+                _, info = check_result(
+                    self.job, folder, self.job.cfg["window_minimization"], self.job.source["box"]
+                )
+            else:
+                info = check_phase(self.job, folder, self.label, phase)
+            self.current()
+            check(
+                binding["start"] == digest(start)
+                and binding["mdin"] == digest(folder / "mdin") == digest(planned),
+                "计算期间输入或重启发生变化",
+            )
+            check(
+                digest(binary)
+                == read(self.job.dest / "validation/complete.json")["binding"]["engine"]["sha256"],
+                "PMEMD 已改变，请用相同版本重新验证",
+            )
+            seal(
+                record,
+                binding,
+                folder,
+                [folder / f for f in required],
+                info,
+                gpu,
+                before_publish=self.current,
+            )
+        folder, info = unseal(record, binding, required)
+        check(digest(folder / "mdin") == binding["mdin"], f"分段输入与模板不符 {record}")
+        return folder, info, digest(record)
+
     def inspect(self, binary=None, gpu=None):
         """按顺序验收。每一段都绑定到相同的端点验证记录和前一份完成记录。"""
+        self.min_metrics.clear()
+        index = safe(self.path / "production_segments.json")
+        phases = [
+            inputs.Phase("min", self.job.cfg["window_minimization"]["maxcyc"], 0, False),
+            *inputs.phases(self.job.cfg),
+        ]
+        # 发布链必须是连续前缀。不能为了缺失的早期段覆盖后面的已有结果。
+        present = [safe(self.path / (p.name + ".complete.json")).exists() for p in phases]
+        check(
+            present == sorted(present, reverse=True) and (not index.exists() or all(present)),
+            f"重启链中断，缺少最小化或前序段 {self.path}",
+        )
+        if not self.proof:
+            check(binary is None and not any(present), "缺少端点验证或已存在无来源的窗口")
+            return [], False
         previous = self.proof
         start = self.start_coordinates()
         missing = False
         segments = []
-        for phase in inputs.phases(self.job.cfg):
-            record = safe(self.path / (phase.name + ".complete.json"))
-            text = inputs.sample(self.job, self.rep, self.label, phase)
-            planned = safe(self.path / (phase.name + ".in"))
-            check(planned.read_text(encoding="ascii") == text, f"已准备的输入改变 {planned}")
-            binding = {
-                "probe": self.proof,
-                "previous": previous,
-                "start": digest(start),
-                "mdin": digest(planned),
-                "replica": self.rep,
-                "label": self.label,
-                "phase": phase.name,
-            }
-            required = ["mdin", "mdout", "restart.rst7", "trajectory.nc"]
-            if self.job.ions:
-                required.append("ions.RST")
-            if not record.exists():
-                if binary is None:
-                    missing = True
-                    continue
-                self.current()
-                folder = attempt(self.path, phase.name)
-                print(
-                    f"  {self.job.key} rep{self.rep} λ={self.label} {phase.name} {folder.name}",
-                    flush=True,
-                )
-                engine.execute(
-                    self.job,
-                    binary,
-                    gpu,
-                    folder,
-                    text,
-                    self.job.topology,
-                    start,
-                    bool(self.job.ions),
-                )
-                info = check_phase(self.job, folder, self.label, phase)
-                self.current()
-                check(
-                    binding["start"] == digest(start)
-                    and binding["mdin"] == digest(folder / "mdin") == digest(planned),
-                    "计算期间输入或重启发生变化",
-                )
-                check(
-                    digest(binary)
-                    == read(self.job.dest / "validation/complete.json")["binding"]["engine"][
-                        "sha256"
-                    ],
-                    "PMEMD 已改变，请用相同版本重新验证",
-                )
-                seal(
-                    record,
-                    binding,
-                    folder,
-                    [folder / f for f in required],
-                    info,
-                    gpu,
-                    before_publish=self.current,
-                )
-            check(not missing, f"重启链中断，缺少前序段 {record}")
-            folder, info = unseal(record, binding, required)
+        for phase in phases:
+            verified = self._phase(phase, previous, start, binary, gpu)
+            if verified is None:
+                missing = True
+                break
+            folder, info, previous = verified
+            if phase.name == "min":
+                params = self.job.cfg["window_minimization"]
+                # 重启在发布前已核验并封存，续算核对文件摘要和日志，避免反复解析整盒坐标。
+                check(info == check_log(folder, params, self.job.natom), "逐窗最小化记录与输出不符")
+                self.min_metrics.update(info, receipt_sha256=previous)
+                start = folder / "restart.rst7"
+                continue
             start = folder / "restart.rst7"
-            previous = digest(record)
             check(
                 info["steps"] == phase.steps and (not phase.production or info["mbar_blocks"] > 0),
-                f"已登记的步数或 MBAR 块无效 {record}",
+                f"已登记的步数或 MBAR 块无效 {folder}",
             )
             segments.append(
                 dict(
@@ -286,7 +326,6 @@ class Window:
                     **info,
                 )
             )
-        index = safe(self.path / "production_segments.json")
         if index.exists():
             check(not missing, f"已有分析索引但缺少分段 {index}")
         if not missing:
@@ -304,6 +343,7 @@ class Window:
                 "replica": self.rep,
                 "source": self.job.key,
                 "probe": self.proof,
+                "minimization_sha256": self.min_metrics["receipt_sha256"],
                 "production": segments[1:],
             }
             if binary is not None:
@@ -353,7 +393,11 @@ def status_row(item, segments, complete, error=""):
         replica=item.rep,
         clambda=item.label,
         status=status,
-        last_phase=segments[-1]["name"] if segments else "",
+        last_phase=segments[-1]["name"] if segments else ("min" if item.min_metrics else ""),
+        min_steps=item.min_metrics.get("steps", ""),
+        min_rms=item.min_metrics.get("rms", ""),
+        min_gmax=item.min_metrics.get("gmax", ""),
+        min_converged=item.min_metrics.get("converged", ""),
         mbar_blocks=sum(x["mbar_blocks"] for x in segments),
         **neighbor_summary(item, segments),
         min_solute_A=min((r["min_solute_A"] for r in ions), default=""),

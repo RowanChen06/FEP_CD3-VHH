@@ -225,7 +225,12 @@ class Extension(unittest.TestCase):
         self.edit(9, decision="APPROVE", selected=self.target.version, reason="ready")
         choice = selection.confirmation(self.case)
         plan = SimpleNamespace(
-            a=self.case, b=self.case, identity={}, directory=self.f.tmp / "hybrid", flags=[]
+            a=self.case,
+            b=self.case,
+            identity={},
+            directory=self.f.tmp / "hybrid",
+            flags=[],
+            workspace=self.f.tmp,
         )
         for endpoint in (0, 1):
             approvals = [Mock(), Mock()]
@@ -237,6 +242,7 @@ class Extension(unittest.TestCase):
                 patch.object(hybrid_cli, "endpoint_paths", return_value=(self.target.report,)),
                 patch.object(hybrid_cli, "verify_endpoint", side_effect=approvals),
                 patch.object(hybrid_cli, "identity", return_value={}),
+                patch.object(hybrid_cli, "approve_sidechain"),
                 patch.object(hybrid_cli.Source, "collect", return_value={}),
                 patch.object(
                     hybrid_cli.Source, "scan", side_effect=lambda _: self.edit(9, decision="HOLD")

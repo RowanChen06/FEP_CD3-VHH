@@ -10,7 +10,7 @@
 ./run_fep.sh ADI-98218_seed_10086 10 --comparison p246__to__p246_f025_rep11 --dry-run
 ```
 
-## 先确认移水，变电荷时另确认离子
+## 先选侧链，再确认水和补偿离子
 
 以下用 S27D、S56D 的双突变，Δq = −2 e，两支各选两个 Cl⁻。第 9 步通过后，用本支 A 端[所选版本](../../md_workflow/#可选续跑与末态确认)的全水轨迹排除稳定离子对，生成候选和确认表。
 
@@ -18,15 +18,22 @@
 fw=ADI-98218_seed_10086
 edge=p246__to__p246_f025_rep2
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-inputs
+./run_fep.sh "$fw" 10 --comparison "$edge" --suggest-sidechains
+```
+
+在 `batches/sidechain_v1/` 对照 `sidechain_candidates.csv` 填 `sidechain_review.csv`。按[侧链规则](../../hybrid_topology/#先确认侧链)选构象、写理由并确认。旧表和旧拓扑保留在原处。更换批次时第 10、11 步须使用相同 `--batch`。
+
+```bash
+./run_fep.sh "$fw" 10 --comparison "$edge" --check-sidechains --verify-all
 ./run_fep.sh "$fw" 10 --comparison "$edge" --suggest
 ```
 
-所有转换都先检查本目录的 `water_candidates.csv`，在 `water_review.csv` 确认每条记录，包括 `CLEAR`。只编辑 `manual_action`、`manual_site`、`confirmed` 和 `note`。受保护水需写理由。详见[移水规则](../../hybrid_topology/#先确认水分子)。
+在同一批次检查 `water_candidates.csv`，在 `water_review.csv` 确认每条记录，包括 `CLEAR`。只编辑 `manual_action`、`manual_site`、`confirmed` 和 `note`。受保护水需写理由。详见[移水规则](../../hybrid_topology/#再确认水分子)。
 
-变电荷时另对照 `ion_candidates.csv` 编辑本目录的 `ion_review.csv`。K 列留空接受建议，改选填本支合格候选的 `atom`。L 列确认填 `YES`，M 列记理由。第 4 步同名表只记录初始位置。
+变电荷时另对照 `ion_candidates.csv` 编辑同一批次的 `ion_review.csv`。K 列留空接受建议，改选填本支合格候选的 `atom`。L 列确认填 `YES`，M 列记理由。第 4 步同名表只记录初始位置。
 
 ```bash
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-review
 ```
 
-验表通过后，将 `--check-review` 换为 `--run` 才构建。检查 `hybrid_build_summary*.csv`、`water_relocation.json`、`coions.json` 和 `validation/`，再进入[第 11 步](../11_window_eq_prod/)。
+验表通过后，将 `--check-review` 换为 `--run` 才构建。检查 `hybrid_build_summary*.csv`、`sidechain_selection.json`、`water_relocation.json`、`coions.json` 和 `validation/`，再进入[第 11 步](../11_window_eq_prod/)。

@@ -12,10 +12,10 @@ from fep_common import digest
 from parmed.amber import AmberParm, Rst7
 
 from hybrid_topology import config as hybrid
-from hybrid_topology import water_apply
+from hybrid_topology import sidechains, water_apply
 from hybrid_topology.assembly import combine, reference_b, slice_structure
 from hybrid_topology.build import load_physical
-from hybrid_topology.geometry import Box, graft
+from hybrid_topology.geometry import Box
 from hybrid_topology.plan import metadata
 from hybrid_topology.validation import compare_topologies
 
@@ -182,7 +182,9 @@ class Probes:
         p = self.job.plan
         original = load_physical(p.a, metadata(p.a), cfg)
         mutant = load_physical(p.b, metadata(p.b), cfg)
-        placed = graft(original, mutant, p.changes, cfg)
+        original, placed = sidechains.replay(
+            p, original, mutant, cfg, self.job.source["sidechain_review"], materialize=True
+        )
         original, audit, _, _ = water_apply.apply(
             original, mutant, placed, cfg, self.job.source["water_review"]
         )
@@ -217,13 +219,7 @@ class Probes:
             ),
             "第 10 步坐标与 B 投影或共享水盒不符",
         )
-        report = {
-            "status": "CLEAR",
-            "water_count": audit["count"],
-            "start_sha256": digest(self.job.initial),
-        }
-        if inputs.needs_relaxation(self.job):
-            original, report = relaxation.run(self, original, mutant, placed, maps[0], audit, cfg)
+        original, report = relaxation.run(self, original, mutant, placed, maps, audit, cfg)
         self.references = original, mutant, placed, removed, maps, audit["moves"]
         return report
 

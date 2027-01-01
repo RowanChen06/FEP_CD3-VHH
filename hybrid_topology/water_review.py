@@ -75,6 +75,7 @@ def source_id(expected):
             expected["edge"],
             expected["task"],
             expected["inputs"],
+            expected["sidechain_review"],
             {k: expected["settings"][k] for k in keys},
         ]
     )

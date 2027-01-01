@@ -8,7 +8,8 @@ CONFIG = CONFIG_DIR / "window_config.toml"
 FIELDS = {
     "windows": "lambdas charged_lambdas replicas seed estimator",
     "dynamics": "temperature_K pressure_bar cutoff_angstrom gamma_ln dt_ps eq_steps production_steps segment_steps ntpr ntwx ntwr",
-    "relaxation": "maxcyc drms dx0 restraint_wt shell_A oxygen_floor_A max_shift_A",
+    "relaxation": "maxcyc drms dx0 restraint_wt shell_A oxygen_floor_A max_shift_A protein_max_shift_A",
+    "window_minimization": "maxcyc drms dx0 restraint_wt",
     "neutral": "gti_add_sc gti_bat_sc",
     "charged": "aces26 gti_sc_cc_energy_terms gti_sc_sc_energy_terms gti_nmropt",
     "restraint": "protein_min_A site_min_A rk2 contact_review_A",
@@ -51,7 +52,7 @@ def load(path=CONFIG):
             "λ 必须从 0 到 1 严格递增，最多四位小数",
         )
     check(w["estimator"] == "MBAR", "FEP 必须保存完整 MBAR 能量矩阵")
-    for section in (w, d, r, v, cfg["relaxation"]):
+    for section in (w, d, r, v, cfg["relaxation"], cfg["window_minimization"]):
         for key, x in section.items():
             if key in ("lambdas", "charged_lambdas", "move_distances_A", "estimator"):
                 continue
@@ -66,7 +67,8 @@ def load(path=CONFIG):
             check(positive(x) and (not integer or type(x) is int), f"非法参数 {key}={x!r}")
     relax = cfg["relaxation"]
     check(
-        relax["max_shift_A"] < relax["shell_A"] and relax["oxygen_floor_A"] < relax["shell_A"],
+        max(relax["max_shift_A"], relax["protein_max_shift_A"], relax["oxygen_floor_A"])
+        < relax["shell_A"],
         "局部弛豫位移和氧间距下限须小于水壳半径",
     )
     check(d["dt_ps"] <= 0.001, "tishake=1 时 dt 不能超过 1 fs")

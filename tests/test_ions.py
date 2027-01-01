@@ -18,7 +18,7 @@ from hybrid_topology import cli, config, plan, records, water_review
 from hybrid_topology import ion_review as review
 
 try:
-    from hybrid_toy import fixture, write_bath
+    from hybrid_toy import confirm_sidechains, confirmed_end, fixture, write_bath
 except ImportError:
     HAVE_PARMED = False
 else:
@@ -200,7 +200,11 @@ class Decisions(unittest.TestCase):
         cfg = config.load()
         with patch.object(records, "fingerprints", return_value={"a.nc": "initial"}):
             current = records.identity(self.task, cfg)
+        current["sidechain_review"] = {"candidate": "C000"}
         original = review.source_id(current)
+        self.assertNotEqual(
+            original, review.source_id(dict(current, sidechain_review={"candidate": "C001"}))
+        )
         self.assertNotEqual(original, review.source_id(dict(current, inputs={"a.nc": "changed"})))
         self.assertNotEqual(
             original, review.source_id(dict(current, settings=dict(cfg, stable_fraction=0.5)))
@@ -339,7 +343,14 @@ class Trajectory(unittest.TestCase):
 
     def test_build_cannot_fall_back_to_single_frame(self):
         with self.assertRaisesRegex(ValueError, "离子确认数量"):
-            build.build(self.root, self.task, self.a, self.b, self.cfg)
+            build.build(
+                self.root,
+                self.task,
+                self.a,
+                self.b,
+                self.cfg,
+                sidechain=confirmed_end(self.task, self.a, self.b, self.cfg),
+            )
         self.assertEqual(list(self.root.iterdir()), [])
         placed = geometry.graft(self.a, self.b, self.task.changes, self.cfg)
         good = dict(atom=int(self.cl[0] + 1), species="Cl-", stable_partners="", decision_id="abcd")
@@ -377,7 +388,7 @@ class Trajectory(unittest.TestCase):
         write_bath(path, self.a)
         args = SimpleNamespace(mode="suggest", verify_all=False, jobs=1)
         pair = [task, other]
-        table = dest / review.TABLE
+        write_bath(task.b.directory(8) / "npt3.nc", self.b)
 
         def run(mode, deep=False):
             args.mode = mode
@@ -402,6 +413,9 @@ class Trajectory(unittest.TestCase):
             patch.object(ion_pairs, "scan_pairs", wraps=ion_pairs.scan_pairs) as scan,
             patch.object(cli, "publication", side_effect=AssertionError) as publishing,
         ):
+            dest = confirm_sidechains(pair, self.cfg)
+            table = dest / review.TABLE
+            load.reset_mock()
             self.assertEqual(run("suggest"), ["SUGGESTED"] * 2)
             self.assertEqual(load.call_count, 3)
             self.assertEqual(scan.call_count, 1)
@@ -410,6 +424,8 @@ class Trajectory(unittest.TestCase):
                 {
                     table,
                     dest / review.DETAILS,
+                    dest / "sidechain_candidates.csv",
+                    dest / "sidechain_review.csv",
                     dest / water_review.TABLE,
                     dest / water_review.DETAILS,
                 },
@@ -434,7 +450,7 @@ class Trajectory(unittest.TestCase):
             self.assertEqual(table.read_bytes(), manual)
             publishing.assert_not_called()
 
-    def test_neutral_conflict_free_task_needs_water_review_but_no_ion_table_or_trajectory(self):
+    def test_neutral_clear_task_needs_b_samples_but_no_a_trajectory_or_ion_table(self):
         neutral, a, b = fixture(["ALA", "SER", "ALA"], ["ALA", "THR", "ALA"])
         dest = self.root / "10"
         dest.mkdir()
@@ -450,14 +466,22 @@ class Trajectory(unittest.TestCase):
             patch.object(cli, "verify_endpoint"),
             patch.object(cli, "metadata"),
             patch.object(records, "fingerprints", return_value={}),
-            patch.object(build, "load_physical", side_effect=[a, b]),
+            patch.object(build, "load_physical", side_effect=[a, b, a, b]),
             patch.object(review, "Review", side_effect=AssertionError),
             patch.object(ion_pairs, "scan_pairs", side_effect=AssertionError),
         ):
             args = SimpleNamespace(mode="suggest", verify_all=False, jobs=1)
+            write_bath(neutral.b.directory(8) / "npt3.nc", b)
+            dest = confirm_sidechains([neutral], self.cfg)
             self.assertEqual(cli.run_groups([neutral], args, self.cfg)[0]["status"], "SUGGESTED")
             self.assertEqual(
-                set(dest.iterdir()), {dest / water_review.TABLE, dest / water_review.DETAILS}
+                set(dest.iterdir()),
+                {
+                    dest / water_review.TABLE,
+                    dest / water_review.DETAILS,
+                    dest / "sidechain_candidates.csv",
+                    dest / "sidechain_review.csv",
+                },
             )
             args.mode = "review"
             self.assertEqual(cli.run_groups([neutral], args, self.cfg)[0]["status"], "FAIL")

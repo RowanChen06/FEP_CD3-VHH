@@ -16,6 +16,10 @@ FIELDS = {
         "multi_site_review_from",
     },
     "charge": {"mode", "min_solute_angstrom", "min_site_angstrom", "min_ion_separation_angstrom"},
+    "sidechain": set(
+        "sidechain_tail_ps sidechain_frames cluster_rmsd_A max_clusters max_neighbors "
+        "chi1_offsets_deg protein_lj_review_kcal protein_lj_block_kcal".split()
+    ),
     "ion_pair": {"tail_ps", "min_frames", "contact_angstrom", "stable_fraction", "stable_span_ps"},
     "water": set(
         "lj_review_kcal lj_block_kcal hard_hydrogen_A bulk_solute_A bulk_ion_A bulk_oxygen_A bulk_spacing_A "
@@ -35,7 +39,7 @@ FIELDS = {
 def load(path=CONFIG):
     data = tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
     if data.keys() != FIELDS.keys():
-        raise ValueError("hybrid_config.toml 需要 hybrid、charge、ion_pair、water、validation 五节")
+        raise ValueError(f"hybrid_config.toml 需要 {list(FIELDS)}")
     cfg = {}
     for section, keys in FIELDS.items():
         table = data[section]
@@ -49,9 +53,23 @@ def load(path=CONFIG):
             valid = value in ("off", "openmm", "sander")
         elif key == "pair_beta_carbon":
             valid = type(value) is bool
-        elif key in ("search_points", "orientations", "choices", "water_seed"):
+        elif key == "chi1_offsets_deg":
+            valid = (
+                isinstance(value, list)
+                and 1 <= len(value) <= 6
+                and all(type(x) is int and 0 < x <= 30 for x in value)
+                and value == sorted(set(value))
+            )
+        elif key in (
+            "search_points",
+            "orientations",
+            "choices",
+            "water_seed",
+            "max_clusters",
+            "max_neighbors",
+        ):
             valid = type(value) is int and value > 0
-        elif key in ("multi_site_review_from", "min_frames"):
+        elif key in ("multi_site_review_from", "min_frames", "sidechain_frames"):
             valid = type(value) is int and value >= 2
         else:
             valid = type(value) in (float, int) and math.isfinite(value) and value > 0
@@ -59,6 +77,13 @@ def load(path=CONFIG):
             raise ValueError(f"第 10 步配置无效 {key}={value!r}")
     if cfg["charge_tolerance_e"] >= 0.5:
         raise ValueError("电荷容差应小于 0.5 e")
+    if not (
+        cfg["protein_lj_review_kcal"] < cfg["protein_lj_block_kcal"]
+        and cfg["max_clusters"] <= min(20, cfg["sidechain_frames"])
+        and cfg["max_neighbors"] <= 8
+        and cfg["sidechain_frames"] <= 2000
+    ):
+        raise ValueError("检查 [sidechain] 的 LJ 阈值、样本数、邻居数和候选簇上限")
     if cfg["stable_fraction"] > 1 or cfg["stable_span_ps"] >= cfg["tail_ps"]:
         raise ValueError("离子对接触占比应在 (0,1] 内，连续跨度必须短于分析时窗")
     if not (

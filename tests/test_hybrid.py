@@ -22,7 +22,7 @@ from hybrid_topology import cli, config, ion_review, plan, records, water_review
 
 try:
     import numpy as np
-    from hybrid_toy import fixture, write_bath
+    from hybrid_toy import confirm_sidechains, confirmed_end, fixture, write_bath
     from parmed.amber import AmberParm, Rst7
 except ImportError:
     HAVE_PARMED = False
@@ -235,8 +235,10 @@ class Planning(unittest.TestCase):
             patch.object(records, "fingerprints", return_value={"source": "hash"}),
             patch.object(records, "runtime", return_value={}),
             patch.object(records, "verify_water"),
+            patch.object(records, "verify_sidechain"),
         ):
             expected = records.identity(task, cfg)
+            expected["sidechain_review"] = {"selection": {"status": "PASS"}}
             with records.publication(task, expected) as (work, out):
                 for filename in records.REQUIRED:
                     path = work / filename
@@ -292,7 +294,7 @@ class Planning(unittest.TestCase):
                     for i in range(2)
                 ],
             )
-            expected = dict(required_reviews=[])
+            expected = dict(required_reviews=[], sidechain_review={"selection": {"status": "PASS"}})
             valid = dict(
                 numerical_status="NOT_RUN",
                 review_codes="GRAFT_BOND|SOFTCORE_CONTACT",
@@ -341,6 +343,7 @@ class HybridTopology(unittest.TestCase):
                 rst.vels = np.ones_like(state.xyz) * 0.01
                 rst.box = state.box.values
                 rst.write(str(case.directory(8) / "npt3.rst7"))
+                write_bath(case.directory(8) / "npt3.nc", state)
                 meta[case.name] = (
                     [dict(amber_resname=r.name) for r in state.parm.residues[: state.residues]],
                     dict(
@@ -371,8 +374,8 @@ class HybridTopology(unittest.TestCase):
                 patch.object(build, "load_physical", wraps=build.load_physical) as reader,
             ):
                 dest.mkdir()
-                write_bath(first.a.directory(8) / "npt3.nc", a)
                 with patch.object(cli, "verify_disulfides"):
+                    dest = confirm_sidechains([first, second], cfg)
                     args = SimpleNamespace(mode="suggest", jobs=1, verify_all=False)
                     suggested = cli.run_groups([first, second], args, cfg)
                     self.assertEqual(
@@ -408,7 +411,7 @@ class HybridTopology(unittest.TestCase):
                 saved = json.loads((second.directory / "coions.json").read_text())["selected"]
                 self.assertEqual([r["atom"] for r in saved], [int(selected)])
                 self.assertGreater(saved[0]["hybrid_atom"], saved[0]["atom"])
-                cli.summary(rows, SimpleNamespace(all=True, system="both"))
+                cli.summary(rows, SimpleNamespace(all=True, system="both", batch=first.batch))
                 self.assertEqual(len(common.read_csv(dest / "hybrid_build_summary.csv")), 2)
                 self.assertEqual(cli.group([first], cfg, "run", False)[0]["status"], "SKIP")
                 self.assertEqual(
@@ -483,7 +486,16 @@ class HybridTopology(unittest.TestCase):
                 task, a, b = fixture(["ALA", *x, "ALA"], ["ALA", *y, "ALA"], 109.471219)
                 cfg = config.load()
                 water = dict(count=1, source_id="synthetic", clearance="confirmed", decisions=[])
-                outcome = build.build(work, task, a, b, cfg, approved=chosen(task, a), water=water)
+                outcome = build.build(
+                    work,
+                    task,
+                    a,
+                    b,
+                    cfg,
+                    approved=chosen(task, a),
+                    water=water,
+                    sidechain=confirmed_end(task, a, b, cfg),
+                )
                 self.assertEqual(outcome["coion_count"], nions)
                 self.assertEqual(outcome["pmemd_status"], "NOT_RUN")
                 masks = json.loads((work / "masks.json").read_text())

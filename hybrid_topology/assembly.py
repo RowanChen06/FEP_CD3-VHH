@@ -2,7 +2,6 @@
 A 蛋白、B 的整套突变残基、A 浴依序写出。B 的所有跨残基键、角和二面角仍连接相应公共原子。
 """
 
-import itertools
 from copy import copy
 
 import numpy as np
@@ -10,6 +9,8 @@ import parmed as pmd
 from fep_common import require
 from parmed.amber import AmberParm
 from parmed.amber.mask import AmberMask
+
+from .plan import compact
 
 
 def slice_structure(parm, selection, coordinates):
@@ -47,7 +48,8 @@ def _copy_terms(target, source, index, changed=None):
             if changed is not None and changed.isdisjoint(ids):
                 continue
             require(
-                term.type is not None and all(i in index for i in ids), f"缺失 {name} 参数或连接 {ids}"
+                term.type is not None and all(i in index for i in ids),
+                f"缺失 {name} 参数或连接 {ids}",
             )
             atoms = [target.atoms[index[i]] for i in ids]
             key = id(term.type)
@@ -60,7 +62,9 @@ def _copy_terms(target, source, index, changed=None):
             elif arity == 3:
                 new = pmd.Angle(*atoms, type=typ)
             else:
-                new = pmd.Dihedral(*atoms, type=typ, improper=term.improper, ignore_end=term.ignore_end)
+                new = pmd.Dihedral(
+                    *atoms, type=typ, improper=term.improper, ignore_end=term.ignore_end
+                )
             terms.append(new)
         types.claim()
         terms.claim()
@@ -141,7 +145,13 @@ def assemble(a, b, placement, coions):
                     lambda1_atom=None if lam1 is None else lam1 + 1,
                     source_a_atom=None if source_a is None else source_a + 1,
                     source_b_atom=None if source_b is None else source_b + 1,
-                    coordinate_source="B_local" if role == "b_softcore" else "A",
+                    coordinate_source=(
+                        "B_local"
+                        if role == "b_softcore"
+                        else "B_neighbor"
+                        if source_a in placement.neighbor_a
+                        else "A"
+                    ),
                 )
             )
     _copy_terms(hybrid, a.parm, a_h)
@@ -156,15 +166,6 @@ def assemble(a, b, placement, coions):
     return parm, rows
 
 
-def compact(indices):
-    blocks = []
-    for _, group in itertools.groupby(enumerate(indices), lambda x: x[1] - x[0]):
-        numbers = [value for _, value in group]
-        blocks.append(f"{numbers[0]}-{numbers[-1]}" if len(numbers) > 1 else str(numbers[0]))
-    require(blocks, "空的 TI 掩码")
-    return "@" + ",".join(blocks)
-
-
 def make_masks(parm, rows, plan):
     """逐个展开并验证掩码。去掉软核部分后，配对原子必须同序且坐标重合。"""
     require(len(parm.atoms) == len(rows), "映射表与原子数不匹配")
@@ -177,7 +178,9 @@ def make_masks(parm, rows, plan):
     groups = {}
     masks = {}
     for num, side in enumerate(("a", "b"), 1):
-        groups[f"timask{num}"] = [r["hybrid_atom"] for r in rows if r["role"].startswith(side + "_")]
+        groups[f"timask{num}"] = [
+            r["hybrid_atom"] for r in rows if r["role"].startswith(side + "_")
+        ]
         groups[f"scmask{num}"] = [
             r["hybrid_atom"] for r in rows if r["role"] in (side + "_softcore", side + "_coion")
         ]

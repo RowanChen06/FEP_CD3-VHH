@@ -1,22 +1,25 @@
-"""第 11 步共用起点。只在 --validate 且本支有水冲突时做一次定容最速下降。
-
-在 λ=0.5 对非水原子施加谐和位置约束。Amber 产生的是全盒试算坐标，仅回填
-原位与新位附近整颗水的平移和转动。保留原水几何，恢复蛋白、离子和远处水，
-再对最终实际用于探针与平衡的同一份坐标验收。任何失败不得退回旧起点。
+"""在 λ=0.5 联合弛豫局部侧链与水，所有支路使用同一规则。
+按 A/B 重原子邻域选整条侧链和整颗水。回填时对齐原主链，恢复离子和远处水，
+核验两个物理端点的几何及配对，再将同一起点交给端点探针与各独立窗口。
 """
 
-import numpy as np
-from amber_io import amber_float, read_restart
-from fep_common import digest
-from parmed.amber import Rst7
+from types import SimpleNamespace
 
+import numpy as np
+from amber_io import SOLVENT, read_restart
+from fep_common import digest
+from parmed.amber import AmberParm, Rst7
+from parmed.amber.mask import AmberMask
+
+from hybrid_topology.geometry import frame, names
 from hybrid_topology.ion_pairs import _squared_distances
+from hybrid_topology.protein import BACKBONE, Screen
 from hybrid_topology.water_apply import with_coordinates
 from hybrid_topology.water_contacts import contacts, inventory
-from md_workflow.logs import BAD_LOG, LINMIN, _extract
 
 from . import engine, inputs
 from .config import check
+from .minimization import check_result
 from .storage import encoded, publish
 
 
@@ -42,15 +45,15 @@ def restore_rigid(box, initial, trial):
     return xyz, float(np.linalg.norm(shift[:, 0], axis=1).max())
 
 
-def shell(a, ids, audit, radius):
+def shell(a, ids, audit, radius, protein_centers=()):
     check(radius < a.box.cell.fast_radius, "水壳半径超过半盒高")
     centers = [a.xyz[i - 1] for i in audit["kept"]]
+    centers.extend(protein_centers)
     for move in audit["moves"]:
         centers.extend((move["old"][0], move["new"][0]))
     marked = np.zeros(len(ids), dtype=bool)
     for center in centers:
         marked |= _squared_distances(a.box, a.xyz[ids[:, 0]] - center, radius) <= radius**2
-    check(marked.any(), "局部弛豫没有选到水")
     return ids[marked]
 
 
@@ -92,40 +95,63 @@ def check_boundary(a, ids, local, cfg, params):
     return nearest
 
 
-def _check_log(folder, params, natom):
-    log = folder / "mdout"
-    text = log.read_text(errors="replace")
-    check(
-        not BAD_LOG.search((folder / "engine.log").read_text(errors="replace"))
-        and not LINMIN.search(text),
-        "弛豫出现数值或线搜索错误",
-    )
-    records = _extract(text, log, params["maxcyc"], params["drms"])
-    step, energy, rms, gmax, name, atom = records[-1]
-    step, rms = int(step), amber_float(rms)
-    check(step == params["maxcyc"] or rms <= params["drms"], "弛豫提前终止且未达梯度目标")
-    check(
-        int(atom) <= natom and amber_float(energy) <= amber_float(records[0][1]) + 1e-5,
-        "弛豫 GMAX 编号越界或能量升高",
-    )
-    return dict(
-        steps=step,
-        energy=amber_float(energy),
-        rms=rms,
-        converged=rms <= params["drms"],
-        gmax=amber_float(gmax),
-        gmax_atom=int(atom),
-        gmax_name=name,
-    )
+def _region(probes):
+    """把准备时的残基掩码与实际 Amber 选择逐原子对照，防止误放开骨架或离子。"""
+    job = probes.job
+    parm = AmberParm(str(job.topology))
+    selected = set(job.source["local_residues"])
+    mask = AmberMask(parm, inputs.local_mask(job)).Selection()
+    check(len(mask) == job.natom, "局部弛豫掩码原子数不一致")
+    groups, centers = [], []
+    for residue in parm.residues:
+        local = residue.idx + 1 in selected
+        moving = []
+        for atom in residue.atoms:
+            free = residue.name == "WAT" or (local and atom.name not in BACKBONE)
+            check(bool(mask[atom.idx]) != free, f"弛豫掩码原子 {atom.idx + 1} 与预期不符")
+            if local:
+                check(residue.name.upper() not in SOLVENT, "离子或水被选为蛋白邻居")
+                if atom.atomic_number > 1:
+                    centers.append(atom.idx)
+                if free:
+                    moving.append(atom.idx)
+        if local and moving:
+            groups.append((names(residue), moving))
+    check(groups and centers, "没有可弛豫的局部侧链")
+    return groups, centers
 
 
-def run(probes, a, b, placed, mapping, audit, cfg):
+def _restore_protein(probes, trial, groups, heavy):
+    """去除受约束骨架的微小刚体运动，不把试算骨架与原侧链直接拼接。"""
+    old = SimpleNamespace(xyz=probes.xyz, box=probes.box)
+    new = SimpleNamespace(xyz=trial, box=probes.box)
+    result = old.xyz.copy()
+    mobile = []
+    for lookup, ids in groups:
+        origin, axes = frame(old, lookup, False)
+        center, trial_axes = frame(new, lookup, False)
+        result[ids] = origin + old.box.delta(trial[ids] - center) @ trial_axes @ axes.T
+        mobile.extend(ids)
+    heavy_mobile = sorted(set(heavy).intersection(mobile))
+    shift = old.box.delta(result[heavy_mobile] - old.xyz[heavy_mobile])
+    max_shift = float(np.linalg.norm(shift, axis=1).max(initial=0))
+    check(
+        max_shift <= probes.job.cfg["relaxation"]["protein_max_shift_A"],
+        f"弛豫侧链重原子位移 {max_shift:.4f} Å 超限",
+    )
+    return result, set(mobile), max_shift
+
+
+def run(probes, a, b, placed, maps, audit, cfg):
     job = probes.job
     params = job.cfg["relaxation"]
     ids = inventory(a)
-    local = shell(a, ids, audit, params["shell_A"])
-    a_to_hybrid = {v: k for k, v in mapping.items()}
-    mapped = np.asarray([[a_to_hybrid[i] for i in group] for group in local])
+    groups, centers = _region(probes)
+    local = shell(a, ids, audit, params["shell_A"], probes.xyz[centers])
+    a_to_hybrid = {v: k for k, v in maps[0].items()}
+    mapped = np.asarray([[a_to_hybrid[i] for i in group] for group in local], dtype=int).reshape(
+        -1, 3
+    )
     folder = probes.folder / "relax"
     folder.mkdir()
     mdin = inputs.relax(job)
@@ -140,22 +166,23 @@ def run(probes, a, b, placed, mapping, audit, cfg):
         bool(job.ions),
         reference=job.initial,
     )
-    result = _check_log(folder, params, job.natom)
-    trial = read_restart(folder / "restart.rst7")
-    check(
-        trial.natom == job.natom
-        and not trial.velocities
-        and np.allclose(trial.box, probes.box.values, atol=1e-5, rtol=0),
-        "弛豫改变了盒子或原子数，或带速度",
-    )
+    trial, result = check_result(job, folder, params, probes.box.values)
     xyz = np.asarray(trial.coordinates).reshape(-1, 3)
-    selected, shift = restore_rigid(probes.box, probes.xyz[mapped], xyz[mapped])
-    check(shift <= params["max_shift_A"], f"弛豫水氧最大位移 {shift:.4f} Å 超过限制")
-    final = probes.xyz.copy()
-    final[mapped] = selected
+    final, mobile, protein_shift = _restore_protein(probes, xyz, groups, centers)
+    shift = 0.0
+    if len(mapped):
+        selected, shift = restore_rigid(probes.box, probes.xyz[mapped], xyz[mapped])
+        check(shift <= params["max_shift_A"], f"弛豫水氧最大位移 {shift:.4f} Å 超过限制")
+        final[mapped] = selected
+    for x, y in job.masks["matched_pairs_1_based"]:
+        check(
+            np.linalg.norm(probes.box.delta(final[x - 1] - final[y - 1])) < 1e-4,
+            "联合弛豫使共用原子错位",
+        )
+        final[y - 1] = final[x - 1]
     # 先写后读。验收以及后续所有 λ 使用磁盘上实际的精度和同一坐标。
     start = probes.folder / "relaxed.rst7"
-    state = Rst7(natom=job.natom, title="RBFE verified local water start", time=0.0)
+    state = Rst7(natom=job.natom, title="RBFE verified joint relaxation", time=0.0)
     state.coordinates, state.box = final, probes.box.values
     state.write(str(start), netcdf=False)
     actual = read_restart(start)
@@ -167,15 +194,34 @@ def run(probes, a, b, placed, mapping, audit, cfg):
         and np.allclose(coords, final, atol=1e-7, rtol=0),
         "弛豫起点回读不一致",
     )
+    # 用同一份实际坐标分别更新两个物理参考，不把 A/B 互斥原子作为接触对。
+    screen = Screen(a, b, cfg)
     updated = a.xyz.copy()
     updated[local] = coords[mapped]
+    for h in sorted(mobile):
+        if h in maps[0]:
+            i = maps[0][h]
+            updated[i] = coords[h]
+            if i not in placed.changed_a:
+                placed.neighbor_a.add(i)
+        if h in maps[1]:
+            i = maps[1][h]
+            placed.xyz[i] = coords[h]
+            if i not in placed.changed_b:
+                placed.neighbor_b.add(i)
     adjusted = with_coordinates(a, updated)
+    check(np.array_equal(inventory(adjusted), ids), "弛豫改变水数或水原子顺序")
     nearest = check_boundary(adjusted, ids, local, cfg, params)
+    protein = screen.check(adjusted, placed)
     residual = contacts(adjusted, b, placed, cfg, ids)
     report = dict(
-        status="FAIL" if residual else "PASS",
+        status="FAIL" if residual or protein.hits else "PASS",
         water_count=len(ids),
         local_oxygen_A_1based=(local[:, 0] + 1).tolist(),
+        local_residues=job.source["local_residues"],
+        mobile_protein_atoms=len(mobile),
+        protein_max_shift_A=protein_shift,
+        protein_contacts=protein.hits,
         max_shift_A=shift,
         nearby_min_oo_A=nearest,
         residual_contacts=residual,
@@ -183,6 +229,6 @@ def run(probes, a, b, placed, mapping, audit, cfg):
         minimization=result,
     )
     publish(probes.folder / "relaxation.json", encoded(report))
-    check(not residual, "局部弛豫后仍有突变残基与水的重叠，见 relaxation.json")
+    check(not protein.hits and not residual, "联合弛豫后仍有蛋白或水冲突，见 relaxation.json")
     probes.xyz = coords
     return adjusted, report

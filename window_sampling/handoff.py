@@ -3,7 +3,7 @@
 
 import csv
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Lock
 
@@ -13,7 +13,7 @@ from fep_common import ROOT, SYSTEMS, digest, read_csv
 
 from his_protonation import DETAILS, EXCEPTIONS, TABLE
 from hybrid_topology import config as hybrid
-from hybrid_topology import ion_review, records, water_review
+from hybrid_topology import ion_review, records, sidechain_review, water_review
 from hybrid_topology.plan import HERE, MANIFEST, paired_plans, select
 from md_workflow import review as min_review
 from md_workflow import selection
@@ -36,7 +36,7 @@ def plans_for(args, hcfg):
             continue
         for plan in paired_plans(edge, lookup, cache, hcfg):
             if args.system in ("both", plan.a.system):
-                plans.append(plan)
+                plans.append(replace(plan, batch=args.batch))
     check(plans and args.system in ("both", *SYSTEMS), "未选中有效的转换和支路")
     return plans
 
@@ -76,6 +76,42 @@ def validate_masks(plan, masks, ions, natom):
         and sum(r["charge_e"] for r in ions) == plan.delta,
         "补偿离子的编号、符号或数量不符",
     )
+
+
+def local_residues(path, state, radius, neighbors):
+    """按混合拓扑编号取 A/B 突变区重原子的邻域并集，使用周期盒。显式纳入已调整邻居。"""
+    import numpy as np
+
+    from hybrid_topology.geometry import Box
+    from hybrid_topology.ion_pairs import _squared_distances
+
+    box = Box(state.box)
+    check(radius < box.cell.fast_radius, "蛋白局部半径超过半盒高")
+    xyz = np.asarray(state.coordinates).reshape(-1, 3)
+    centers, ids, residues, known = [], [], [], set()
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["hybrid_resname"].upper() in SOLVENT:
+                break
+            if row["atom_name"].lstrip("0123456789").startswith("H"):
+                continue
+            n, i = int(row["hybrid_residue"]), int(row["hybrid_atom"]) - 1
+            if row["role"] != "shared":
+                centers.append(i)
+            elif row["hybrid_resname"] in {"CYX", "PRO", "GLY", "NME", "ACE", "NHE"}:
+                continue
+            if row["role"] == "shared":
+                known.add(n)
+            ids.append(i)
+            residues.append(n)
+    check(centers and set(neighbors) <= known, "突变区为空或侧链调整邻居不属于共享蛋白")
+    region = set(neighbors)
+    points = xyz[ids]
+    residues = np.asarray(residues)
+    for i in centers:
+        near = _squared_distances(box, points - xyz[i], radius) <= radius**2
+        region.update(residues[near].tolist())
+    return sorted(region)
 
 
 def anchors(plan, masks, cfg):
@@ -221,8 +257,11 @@ def verified_jobs(plans, cfg, hcfg, args):
     ds = records.verify_disulfides(
         list({c.name: c for c in unique.values()}.values()), args.verify_all
     )
-    book = ion_review.Review(HERE) if any(p.delta for p in plans) else None
-    waters = water_review.Review(HERE)
+    root = plans[0].workspace
+    check(all(p.workspace == root for p in plans), "不能混用不同构建批次")
+    book = ion_review.Review(root) if any(p.delta for p in plans) else None
+    waters = water_review.Review(root)
+    sides = sidechain_review.Review(root)
     code = scripts()
     static = {p: digest(p) for p in [CONFIG, hybrid.CONFIG, MANIFEST, ROOT / "design_manifest.csv"]}
     approvals = {}
@@ -233,7 +272,7 @@ def verified_jobs(plans, cfg, hcfg, args):
     for p in plans:
         base = p.directory
         expected = records.identity(p, hcfg)
-        records.approvals(p, expected, book, waters)
+        records.approvals(p, expected, book, waters, sides)
         receipt = base / records.MANIFEST_NAME
         sha = digest(receipt)
         result = records.verify_result(base, expected)
@@ -283,10 +322,19 @@ def verified_jobs(plans, cfg, hcfg, args):
             "files": {k: v for k, v in outputs.items() if k in records.REQUIRED},
             "scripts": {k.relative_to(ROOT.parent).as_posix(): v for k, v in code.items()},
             "coions": ions,
+            "batch": p.batch,
+            "box": list(state.box),
+            "sidechain_review": expected["sidechain_review"],
+            "local_residues": local_residues(
+                base / "atom_mapping.csv",
+                state,
+                cfg["relaxation"]["shell_A"],
+                expected["sidechain_review"]["selection"]["neighbors"],
+            ),
             "water_review": expected["water_review"],
             "reviews": reviews,
         }
-        tables = (ds, waters, book) if ions else (ds, waters)
+        tables = (ds, sides, waters, book) if ions else (ds, sides, waters)
         tables += tuple(approvals[c.name, c.system] for c in (p.a, p.b))
         job = Job(p, cfg, dest, natom, masks, ions, refs, heavy, reviews, source, watch, tables)
         job.unchanged()
