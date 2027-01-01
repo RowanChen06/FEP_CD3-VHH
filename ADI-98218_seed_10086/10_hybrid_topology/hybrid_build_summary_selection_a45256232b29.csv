@@ -1,0 +1,3 @@
+comparison_id,transformation_id,system,step_from,step_to,mutations,delta_charge_e,status,quality,review_codes,hybrid_natom,coion_count,water_count,moved_waters,kept_waters,parmed,numerical_status,pmemd_status,directory,error
+p246__to__p246_f035_rep8,,CD3-VHH,p246,p246_f035_rep8,S27D S28T,-1,BUILT,REVIEW,COION,71088,1,22087,2,0,0+unknown,NOT_RUN,NOT_RUN,parent_vs_offspring/p246/p246__to__p246_f035_rep8/CD3-VHH,
+p246__to__p246_f035_rep8,,VHH,p246,p246_f035_rep8,S27D S28T,-1,BUILT,REVIEW,COION,30257,1,9481,4,0,0+unknown,NOT_RUN,NOT_RUN,parent_vs_offspring/p246/p246__to__p246_f035_rep8/VHH,

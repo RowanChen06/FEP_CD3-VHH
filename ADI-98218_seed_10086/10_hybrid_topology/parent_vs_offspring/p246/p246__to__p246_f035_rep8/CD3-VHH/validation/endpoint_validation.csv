@@ -1,0 +1,3 @@
+lambda,reference,natom,water_count,net_charge_e,topology_status,geometry_status,inactive_bonds,inactive_angles,inactive_dihedrals,numeric_engine,numerical_status,energy_max_error,force_max_error,force_rms_error,pmemd_status
+0,p246,71062,22087,-0.00000019,PASS,PASS,27,50,159,off,NOT_RUN,,,,NOT_RUN
+1,p246_f035_rep8,71065,22087,-0.00000018,PASS,PASS,23,42,132,off,NOT_RUN,,,,NOT_RUN

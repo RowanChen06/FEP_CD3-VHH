@@ -1,0 +1,11 @@
+Endpoint p246_f035_rep8 lambda 1
+&cntrl
+  imin=1, maxcyc=1, ncyc=1, ntmin=2, ntpr=1,
+  irest=0, ntx=1, ntb=1, ntp=0, igb=0, ntc=1, ntf=1,
+  cut=10.0, icfe=1, ifsc=1, clambda=1.0,
+  gti_add_sc=1, gti_bat_sc=1, gti_output=1,
+  timask1='@348-369,1792',
+  timask2='@1725-1750',
+  scmask1='@353-356,364-367,1792',
+  scmask2='@1730-1734,1742-1748',
+/

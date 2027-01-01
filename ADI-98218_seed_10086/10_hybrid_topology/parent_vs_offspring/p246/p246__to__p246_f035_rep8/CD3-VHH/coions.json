@@ -1,0 +1,21 @@
+{
+  "delta_charge_e": -1,
+  "mode": "coion",
+  "selected": [
+    {
+      "atom": 4759,
+      "species": "Cl-",
+      "decision_id": "0e155a33b3167951b6002badea7801e7466d14093a3608c8542a87cfbb32ab7b",
+      "stable_partners": "",
+      "fraction_partner": "",
+      "span_partner": "",
+      "max_fraction": 0.0,
+      "max_span_ps": 0.0,
+      "frames": 200,
+      "charge_e": -1,
+      "solute_A": 32.246447776285606,
+      "site_A": 44.72273032349141,
+      "hybrid_atom": 4785
+    }
+  ]
+}

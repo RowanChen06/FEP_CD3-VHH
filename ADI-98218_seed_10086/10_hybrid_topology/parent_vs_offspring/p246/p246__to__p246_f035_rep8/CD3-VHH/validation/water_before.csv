@@ -1,0 +1,4 @@
+oxygen,water_residue,endpoint,residue,resname,atom,atom_name,water_atom,water_name,distance_A,lj_kcal,severity,cause
+11132,2578,B,218,THR,3284,CG2,11132,O,2.175094,64.07265,BLOCK,LJ
+24284,6962,B,217,ASP,3275,OD2,24284,O,1.163775,76391.37749,BLOCK,DISTANCE
+24284,6962,B,217,ASP,3273,CG,24284,O,2.264472,34.13992,BLOCK,LJ

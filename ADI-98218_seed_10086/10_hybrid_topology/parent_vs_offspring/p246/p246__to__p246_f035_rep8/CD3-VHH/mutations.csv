@@ -1,0 +1,3 @@
+position,amber,before,after,template_a,template_b,mutation
+27,217,S,D,SER,ASP,S27D
+28,218,S,T,SER,THR,S28T
