@@ -1077,6 +1077,60 @@ class Handoff(Temporary):
         self.assertEqual(endpoints.check(self.case, self.args)["status"], "FAIL")
         self.assertEqual(stamp, common.stamp(endpoint))
 
+    def test_dynamics_requires_each_restart_topology_and_trajectory(self):
+        self.segment(5)
+        self.assertEqual(self.inspect(), "PASS")
+        self.segment(7)
+        self.segment(8)
+        self.assertTrue(common.already_done(self.case, 8))
+        for stage, label, previous, source in (
+            (7, "heat", 5, "min2.rst7"),
+            (8, "npt1", 7, "heat.rst7"),
+            (8, "npt2", 8, "npt1.rst7"),
+            (8, "npt3", 8, "npt2.rst7"),
+        ):
+            path = common.receipt(self.case, stage, label)
+            raw = path.read_bytes()
+            for kind, file, message in (
+                ("inputs", self.case.directory(previous) / source, "前序坐标"),
+                ("inputs", self.case.directory(4) / "system.prmtop", "建模拓扑"),
+                ("outputs", f"{label}.nc", "必要产物"),
+                ("outputs", f"{label}.engine.log", "必要产物"),
+            ):
+                with self.subTest(label=label, file=file):
+                    info = json.loads(raw)
+                    key = file.relative_to(self.root).as_posix() if kind == "inputs" else file
+                    del info[kind][key]
+                    path.write_text(json.dumps(info))
+                    with self.assertRaisesRegex(ValueError, message):
+                        common.verify(self.case, stage, label)
+                    path.write_bytes(raw)
+                    common.verify(self.case, stage, label)
+
+    def test_orphan_logs_and_check_products_block_before_launch(self):
+        self.segment(5)
+        for stage, name in ((6, "gradient_tail.csv"), (7, "heat.engine.log")):
+            orphan = self.case.directory(stage) / name
+            orphan.parent.mkdir(parents=True, exist_ok=True)
+            orphan.write_text("preserved")
+            before = list(self.calls)
+            with (
+                patch.object(sys, "argv", ["test", "--all", "--status"]),
+                patch.object(common, "cases", return_value=[self.case]),
+                patch.object(common, "engine", side_effect=AssertionError),
+            ):
+                self.assertEqual(common.main(stage, self.fail, "test"), 1)
+            with self.assertRaisesRegex(ValueError, "Untracked output"):
+                if stage == 6:
+                    self.inspect()
+                else:
+                    self.segment(7)
+            self.assertEqual(self.calls, before)
+            self.assertEqual(orphan.read_text(), "preserved")
+            if stage == 6:
+                orphan.unlink()
+                self.assertEqual(self.inspect(), "PASS")
+
     def test_incomplete_or_stale_receipts(self):
         self.segment(5)
         record = common.receipt(self.case, 5, "min1")

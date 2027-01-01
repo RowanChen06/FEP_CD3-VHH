@@ -67,7 +67,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 结果在 `11_window_eq_prod/<relative_dir>/<system>/[transformation_id/]runs/<label>/`，默认标签 `default`。这些文件保存在运行机器上，需另行备份。
 
-- `run_manifest.json` 记录输入。每段启动和发布完成记录前复查上游及人工决定。撤回 HIS 确认或第 6 步异常批准会阻止相关端点继续通过验收。
+- `run_manifest.json` 记录输入。每段启动和发布完成记录前复查上游及人工决定。若撤回 HIS 确认、第 6 步异常批准，或改选第 9 步末态，相关任务会暂停。其他端点的选版不受影响。
 - `window_status*.csv` 列出进度和能量块数。[日志检查](logs.py)按每个 `NSTEP` 核对累计块数，忽略重复区域和平均值。整段每帧各 λ 势能都相同时拒收。相邻状态的 ΔU 仅用于诊断。
 - 轨迹每 50 ps 保存一帧。补偿离子距溶质重原子小于 5 Å 标记 `ION_CONTACT`。保存帧可能漏掉短时接触，后续还需评估约束自由能和有限尺寸效应。
 - 中断后用相同命令和标签补算缺段。换机可加 `--verify-all` 深检。更换 PMEMD 或修改协议时使用新标签重新准备和验证。

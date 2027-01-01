@@ -397,6 +397,13 @@ def main(
                     outcomes[case.name, case.system] = {"status": "SKIP", "quality": quality}
                     skipped += 1
                     continue
+                if stage >= 5:
+                    from md_workflow import handoff
+
+                    for part in LABELS[stage]:
+                        if receipt(case, stage, part).is_file():
+                            continue
+                        handoff.check_destination(case, stage, part)
                 if args.status:
                     partial = [k for k in LABELS[stage] if receipt(case, stage, k).is_file()]
                     if stage == 5:
@@ -410,16 +417,6 @@ def main(
                             + (f" (verified {','.join(partial)})" if partial else "")
                         )
                     continue
-                if stage >= 5:
-                    for part in LABELS[stage]:
-                        if receipt(case, stage, part).is_file():
-                            continue
-                        files = [f"{part}.{ext}" for ext in ("in", "out", "mdinfo", "rst7", "nc")]
-                        if stage == 5:
-                            files.extend([f"{part}.engine.log", f"{part}.metrics.json"])
-                        for filename in files:
-                            output = path / filename
-                            require(not os.path.lexists(output), f"Untracked output exists: {output}")
                 if stage >= 5 and not args.dry_run:
                     previous, name = PREVIOUS[stage, LABELS[stage][0]]
                     required = receipt(case, previous, name)
@@ -596,13 +593,15 @@ def receipt(case, stage, label):
 
 
 def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
-    """Validate the exact files belonging to this design before continuing."""
+    """逐段核对输入与全部必要产物，禁止跨体系、跨轮次复用。"""
+    from md_workflow import handoff
+
     path = receipt(case, stage, label)
     if stage == 5 and label == ROUNDS[0]:
         from md_workflow.compat import check_layout
 
         check_layout(path.parent)
-    info = json.loads(path.read_text(encoding="utf-8"))
+    info = handoff.read_record(path)
     require(
         info["identity"] == case.identity and info["stage"] == stage and info["label"] == label,
         f"Wrong endpoint or stage: {path}",
@@ -619,36 +618,9 @@ def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
             info.get("project_inputs") == current,
             f"第 {stage} 步 {label} 参数或共享程序不匹配，请先归档受影响的输出和后续阶段 {path}",
         )
-        previous = verify(case, *PREVIOUS[stage, label])
-        require(previous.relative_to(ROOT).as_posix() in info["inputs"], f"缺少前序记录 {previous}")
-        if stage == 5:
-            expected = {f"{label}.{ext}" for ext in ("in", "out", "rst7", "engine.log")}
-            expected.add(f"{label}.metrics.json")
-            require(expected <= info["outputs"].keys(), f"最小化完成记录缺少必要产物 {path}")
-        elif stage == 6:
-            from md_workflow.diagnostics import check_outputs
-
-            require(
-                set(check_outputs(case)) <= info["outputs"].keys(),
-                f"第 6 步完成记录缺少复核产物 {path}",
-            )
-        if stage in (5, 6, 7):
-            # 即使收据编号正确，也要核对实际使用的坐标，禁止跨轮跳接或沿用旧复核。
-            source_stage, source_label = PREVIOUS[stage, label]
-            if stage == 7:
-                source_stage, source_label = 5, LABELS[5][-1]
-            restart = "system.inpcrd" if source_stage == 4 else f"{source_label}.rst7"
-            source = case.directory(source_stage) / restart
-            require(source.relative_to(ROOT).as_posix() in recorded, f"缺少前序坐标 {source}")
-        if stage in (5, 6):
-            initial = case.directory(4) / "system.inpcrd"
-            require(initial.relative_to(ROOT).as_posix() in recorded, f"缺少建模初态 {initial}")
-        if stage == 6:
-            first = case.directory(5) / f"{ROUNDS[0]}.rst7"
-            require(first.relative_to(ROOT).as_posix() in recorded, f"缺少第一轮坐标 {first}")
-        if stage == 8 and current["parameters"]["restraint_wt"]:
-            reference = case.directory(5) / f"{ROUNDS[-1]}.rst7"
-            require(reference.relative_to(ROOT).as_posix() in recorded, f"缺少约束参考 {reference}")
+        verify(case, *PREVIOUS[stage, label])
+        handoff.check_sources(case, stage, label, recorded, current["parameters"])
+        handoff.check_products(case, stage, label, info["outputs"])
         if stage == 7:
             from md_workflow.review import require_ready
 
@@ -677,7 +649,9 @@ def verify(case, stage, label, *, expected_inputs=None, required_outputs=()):
 
 @contextmanager
 def publish(case, stage, label, inputs, outputs, *, settings=None):
-    """Preserve failed scratch directories for diagnosis. Publish the receipt last."""
+    """保留未完成目录供排查，产物齐备后最后发布完成记录。"""
+    from md_workflow import handoff
+
     path = receipt(case, stage, label)
     dest = path.parent
     dest.mkdir(parents=True, exist_ok=True)
@@ -692,15 +666,19 @@ def publish(case, stage, label, inputs, outputs, *, settings=None):
         if stage in (5, 6, 7, 8):
             project_inputs = protocol_inputs(stage, label)
             require(settings == project_inputs["parameters"], f"批次启动后 {label} 参数有变化")
-            require(receipt(case, *PREVIOUS[stage, label]) in inputs, f"{label} 缺少交接记录")
         fingerprints = {p.relative_to(ROOT).as_posix(): digest(p) for p in inputs}
+        if stage in (5, 6, 7, 8):
+            handoff.check_sources(case, stage, label, fingerprints, settings)
         if path.exists():
             verify(case, stage, label, expected_inputs=fingerprints, required_outputs=outputs)
             print(f"  SKIP verified {label}")
             yield None
             return
-        for name in outputs:
-            require(not os.path.lexists(dest / name), f"Untracked output exists: {dest / name}")
+        if stage in (5, 6, 7, 8):
+            handoff.check_destination(case, stage, label, outputs)
+        else:
+            for name in outputs:
+                require(not os.path.lexists(dest / name), f"Untracked output exists: {dest / name}")
         work = Path(tempfile.mkdtemp(prefix=f".{label}-", dir=dest))
         try:
             yield work
@@ -737,6 +715,7 @@ def publish(case, stage, label, inputs, outputs, *, settings=None):
                 require(
                     project_inputs == protocol_inputs(stage, label), f"{label} 运行期间参数或程序已变化"
                 )
+                handoff.check_products(case, stage, label, files)
                 meta["project_inputs"] = project_inputs
             if stage >= 4:
                 meta["large_files"] = {}

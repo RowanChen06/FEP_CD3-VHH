@@ -71,13 +71,13 @@ class Source:
         self.case = case
         self.cfg = cfg
         self.disulfides = disulfides
-        self.seen = self.original = self.stats = None
+        self.choice = self.seen = self.original = self.stats = None
         self.ids = self.cavities = self.history = None
 
     def verify(self):
         files = endpoint_paths(self.case)
         if self.seen is None:
-            verify_endpoint(self.case, self.disulfides)
+            self.choice = verify_endpoint(self.case, self.disulfides)
             self.seen = [(path, digest(path)) for path in files]
         else:
             require(
@@ -214,7 +214,8 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None):
                     row.update(status="WAITING", error=f"等待第 9 步末态报告 {', '.join(missing)}")
                     continue
             source.verify()
-            verify_endpoint(plan.b, disulfides)
+            choice = verify_endpoint(plan.b, disulfides)
+            reviews = (*tables, source.choice, choice)
             if mode == "check":
                 if plan.delta:
                     trajectory_digest(plan.a)
@@ -224,19 +225,20 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None):
             if mode != "suggest":
                 approvals(plan, expected, book, waters)
             if mode == "suggest" or (mode == "review" and deep):
-                drafts.append((plan, row, source.collect(plan, expected, book, waters, deep)))
+                draft = source.collect(plan, expected, book, waters, deep)
+                drafts.append((plan, row, draft, choice))
                 continue
+            _check_tables(*reviews)
             if mode == "review":
                 row.update(status="APPROVED")
                 continue
-            _check_tables(*tables)
             if mode == "status":
                 row.update(verify_result(plan.directory, expected), status="VERIFIED")
                 continue
             require(mode == "run", "仅 --run 可构建混合拓扑")
-            with publication(plan, expected, reviews=tables) as (work, outcome):
+            with publication(plan, expected, reviews=reviews) as (work, outcome):
                 if work is None:
-                    _check_tables(*tables)
+                    _check_tables(*reviews)
                     row.update(outcome, status="SKIP")
                     continue
                 from .build import build, load_physical
@@ -262,14 +264,16 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None):
             _failed(row, exc)
     if drafts:
         try:
-            source.scan([d for _, _, d in drafts])
-            for plan, row, draft in drafts:
+            source.scan([d for _, _, d, _ in drafts])
+            source.choice.check_unchanged()
+            for plan, row, draft, choice in drafts:
                 try:
+                    choice.check_unchanged()
                     source.finish(plan, draft, row, book, waters, mode)
                 except Exception as exc:
                     _failed(row, exc)
         except Exception as exc:
-            for _, row, _ in drafts:
+            for _, row, _, _ in drafts:
                 _failed(row, exc)
     for plan, row in zip(plans, rows, strict=True):
         details = row.get("quality", "") if row.get("quality") != row.get("status") else ""

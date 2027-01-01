@@ -69,11 +69,12 @@ def verify_disulfides(cases, deep=False):
 
 def verify_endpoint(case, disulfides=None):
     """第 9 步表需与当前重启、参数及拓扑相符。只读复核不改写原表。"""
-    target = selection.selected(case)
+    choice = selection.confirmation(case)
     if disulfides is None:
         disulfides = verify_disulfides([case])
     disulfides.check_unchanged()
-    selection.verify_report(case, target)
+    selection.verify_report(case, choice.target)
+    return choice
 
 
 def trajectory_digest(case):
@@ -96,6 +97,7 @@ def fingerprints(plan):
         ROOT / "residues.py",
         ROOT / "fep_common.py",
         repo / "md_workflow/endpoints.py",
+        repo / "md_workflow/handoff.py",
         repo / "md_workflow/segments.py",
         repo / "md_workflow/selection.py",
         *endpoint_paths(plan.a),

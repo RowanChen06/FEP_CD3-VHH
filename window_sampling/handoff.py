@@ -118,8 +118,9 @@ class EndpointApprovals:
     固定产物仍核对摘要。可编辑表变化后按原有规则重新判定，只改备注不撤销批准。
     """
 
-    def __init__(self, case):
+    def __init__(self, case, choice=None):
         self.case = case
+        self.choice = choice if choice is not None else selection.confirmation(case)
         self.his = fep_common.his_review()
         self.his_files = tuple(self.his.HERE / name for name in (TABLE, DETAILS, EXCEPTIONS))
         self.minimum = ROOT / fep_common.MIN_CHECK_DIR / "min_review.csv"
@@ -145,6 +146,8 @@ class EndpointApprovals:
 
     def check_unchanged(self):
         with self._lock:
+            # 启动与发布都复查第 9 步。即使 HIS 和最小化表没变，选版也可能已撤回。
+            self.choice.check_unchanged()
             for path, sha in self.fixed.items():
                 check(digest(path) == sha, f"人工复核对应的端点记录已改变 {path}")
             current = self._state()
@@ -224,8 +227,8 @@ def verified_jobs(plans, cfg, hcfg, args):
     static = {p: digest(p) for p in [CONFIG, hybrid.CONFIG, MANIFEST, ROOT / "design_manifest.csv"]}
     approvals = {}
     for key, case in unique.items():
-        records.verify_endpoint(case, ds)
-        approvals[key] = EndpointApprovals(case)
+        choice = records.verify_endpoint(case, ds)
+        approvals[key] = EndpointApprovals(case, choice)
     jobs = []
     for p in plans:
         base = p.directory

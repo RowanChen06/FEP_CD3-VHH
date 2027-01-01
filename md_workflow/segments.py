@@ -46,20 +46,25 @@ def _rows(path, sha, fields):
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream, strict=True)
         require(tuple(reader.fieldnames or ()) == fields, f"请保留原始列名及顺序 {path}")
-        rows = {}
+        rows, by_endpoint = {}, {}
         for row in reader:
             require(None not in row and None not in row.values(), f"复核表列数错误 {path}")
             key = tuple(row[k] for k in fields[:3])
             require(all(key) and key not in rows, f"缺少或重复的任务 {key}，请核对 {path}")
             rows[key] = row
+            by_endpoint.setdefault(key[:2], {})[key] = row
     require(digest(path) == sha, f"读取期间表格有变化 {path}")
-    return rows
+    return rows, by_endpoint
 
 
-def rows(stage, fields):
+def rows(stage, fields, *, endpoint=None):
+    """每版表格只建立一次索引，避免每次检查一个窗口都遍历所有端点的审批。"""
     path = table(stage)
     require(not path.is_symlink(), f"表格不能使用符号链接 {path}")
-    return _rows(path, digest(path), fields) if path.exists() else {}
+    if not path.exists():
+        return {}
+    records, grouped = _rows(path, digest(path), fields)
+    return records if endpoint is None else grouped.get(endpoint, {})
 
 
 def append_rows(stage, fields, additions):
@@ -186,11 +191,8 @@ def checked(case, name=BASE):
     """验证至指定版本为止的整条重启链。不能由目录修改时间或文件名推定已通过。"""
     index, _ = parse(name)
     previous = segment(case)
-    original = common.verify(case, 8, BASE)
-    outputs = json.loads(original.read_text())["outputs"]
-    require(
-        all(previous.file(k).name in outputs for k in OUTPUTS), f"NPT3 记录缺少必要产物 {original}"
-    )
+    # verify 已逐段核对三段 NPT 的起点和必需产物。
+    common.verify(case, 8, BASE)
     params = dynamics()[BASE]
     if not index:
         return previous, params

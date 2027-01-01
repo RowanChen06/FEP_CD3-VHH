@@ -153,6 +153,24 @@ class ApprovalTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "已生成"):
                     guards[0].check_unchanged()
 
+    def test_pending_npt_extension_blocks_launch_even_with_cached_approvals(self):
+        from md_workflow import segments
+
+        with approval_copy("ADI-98218_seed_10086", "p246_f025_rep11") as data:
+            child, parent, _, _ = data
+            gate = handoff.EndpointApprovals(child)
+            other = handoff.EndpointApprovals(parent)
+            job = SimpleNamespace(watch={}, tables=(gate,))
+            job.unchanged = lambda: handoff.Job.unchanged(job)
+            job.unchanged()
+            path = segments.table(8)
+            path.parent.mkdir()
+            values = (child.name, child.system, "npt3", "a" * 64, "2000", "EXTEND", "continue")
+            common.write_csv(path, [dict(zip(segments.PLAN, values, strict=True))])
+            other.check_unchanged()
+            with self.assertRaisesRegex(ValueError, "未完成"):
+                engine.execute(job, "dummy", "0", path.parent, "", "", "", False)
+
     def test_minimum_withdrawal_blocks_launch_and_publication(self):
         with approval_copy("h-NbBCII10", "p602_f035_rep11") as data:
             child, parent, _, minimum = data

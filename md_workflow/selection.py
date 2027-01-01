@@ -5,22 +5,45 @@
 import argparse
 import csv
 import json
+from dataclasses import dataclass
+from functools import lru_cache
 from hashlib import sha256
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 
 import fep_common as common
 from fep_common import digest, read_csv, require
 
 from . import endpoints
-from .segments import BASE, PLAN, append_rows, parse, rows, segment, version, versions
+from .segments import (
+    BASE,
+    PLAN,
+    Segment,
+    append_rows,
+    parse,
+    rows,
+    segment,
+    version,
+    versions,
+)
 
 FIELDS = ("design_id", "system", "evidence_sha256", "candidates", "selected", "decision", "reason")
 
 
-def candidates(case):
+@lru_cache(maxsize=256)
+def _report(path, sha):
+    """仅共享同一份报告的不可变内容，切换版本和批准状态仍逐次检查。"""
+    rows = read_csv(path)
+    require(len(rows) == 1, f"末态报告应只有一行 {path}")
+    require(digest(path) == sha, f"读取期间末态报告有变化 {path}")
+    return MappingProxyType(rows[0])
+
+
+def candidates(case, *, chain=None):
     """每份候选报告与其版本、端点、完成记录一起指纹化，其他端点的审批互不影响。"""
     states, hashes = {}, []
-    for name in versions(case):
+    if chain is None:
+        chain = versions(case)
+    for name in chain:
         item = segment(case, name)
         require(
             item.record.is_file() and not item.record.is_symlink(), f"续跑尚未完成 {item.record}"
@@ -29,9 +52,8 @@ def candidates(case):
         status, report = "MISSING", ""
         if item.report.exists():
             require(item.report.resolve() == item.report, f"报告路径重定向 {item.report}")
-            saved = read_csv(item.report)
-            require(len(saved) == 1, f"末态报告应只有一行 {item.report}")
-            row = saved[0]
+            report = digest(item.report)
+            row = _report(item.report, report)
             status = row["status"]
             require(
                 row["design_id"] == case.name
@@ -44,7 +66,6 @@ def candidates(case):
             if status != "FAIL":
                 key = "npt3_receipt_sha256" if name == BASE else "segment_receipt_sha256"
                 require(row[key] == record, f"末态报告已过期 {item.report}")
-            report = digest(item.report)
         states[name] = status
         hashes.append((name, record, report))
     fingerprint = sha256(json.dumps(hashes).encode()).hexdigest()
@@ -69,14 +90,32 @@ def proposal(case):
     )
 
 
+@dataclass(frozen=True)
+class Confirmation:
+    """固定本端点经核对的版本与证据。其他端点的编辑或补充说明不影响本任务。"""
+
+    case: common.Case
+    target: Segment
+    evidence: str | None
+
+    def check_unchanged(self):
+        current = confirmation(self.case)
+        require(
+            current.target == self.target and current.evidence == self.evidence,
+            f"{self.case.name} {self.case.system} 第 9 步末态选择或证据已改变，请重新核对",
+        )
+
+
 def selected(case, *, explicit=False):
+    return confirmation(case, explicit=explicit).target
+
+
+def confirmation(case, *, explicit=False):
     """无续跑或人工选版记录的旧端点沿用 npt3。已有续跑时禁止静默回退。"""
     key = (getattr(case, "name", None), getattr(case, "system", None))
-    choices = rows(9, FIELDS)
+    choices = rows(9, FIELDS, endpoint=key)
     chain = versions(case)
-    for task, plan in rows(8, PLAN).items():
-        if task[:2] != key:
-            continue
+    for plan in rows(8, PLAN, endpoint=key).values():
         require(plan["decision"] in {"EXTEND", "HOLD", "PENDING"}, f"{key} 续跑决定无效")
         if plan["decision"] == "EXTEND":
             i = parse(plan["source"])[0]
@@ -90,9 +129,9 @@ def selected(case, *, explicit=False):
                 digest(segment(case, chain[i]).record) == plan["source_sha256"],
                 f"{key} 计划来源已改变，暂停交接",
             )
-    if not explicit and chain == [BASE] and not any(k[:2] == key for k in choices):
-        return segment(case)
-    states, fingerprint = candidates(case)
+    if not explicit and chain == [BASE] and not choices:
+        return Confirmation(case, segment(case), None)
+    states, fingerprint = candidates(case, chain=chain)
     row = choices.get((*key, fingerprint))
     require(
         row and row["candidates"] == description(states),
@@ -105,7 +144,7 @@ def selected(case, *, explicit=False):
     )
     name = row["selected"]
     require(states.get(name) == "PASS", f"{key} 所选末态 {name!r} 没有通过第 9 步")
-    return segment(case, name)
+    return Confirmation(case, segment(case, name), fingerprint)
 
 
 def verify_report(case, target):
@@ -114,17 +153,19 @@ def verify_report(case, target):
         target.report.is_file() and not target.report.is_symlink(),
         f"缺少第 9 步末态报告 {target.report}",
     )
-    saved = read_csv(target.report)
-    require(len(saved) == 1 and saved[0]["status"] == "PASS", f"第 9 步尚未通过 {target.report}")
+    sha = digest(target.report)
+    saved = _report(target.report, sha)
+    require(saved["status"] == "PASS", f"第 9 步尚未通过 {target.report}")
     args = SimpleNamespace(status=True, dry_run=False, version=target.version)
     endpoints.prepare(args)
     current = endpoints.check(case, args)
     require(current["status"] == "PASS", f"当前端点检查未通过 {case.name} {current['notes']}")
     for field in endpoints.fields(target.version):
         require(
-            str(current.get(field, "")) == saved[0][field],
+            str(current.get(field, "")) == saved[field],
             f"第 9 步 {case.name} {case.system} 的 {field} 已失效，请核对末态报告",
         )
+    require(digest(target.report) == sha, "复核期间末态报告变化")
     require(selected(case) == target, "复核期间末态选择变化")
 
 

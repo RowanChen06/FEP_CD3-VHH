@@ -18,6 +18,7 @@ import test_md_protocol as fixtures
 from amber_io import read_restart
 from synthetic_nc import make_trajectory
 
+from hybrid_topology import cli as hybrid_cli
 from hybrid_topology import records
 from md_workflow import endpoints, extension, extension_export, segments, selection
 
@@ -194,6 +195,73 @@ class Extension(unittest.TestCase):
             records.endpoint_paths(self.case)
         self.assertEqual(selection.selected(other).version, "npt3")
 
+    def test_queued_selection_rechecks_decisions_but_parses_each_report_once(self):
+        self.extend()
+        self.cli(9, "--extension", self.target.version, "--run")
+        self.edit(9, decision="APPROVE", selected=self.target.version, reason="verified")
+        selection._report.cache_clear()
+        with patch.object(selection, "read_csv", wraps=common.read_csv) as read:
+            choice = records.verify_endpoint(self.case, Mock())
+            self.assertEqual(choice.target, self.target)
+            choice.check_unchanged()
+            self.edit(9, reason="updated explanation")
+            choice.check_unchanged()
+            self.edit(9, selected="npt3")
+            with self.assertRaisesRegex(ValueError, "末态选择"):
+                choice.check_unchanged()
+            self.edit(9, decision="HOLD", selected=self.target.version)
+            with self.assertRaisesRegex(ValueError, "人工确认"):
+                choice.check_unchanged()
+            self.assertEqual(read.call_count, 2)
+            self.edit(9, decision="APPROVE")
+            self.target.report.write_bytes(self.target.report.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "证据变化"):
+                choice.check_unchanged()
+            self.assertEqual(read.call_count, 3)
+
+    def test_withdrawn_choice_blocks_water_suggestions_during_scan(self):
+        self.extend()
+        self.cli(9, "--extension", self.target.version, "--run")
+        self.edit(9, decision="APPROVE", selected=self.target.version, reason="ready")
+        choice = selection.confirmation(self.case)
+        plan = SimpleNamespace(
+            a=self.case, b=self.case, identity={}, directory=self.f.tmp / "hybrid", flags=[]
+        )
+        for endpoint in (0, 1):
+            approvals = [Mock(), Mock()]
+            approvals[endpoint] = choice
+            self.edit(9, decision="APPROVE")
+            with (
+                self.subTest(endpoint=endpoint),
+                patch.object(hybrid_cli, "HERE", self.f.tmp),
+                patch.object(hybrid_cli, "endpoint_paths", return_value=(self.target.report,)),
+                patch.object(hybrid_cli, "verify_endpoint", side_effect=approvals),
+                patch.object(hybrid_cli, "identity", return_value={}),
+                patch.object(hybrid_cli.Source, "collect", return_value={}),
+                patch.object(
+                    hybrid_cli.Source, "scan", side_effect=lambda _: self.edit(9, decision="HOLD")
+                ),
+                patch.object(hybrid_cli.Source, "finish", side_effect=AssertionError),
+            ):
+                row = hybrid_cli.group([plan], {}, "suggest", False, waters=Mock())[0]
+                self.assertEqual(row["status"], "FAIL")
+                self.assertIn("人工确认", row["error"])
+                self.assertNotIn("water_proposal", row)
+                self.assertFalse(plan.directory.exists())
+
+    def test_new_extension_or_removed_explicit_choice_blocks_waiting_work(self):
+        self.cli(9, "--suggest")
+        self.edit(9, decision="APPROVE", selected="npt3", reason="verified")
+        choice = selection.confirmation(self.case)
+        segments.table(9).unlink()
+        with self.assertRaisesRegex(ValueError, "末态选择"):
+            choice.check_unchanged()
+        automatic = selection.confirmation(self.case)
+        self.cli(8, "--suggest")
+        self.edit(8, decision="EXTEND", reason="continue")
+        with self.assertRaisesRegex(ValueError, "未完成"):
+            automatic.check_unchanged()
+
     def test_repeat_extension_blocks_previous_approval_and_remembers_history(self):
         self.extend()
         self.cli(9, "--extension", self.target.version, "--run")
@@ -233,6 +301,24 @@ class Extension(unittest.TestCase):
         before = common.stamp(self.target.report)
         self.assertEqual(self.cli(9, "--extension", self.target.version, "--run"), 1)
         self.assertEqual(common.stamp(self.target.report), before)
+
+    def test_partial_export_only_rolls_back_its_own_link(self):
+        directory = self.f.tmp / "copies"
+        work = directory / "work"
+        work.mkdir(parents=True)
+        parm, nc = directory / "copy.prmtop", directory / "copy.nc"
+        for path in (parm, nc):
+            (work / path.name).write_text("new")
+        nc.write_text("keep trajectory")
+        with self.assertRaises(FileExistsError):
+            extension_export._publish_pair(work, parm, nc)
+        self.assertFalse(parm.exists())
+        self.assertEqual(nc.read_text(), "keep trajectory")
+        parm.write_text("keep topology")
+        with self.assertRaises(FileExistsError):
+            extension_export._publish_pair(work, parm, nc)
+        self.assertEqual(parm.read_text(), "keep topology")
+        self.assertEqual(nc.read_text(), "keep trajectory")
 
     def test_export_reuses_complete_copies_and_rejects_damage(self):
         self.extend()

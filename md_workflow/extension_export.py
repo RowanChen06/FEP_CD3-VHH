@@ -4,6 +4,7 @@
 
 import os
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -51,6 +52,19 @@ def verify_copy(topology, full, parm, nc, params):
             )
 
 
+def _publish_pair(work, parm, nc):
+    """在目录锁内成对发布。第二个链接失败时仅回收本次刚创建的第一个链接。"""
+    source = work / parm.name
+    os.link(source, parm)
+    try:
+        os.link(work / nc.name, nc)
+    except BaseException:
+        with suppress(FileNotFoundError):
+            if os.path.samestat(source.lstat(), parm.lstat()):
+                parm.unlink()
+        raise
+
+
 def export(case, target):
     with locked(target.directory):
         _, params = checked(case, target.version)
@@ -82,7 +96,6 @@ def export(case, target):
                     raise ValueError(f"CPPTRAJ 导出失败 {(result.stdout + result.stderr)[-800:]}")
                 verify_copy(top, full, work / parm.name, work / nc.name, params)
                 checked(case, target.version)
-                for path in (parm, nc):
-                    os.link(work / path.name, path)
+                _publish_pair(work, parm, nc)
         for path in (parm, nc):
             print(f"{digest(path)}  {path}")
