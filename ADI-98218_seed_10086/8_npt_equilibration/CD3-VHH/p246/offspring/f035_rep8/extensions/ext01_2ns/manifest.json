@@ -1,0 +1,74 @@
+{
+  "blocks_1based": [
+    [
+      1,
+      100
+    ],
+    [
+      101,
+      200
+    ],
+    [
+      201,
+      300
+    ],
+    [
+      301,
+      400
+    ]
+  ],
+  "commit": "9fab948aff7eba5a43e7c080ec0e48b853255a35",
+  "engine": "pmemd.cuda",
+  "finished_at": "2027-01-01T15:19:06.715544+08:00",
+  "gpu": "GPU-87b58372-8b15-e472-48b6-2f12b87e042b",
+  "identity": {
+    "design_id": "p246_f035_rep8",
+    "endpoint_subdir": "p246/offspring/f035_rep8",
+    "generated_sha256": "02af508c50b354c7861deef64ea8856c11b3ee052c5719f085a06bbca538d77b",
+    "h_sequence_sha256": "b549f46e07ad2c8b53cc689a7bf785dc6262a892763aaee43caf5e3a10ed0f0b",
+    "mutations": "S27D S28T",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "CD3-VHH"
+  },
+  "outputs": {
+    "ext01.engine.log": "cde5e7d17e64813704a51a756095eaf585d28601c664fa68a1f27038b6399fcc",
+    "ext01.in": "f7972027e731e89a9e8375d03b82066f8a8a613e5a83911b91327aa5e4c45bc8",
+    "ext01.mdinfo": "3ee43f59b8514e587062901a1dbafe32a83b707d1f61c7a846b40d0e0c7d03b8",
+    "ext01.nc": "cde2ebe720d2fcc0d63d6d5fd84c75bf7b6fd983bc7932d9ba8869a55691df6e",
+    "ext01.out": "b81c56b666588526b7c94cebad4d40ef0e00b21169289bca3251189e92a96204",
+    "ext01.rst7": "a15619b6558360c6480f3904bec28ce410362399b8d765c96b0ed08ec1263742"
+  },
+  "parameters": {
+    "cutoff_angstrom": 10.0,
+    "dt_ps": 0.002,
+    "end_ps": 4200.0,
+    "frames": 400,
+    "gamma_ln": 1.0,
+    "nstlim": 1000000,
+    "ntpr": 500,
+    "ntwr": 25000,
+    "ntwx": 2500,
+    "pressure_bar": 1.0,
+    "restraint_atoms": [
+      "N",
+      "CA",
+      "C",
+      "O",
+      "OXT"
+    ],
+    "restraint_wt": 0.0,
+    "temperature_K": 300.0
+  },
+  "restart_sha256": "e14b6feefb579e216b412a674051066f61526af4aa9880b812053b7a03f9bffb",
+  "schema": 1,
+  "script_sha256": "f359de41e5eac36490fe9e9f53f5d6a0608f69f20d69f5482450ae2cea9c3aa5",
+  "source": "npt3",
+  "source_sha256": "ed6c79e86fe5f8499df4b820a98d8aeba6a0d4e9a5d9267bbfddc05907cb98d7",
+  "start_ps": 2200.0,
+  "started_at": "2027-01-01T15:07:10.602379+08:00",
+  "status": "DONE",
+  "topology_sha256": "6fba8a7b79817b8da4ff0f53c98d7df300ad0a5dd3ba02412cf7bcd33d0491ce",
+  "trajectory": "8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep8/extensions/ext01_2ns/ext01.nc",
+  "trajectory_bytes": 340927216,
+  "version": "ext01_2ns"
+}

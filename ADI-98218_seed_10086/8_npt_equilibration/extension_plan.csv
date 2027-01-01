@@ -1,0 +1,3 @@
+design_id,system,source,source_sha256,duration_ps,decision,reason
+p246,CD3-VHH,npt3,47333b1f30fa96f6f6c7c0d125adc16679f02f102aed33d65533ad9b37f28341,2000,EXTEND,复核 CD3 对齐后的 VHH 相对位姿稳定性。
+p246_f035_rep8,CD3-VHH,npt3,ed6c79e86fe5f8499df4b820a98d8aeba6a0d4e9a5d9267bbfddc05907cb98d7,2000,EXTEND,复核界面接触减少及 H100–106 环区变化。
