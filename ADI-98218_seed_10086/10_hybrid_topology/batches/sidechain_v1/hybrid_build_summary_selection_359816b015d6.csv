@@ -1,0 +1,3 @@
+comparison_id,transformation_id,system,step_from,step_to,mutations,delta_charge_e,status,quality,review_codes,hybrid_natom,coion_count,water_count,moved_waters,moved_solvent_ions,kept_waters,parmed,numerical_status,pmemd_status,directory,error
+p246__to__p246_f015_rep3,,CD3-VHH,p246,p246_f015_rep3,S27N S28N,0,BUILT,PASS,,71090,0,22087,6,1,0,0+unknown,NOT_RUN,NOT_RUN,batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH,
+p246__to__p246_f015_rep3,,VHH,p246,p246_f015_rep3,S27N S28N,0,BUILT,PASS,,30259,0,9481,5,0,0,0+unknown,NOT_RUN,NOT_RUN,batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/VHH,

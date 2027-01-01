@@ -1,0 +1,112 @@
+{
+  "status": "PASS",
+  "removed_angles": [
+    {
+      "atoms_1_based": [
+        348,
+        346,
+        1725
+      ]
+    },
+    {
+      "atoms_1_based": [
+        368,
+        370,
+        1751
+      ]
+    }
+  ],
+  "removed_dihedrals": [
+    {
+      "atoms_1_based": [
+        348,
+        346,
+        1725,
+        1726
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        348,
+        346,
+        1725,
+        1727
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        349,
+        348,
+        346,
+        1725
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        350,
+        348,
+        346,
+        1725
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        361,
+        368,
+        370,
+        1751
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        368,
+        370,
+        1751,
+        1741
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        368,
+        370,
+        1751,
+        1752
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    },
+    {
+      "atoms_1_based": [
+        369,
+        368,
+        370,
+        1751
+      ],
+      "active_14": true,
+      "scee": 1.2,
+      "scnb": 2.0
+    }
+  ],
+  "removed_active_14_terms": 8,
+  "remaining_cross_endpoint_terms": 0,
+  "preserved_excluded_pairs": 37956
+}

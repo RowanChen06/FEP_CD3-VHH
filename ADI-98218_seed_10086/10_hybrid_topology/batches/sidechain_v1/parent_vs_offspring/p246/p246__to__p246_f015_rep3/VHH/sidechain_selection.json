@@ -1,0 +1,26 @@
+{
+  "source_id": "9a5301707f4061f5b870dd87458a066e8666072da00ea1be0da2dc0eb7c585a9",
+  "decision_id": "cb59248cd6d6a38c443edc2417cb69d2403520f597bcebf29fdc637dfb785a2c",
+  "candidate": "C000",
+  "method": "END",
+  "selection": {
+    "frame": 0,
+    "support": 0,
+    "max_lj_kcal": 0.0,
+    "status": "PASS",
+    "geometry_sha256": "20b6d35161fa258ecf80d5be95a2f9e4b0aa9a5e4494ceaa93ef993a06564a3f",
+    "offset": [],
+    "neighbors": [],
+    "torsions_deg": {
+      "ASN27": {
+        "chi1": -76.21,
+        "chi2": -23.81
+      },
+      "ASN28": {
+        "chi1": -53.46,
+        "chi2": 87.94
+      }
+    },
+    "hits": []
+  }
+}
