@@ -1,0 +1,372 @@
+{
+  "masks": {
+    "scmask1": "@3271-3274,3282-3285",
+    "scmask2": "@4648-4654,4662-4668",
+    "timask1": "@3266-3287",
+    "timask2": "@4643-4670"
+  },
+  "natom": 71090,
+  "protocol": "RBFE-FEP-v3",
+  "restraints_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "settings": {
+    "dynamics": {
+      "cutoff_angstrom": 10.0,
+      "dt_ps": 0.001,
+      "eq_steps": 1000000,
+      "gamma_ln": 2.0,
+      "ntpr": 2000,
+      "ntwr": 100000,
+      "ntwx": 50000,
+      "pressure_bar": 1.0,
+      "production_steps": 10000000,
+      "segment_steps": 2000000,
+      "temperature_K": 300.0
+    },
+    "estimator": "MBAR",
+    "lambdas": [
+      "0.0000",
+      "0.0667",
+      "0.1333",
+      "0.2000",
+      "0.2667",
+      "0.3333",
+      "0.4000",
+      "0.4667",
+      "0.5333",
+      "0.6000",
+      "0.6667",
+      "0.7333",
+      "0.8000",
+      "0.8667",
+      "0.9333",
+      "1.0000"
+    ],
+    "relaxation": {
+      "drms": 0.1,
+      "dx0": 0.001,
+      "max_shift_A": 2.0,
+      "maxcyc": 1000,
+      "oxygen_floor_A": 2.3,
+      "protein_max_shift_A": 2.0,
+      "restraint_wt": 10.0,
+      "shell_A": 6.0
+    },
+    "seed": 10086,
+    "softcore": {
+      "gti_add_sc": 1,
+      "gti_bat_sc": 1
+    },
+    "validation": {
+      "energy_tolerance_kcal_mol": 0.05,
+      "force_tolerance_kcal_mol_A": 0.05,
+      "ion_force_tolerance_kcal_mol_A": 0.01,
+      "move_distances_A": [
+        2.0,
+        5.0,
+        9.0
+      ],
+      "probe_clearance_A": 1.4,
+      "wall_penetration_A": 1.0
+    },
+    "window_minimization": {
+      "drms": 0.1,
+      "dx0": 0.001,
+      "maxcyc": 500,
+      "restraint_wt": 2.0
+    }
+  },
+  "source": {
+    "batch": "sidechain_v1",
+    "box": [
+      97.4446264,
+      97.4446264,
+      97.4446264,
+      109.471219,
+      109.471219,
+      109.471219
+    ],
+    "build_sha256": "e7f800f7e9837e76afc46294736346d3916b11283fb1fb341ca7792359b496c7",
+    "coions": [],
+    "files": {
+      "atom_mapping.csv": "a1e3fdbcb822a9a3f3bce3cc876f22a95b559947469440e110e645a2bb1225dd",
+      "coions.json": "ac14bcc85f21f841dec802258c86fdcfde1d2a4374e647e3b2fa7dc4c325b249",
+      "hybrid.prmtop": "9f3cdedf7f29061a6e6c72acf4c88b8f78286c0924045e711a67607238838f8c",
+      "hybrid.rst7": "28d8b4715f0eb1177d86a21275f5fed278a2ceb3f230e1fcb755f819827b5dc7",
+      "masks.json": "ee7f1ca1270bf56cf743c37857033581f45a8ec8c16cd0b3ae369410666efd4a",
+      "mutations.csv": "8b3ff79475e64563351ff47b77ee8288526fb29d7f21f447ed8ae053fe1ba949",
+      "sidechain_selection.json": "40309c6a1603869458366fea07a7a54589805a192a3986494437290d0ce7c427",
+      "solvent_ion_relocation.json": "a0f2d32ae222d06ed08e1fdd1012b69008fcadcf8b43d56960a8de09bb48e43f",
+      "validation/cross_endpoint_14.json": "53171596158a7f127ac38c664b53545507a9323fb4820d8ec59bfa4980e9cea0",
+      "validation/endpoint_validation.csv": "4e2c1a0e65b7eb8088adc1e696beab048a691f1be047ffc898d977ac28b84f16",
+      "validation/geometry_review.csv": "e602847ce6bb84b3cd6375d09a174c2c8c314b57c84e73dd370b0204ccaeedf2",
+      "validation/lambda0.in": "cff9ebef591463afc93de3e161e2ef5e0e3c69600a26425559ce4cd2dcf323c3",
+      "validation/lambda1.in": "16e9303814a51cf83c744a16a830cc34560a12eed9e9d708602c0f597199bbde",
+      "validation/water_after.csv": "f25ef560e9b53bcbef002f708e4635459bd9c5f57fbe14933c84f01d4d134e9a",
+      "validation/water_before.csv": "03fc5e9b42cc1dba1ec321b8c355026ef5fbf40dea77ecff4a7f2e43511c4c57",
+      "water_relocation.json": "83a7e82596656d86284d134b562df722734c07e519466a0e74b951c9160fc125"
+    },
+    "framework": "ADI-98218_seed_10086",
+    "local_residues": [
+      191,
+      192,
+      215,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      289,
+      309,
+      310
+    ],
+    "reviews": [],
+    "scripts": {
+      "ADI-98218_seed_10086/11_window_eq_prod/prepare_windows.py": "8df545c0a86a2cdcfadc7ebf7eafb413246fda0f1df9d9027e540dececb7feb1",
+      "ADI-98218_seed_10086/local_runtime.py": "fff514c13f0f0ca1decc6e141fd0f6153b179133106a3ec56f72e87eae89e49a",
+      "md_workflow/logs.py": "87db0804a1beebc153584df18fae3173176eb9aa28cb15d92ed862575fe7799c",
+      "md_workflow/trajectory.py": "4af5eec0c5778ced67aa8067fa6e68017c6db0961e7f1231960351ed48a77526",
+      "window_sampling/__init__.py": "ef91a94ebce57b1292dbece1020f16d1b2f5aff1b1955ddc14e61acbae784daf",
+      "window_sampling/cli.py": "f0722a6936f28fab5068ebb2e8524083b45617e357f859b0262f91c318ea3d77",
+      "window_sampling/config.py": "31aa2739223f63c98698913be87435752e22bcc80e9b85e6b535e1b6ea26776d",
+      "window_sampling/engine.py": "4464c79b3387f8fa2d5a6d132a407b2387f06204b8f4087bb208665d4353626f",
+      "window_sampling/handoff.py": "9f15b3005973a098766b4be96e0a215e0bc592ad10a68624dd479a6ae923b137",
+      "window_sampling/inputs.py": "9bfee9eb10a96de5bd41ed3e02f99ee72944e26e696bc8fb82bc251adf20d460",
+      "window_sampling/logs.py": "675e0ecda351d183538c3b96f0ba4851f0f3cd50de94011ca5c53996935599e3",
+      "window_sampling/minimization.py": "fbcc7e650dd8e4e4500a1f8e6843a55eeb1d5209929ed7e369a3c2452464331d",
+      "window_sampling/relaxation.py": "2267a194de4a8a273afa69c71c42244908f9cb763f00aed69abd5cab77918c97",
+      "window_sampling/restraints.py": "c742730211b19a423fd71bc658968ee78670b63dc5605d39b81b9ca087033b5f",
+      "window_sampling/runner.py": "f5d6e43ec438e9e22906b78ff0cfbfcd240e9f38770fc292c1f74541e999133a",
+      "window_sampling/storage.py": "49830bfd5beaeebfaaf50ad105532745f8a01dcaea8b1e8ef8518168c7c7d2af",
+      "window_sampling/validation.py": "42441c4ae8cafe02eb17a65736b8bc8f5f1fbbc4f561cdd1c287233e8fb96c5a"
+    },
+    "sidechain_review": {
+      "candidate": "C001",
+      "decision_id": "a02333c7d203eab098fcc39cfb4c23cef065df880cc211153b6b4c04b7c41647",
+      "method": "NPT",
+      "selection": {
+        "frame": 78,
+        "geometry_sha256": "14aab43760ceb5b422ad9ec0b0845138d8d5f1d39953902723714a8c18d4bd39",
+        "hits": [],
+        "max_lj_kcal": 0.0,
+        "neighbors": [],
+        "offset": [],
+        "status": "PASS",
+        "support": 35,
+        "torsions_deg": {
+          "ASN217": {
+            "chi1": -61.05,
+            "chi2": -19.73
+          },
+          "ASN218": {
+            "chi1": -57.22,
+            "chi2": 109.37
+          }
+        }
+      },
+      "source_id": "5520b1cab353264e736982ef196293664c77f54f065afbfe632e7fb0792432ca"
+    },
+    "solvent_ion_review": {
+      "clearance": "",
+      "decisions": [
+        {
+          "action": "MOVE",
+          "atom": 4782,
+          "contact_id": "5da3fd1d301747fac4e34804a9b7a6246d02a8af589bfbb155b6eb10004999e7",
+          "decision_id": "04c6fa39ace214a9360886a91ad540dc4c532ed7c0d156f0f51e7fc2997c4114",
+          "destination": {
+            "ion_A": 7.938849,
+            "nearest_o_A": 2.332622,
+            "oriented": 2,
+            "shell_min_h_A": 2.327898,
+            "solute_A": 10.003383,
+            "waters": 5,
+            "xyz_A": [
+              -3.35090251,
+              28.85483682,
+              9.69520169
+            ]
+          },
+          "protected": "",
+          "severity": "BLOCK",
+          "site": 1,
+          "species": "Na+"
+        }
+      ],
+      "source_id": "f01638267e6a85943c603036eff3927c7d9d690709bc2732f39124602d490106"
+    },
+    "task": {
+      "comparison_id": "p246__to__p246_f015_rep3",
+      "delta_charge_e": 0,
+      "mutations": "S27N S28N",
+      "step_from": "p246",
+      "step_to": "p246_f015_rep3",
+      "system": "CD3-VHH",
+      "transformation_id": ""
+    },
+    "water_review": {
+      "clearance": "",
+      "count": 22087,
+      "decisions": [
+        {
+          "action": "MOVE",
+          "contact_id": "3cf099775be483d92e35e70e58ae1c666b07550ba28568afd43256cb7fb16474",
+          "decision_id": "9c3c2c35fcff8b2d0fe7d904c681a74093e2c32a79a0eb8e1b116c856ae6dea3",
+          "destination": [
+            [
+              14.3362965,
+              35.2023028,
+              63.1677492
+            ],
+            [
+              15.28737746,
+              35.17458636,
+              63.06330488
+            ],
+            [
+              13.99952929,
+              34.69125651,
+              62.43177941
+            ]
+          ],
+          "oxygen": 11132,
+          "protected": "",
+          "severity": "BLOCK",
+          "site": 1
+        },
+        {
+          "action": "MOVE",
+          "contact_id": "15cbf1e95521f7eca9634a9f05d892280ea7f59b22255e945672e0de5a9a905f",
+          "decision_id": "9939a6f1cf55e019b77fdf13b68066f5d8a4f5cd0406a139358d4077bb698e34",
+          "destination": [
+            [
+              14.07686695,
+              6.27975245,
+              19.49202706
+            ],
+            [
+              14.11059935,
+              7.22772635,
+              19.36381081
+            ],
+            [
+              14.45086427,
+              6.14231562,
+              20.36235395
+            ]
+          ],
+          "oxygen": 24284,
+          "protected": "",
+          "severity": "BLOCK",
+          "site": 1
+        },
+        {
+          "action": "MOVE",
+          "contact_id": "24d508f27558d2bb705632a53603516ed697f410d8baf947046a0265d3d4378d",
+          "decision_id": "ce39347c245be514a5e3307a5f9885958026335642b1747b751c2148b0b7a97a",
+          "destination": [
+            [
+              66.38392063,
+              20.35327268,
+              35.14126776
+            ],
+            [
+              65.97962015,
+              19.81334515,
+              34.46211289
+            ],
+            [
+              66.90320583,
+              20.99631215,
+              34.65848938
+            ]
+          ],
+          "oxygen": 24455,
+          "protected": "",
+          "severity": "BLOCK",
+          "site": 1
+        },
+        {
+          "action": "MOVE",
+          "contact_id": "5086b2755a279a8a3eb8ba8a021e59b10d57841ca42279aba5ae006bb85a54dc",
+          "decision_id": "6d196afa6ce07f335ae7d32cd60cd6cd6dcc01075ad5fece568d1cd531e19a8f",
+          "destination": [
+            [
+              22.44141144,
+              33.87256286,
+              44.77247141
+            ],
+            [
+              23.21390101,
+              34.2973762,
+              44.39961016
+            ],
+            [
+              22.43577805,
+              34.14778151,
+              45.68923461
+            ]
+          ],
+          "oxygen": 46001,
+          "protected": "",
+          "severity": "BLOCK",
+          "site": 1
+        },
+        {
+          "action": "MOVE",
+          "contact_id": "544456d0f79ef10fb3dafe21c77df73d0f1ef76235070e5c44ab2bc77a9376c6",
+          "decision_id": "29ba1f6dadf99c4287ac93118c3bd094c4df2f2b90e9f39e1d245c97d0eed29f",
+          "destination": [
+            [
+              -4.9304152,
+              54.79900817,
+              63.99932151
+            ],
+            [
+              -5.06434693,
+              54.77869865,
+              64.94688761
+            ],
+            [
+              -5.7975551,
+              54.98423938,
+              63.63878072
+            ]
+          ],
+          "oxygen": 49232,
+          "protected": "OCCUPIED_SITE",
+          "severity": "BLOCK",
+          "site": 1
+        },
+        {
+          "action": "MOVE",
+          "contact_id": "f3214b86508bcdcd3f4709b36f95a42a20ed2e308ec63fb47cf9b4e5edc60010",
+          "decision_id": "239c3c53b3db09edd00c723d6788d62213995a847e91aa3d26f33d412c1bcb87",
+          "destination": [
+            [
+              46.70093403,
+              9.9249145,
+              44.07596464
+            ],
+            [
+              46.09219113,
+              10.18283998,
+              43.38376646
+            ],
+            [
+              47.52095274,
+              9.74131529,
+              43.61760612
+            ]
+          ],
+          "oxygen": 53102,
+          "protected": "",
+          "severity": "BLOCK",
+          "site": 1
+        }
+      ],
+      "source_id": "3c97f487d8d04b63b1a40ff369b9b9f1a35e236062e06992faf53288a6561cca"
+    }
+  },
+  "task": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v2"
+}

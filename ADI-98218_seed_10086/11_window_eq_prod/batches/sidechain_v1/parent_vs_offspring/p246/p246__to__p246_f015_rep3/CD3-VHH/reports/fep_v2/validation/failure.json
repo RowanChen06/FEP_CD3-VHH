@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "code_commit": "d258a6c543c851822d1fa80c99be24ba7712b7e9",
+  "framework": "ADI-98218_seed_10086",
+  "comparison_id": "p246__to__p246_f015_rep3",
+  "system": "CD3-VHH",
+  "batch": "sidechain_v1",
+  "label": "fep_v2",
+  "stage": 11,
+  "status": "FAIL",
+  "phase": "validate/joint_relaxation/water_boundary",
+  "exception": "ValueError",
+  "error": "弛豫后水氧 21818 与邻水过近",
+  "cause": "The dual-TI-region minimization-gradient parser accepted both FINAL RESULTS rows, and the joint relaxation completed at maxcyc and wrote relaxed.rst7. After restoring the outer layers, the water-boundary clearance check failed because the nearest water-oxygen distance is below the configured oxygen_floor_A of 2.3 A.",
+  "water_boundary": {
+    "oxygen_A_1based": 21818,
+    "hybrid_atom": 21846,
+    "nearest_oxygen_A_1based": 37346,
+    "nearest_hybrid_atom": 37374,
+    "min_oxygen_distance_A": 2.173591,
+    "oxygen_floor_A": 2.3,
+    "source_coordinates": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v2/validation/attempts/probes-_unaipvu/relaxed.rst7"
+  },
+  "validation_complete": false,
+  "endpoint_probes_started": 0,
+  "production_started": false,
+  "windows_prepared": 16,
+  "production_segments_planned": 80,
+  "production_segments_completed": 0,
+  "mbar_data_available": false,
+  "window_status_counts": {
+    "COMPLETE": 0,
+    "REVIEW": 0,
+    "FAIL": 0,
+    "PENDING": 16
+  },
+  "relaxation": {
+    "attempt": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v2/validation/attempts/probes-_unaipvu",
+    "mdout": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/fep_v2/validation/attempts/probes-_unaipvu/relax/mdout",
+    "mdout_sha256": "a8f44dbedf6a90743ef2f47300c16b8b011bc80e5098b62690c4b3a96d963175",
+    "mdout_bytes": 58971,
+    "maxcyc": 1000,
+    "drms": 0.1,
+    "final_maximization_cycles_reached": true,
+    "gradient_rows_in_final_results": 2,
+    "ti_regions": 2,
+    "final_rows": [
+      {
+        "step": 1000,
+        "energy": "-3.0291E+05",
+        "rms_gradient": "2.2689E-01",
+        "gmax": "1.6864E+01",
+        "atom_name": "NE2",
+        "atom_number": 2190
+      },
+      {
+        "step": 1000,
+        "energy": "-3.0291E+05",
+        "rms_gradient": "2.2689E-01",
+        "gmax": "1.6864E+01",
+        "atom_name": "NE2",
+        "atom_number": 2190
+      }
+    ],
+    "drms_met": false
+  },
+  "session": {
+    "name": "fep_adi_p246_f015_v2",
+    "started_at": "2027-01-02T02:35:42+08:00",
+    "ended_at": "2027-01-02T02:36:17+08:00",
+    "exit_code": 1
+  },
+  "gpu_ids_validation": [
+    0,
+    1
+  ],
+  "driver_log": {
+    "relative_path": "ADI-98218_seed_10086/11_window_eq_prod/logs/p246__to__p246_f015_rep3.sidechain_v1.fep_v2.log",
+    "bytes": 3130,
+    "sha256": "615c02c846fa91f0c3bd4943bb329ad7f17611510e1019ac94f9d70c90b31c4e"
+  },
+  "expected_report_files_not_generated": [
+    "validation/complete.json",
+    "report.json",
+    "relaxation.json",
+    "window_status.csv",
+    "production_segments.json"
+  ]
+}
