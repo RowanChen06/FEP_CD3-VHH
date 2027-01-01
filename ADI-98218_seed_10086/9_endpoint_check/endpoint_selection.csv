@@ -1,3 +1,4 @@
 design_id,system,evidence_sha256,candidates,selected,decision,reason
 p246,CD3-VHH,964aa3391470c3ded315d17538229c7b6102060f5ea8f7a3cf0c9e6b38f93335,npt3=PASS|ext01_2ns=PASS,ext01_2ns,APPROVE,无约束续跑 2 ns 后第 9 步 PASS。4200 ps 末帧在 4 Å 内有 93 对界面重原子接触，最近距离 2.7096 Å，溶质重原子键长无超限，选作 A 端。
 p246_f035_rep8,CD3-VHH,7fcdd7100a140301384558991dc2528f79e9b080f60b2e576b1c010ae4ab154c,npt3=PASS|ext01_2ns=PASS,,PENDING,
+p246_f035_rep8,CD3-VHH,1d599368dfd3c7913e69f464c9bc5865e4ddf799271716629a8dfe936f0553b6,npt3=PASS|ext01_2ns=PASS|ext02_2ns=PASS,ext02_2ns,APPROVE,第二次无约束续跑2 ns后第9步检查通过，6200 ps末态界面重原子接触94对，最近距离2.7307 Å，溶质重原子键长无超限。选作B端，移植后的水分子重叠由第10步单独检查。
