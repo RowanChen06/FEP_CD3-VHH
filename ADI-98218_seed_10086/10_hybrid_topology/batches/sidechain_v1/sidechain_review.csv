@@ -1,0 +1,7 @@
+﻿comparison_id,transformation_id,system,step_from,step_to,mutations,delta_charge_e,original_status,original_worst,suggested_candidate,suggested_status,method,frame,support,offset,neighbors,max_lj_kcal,candidates,manual_candidate,confirmed,note,decision_id
+p246__to__p246_f015_rep3,,CD3-VHH,p246,p246_f015_rep3,S27N S28N,0,BLOCK,B ASN218.ND2#3289–ASP221.OD2#3330 1.491185 A DISTANCE,C001,PASS,NPT,78,35,[],[],0,5,,PENDING,,a02333c7d203eab098fcc39cfb4c23cef065df880cc211153b6b4c04b7c41647
+p246__to__p246_f015_rep3,,VHH,p246,p246_f015_rep3,S27N S28N,0,PASS,,C000,PASS,END,0,0,[],[],0,5,,PENDING,,cb59248cd6d6a38c443edc2417cb69d2403520f597bcebf29fdc637dfb785a2c
+p246__to__p246_f025_rep11,,CD3-VHH,p246,p246_f025_rep11,S56T S105H,0,BLOCK,B HIE295.HE1#4461–GLU191.OE2#2933 1.648059 A LJ,C005,PASS,CHI1,0,0,"[295,-10]",[],0,35,,PENDING,,809a1eba3e157fe5f98693e935368dbdf7df269b0cff0bfcfb0d1673b14d4fd8
+p246__to__p246_f025_rep11,,VHH,p246,p246_f025_rep11,S56T S105H,0,BLOCK,B HIE105.HE1#1543–GLU1.OE1#14 1.247286 A LJ,,NO_VALID_SET,,,,,,,69,,PENDING,,5854e6244e7df229ef25e8089ab1ef1cb45a2eee49e93e2f15c113dede4116e9
+p246__to__p246_f035_rep8,,CD3-VHH,p246,p246_f035_rep8,S27D S28T,-1,PASS,,C000,PASS,END,0,0,[],[],0,5,,PENDING,,0e9a795ac346f259a304c141e6e9be10121718843d2c41a774a6a294be04b688
+p246__to__p246_f035_rep8,,VHH,p246,p246_f035_rep8,S27D S28T,-1,BLOCK,B THR28.OG1#370–ASP27.O#359 2.291118 A LJ,C016,PASS,CHI1,0,0,"[28,30]",[],0,65,,PENDING,,d8385ef2e0dc50ad3c42ea076c915c187d5f69e8b6972e118b7d0bc48fbc71ad
