@@ -8,7 +8,7 @@
 - 第 10、11 步用 `--comparison ID` 选择一条比较，可重复指定。也可用 `--all` 选择所有启用的比较。
 - 第 0 步另外支持 `--kept`，包含所有父代与保留子代，保留同序列设计的原始文件。也可以用 `--design` 单独核查未保留样本。
 - 第 1–11 步用 `--system CD3-VHH`、`--system VHH` 或 `--system both`，默认两支。只允许 `parent` 与 `representative` 角色。重复样本会显示对应的 `canonical_id`，避免覆盖同一目录。
-- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录，第 9 步用它只读复查末态。[第 2 步](2_pdb/README.md)、[第 3 步](3_leap_pdb/README.md) 和[第 10 步](10_hybrid_topology/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读校验确认表。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8、11 步会调用 PMEMD。第 11 步的 `--validate` 也会调用 PMEMD。
+- 每次都需指定操作模式。`--dry-run` 只显示路径或渲染模板，不读取坐标、不生成阶段文件、不调用计算程序。第 0 步用 `--check-only` 只读检查结构，第 1–8 步用 `--status` 只读检查完成记录，第 9 步用它只读复查末态。[第 2 步](2_pdb/README.md)、[第 3 步](3_leap_pdb/README.md) 用 `--suggest` 生成建议，用 `--check-review` 只读验表。[第 10 步](10_hybrid_topology/README.md)先用 `--suggest-sidechains` 生成侧链建议。`--run` 执行所选阶段。第 4 步的 `--run` 会调用 tleap，第 5、7、8、11 步会调用 PMEMD。第 11 步的 `--validate` 也会调用 PMEMD。
 
 ### 从第 0 步到第 2 步，哪些子代进入计算
 
@@ -104,12 +104,16 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 
 ```bash
 python 10_hybrid_topology/build_hybrid.py --comparison p602__to__p602_f035_rep11 --dry-run
-python 10_hybrid_topology/build_hybrid.py --all --check-inputs
+python 10_hybrid_topology/build_hybrid.py --comparison p602__to__p602_f035_rep11 --check-inputs
 ```
 
 共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../config/hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。筛选使用 NumPy、ParmEd 和 NetCDF 读取库，按 [requirements.txt](../environment/requirements.txt) 检查环境。
 
-所有任务先执行 `python 10_hybrid_topology/build_hybrid.py --all --suggest`。逐行确认 `10_hybrid_topology/water_review.csv`，包括无冲突的 `CLEAR`。变电荷时另对照 `10_hybrid_topology/ion_candidates.csv` 编辑 `10_hybrid_topology/ion_review.csv` 的 `manual_atom`、`confirmed`、`note` 三列，逐行确认后填 `YES`。`python 10_hybrid_topology/build_hybrid.py --all --check-review` 只读验表。仅单独使用 `--run` 才会构建。可将 `--all` 换为 `--comparison ID`。
+按 `--comparison ID` 选择已完成第 9 步的比较。表格在 `10_hybrid_topology/batches/<批次>/`，默认批次为 `sidechain_v1`。
+
+1. `--suggest-sidechains` 生成构象候选。人工确认 `sidechain_review.csv`，执行 `--check-sidechains --verify-all`。遇到 `NO_VALID_SET` 先排查冲突。
+2. `--suggest` 生成水和离子建议。确认 `water_review.csv`，包括 `CLEAR`。变电荷时另确认 `ion_review.csv`。
+3. `--check-review` 验表通过后，单独用 `--run` 构建混合拓扑。详见[第 10 步](10_hybrid_topology/README.md)。
 
 ### 第 11 步
 
@@ -119,7 +123,7 @@ python 10_hybrid_topology/build_hybrid.py --all --check-inputs
 python 11_window_eq_prod/prepare_windows.py --comparison p602__to__p602_f035_rep11 --dry-run
 ```
 
-有完整的第 10 步产物后，先 `--check-inputs`，再 `--prepare` 写输入。单独执行 `--validate` 做数值验证，通过后 `--run` 才会运行平衡和 FEP 生产段。两种计算模式都可用 `--gpus` 和 `--jobs`。用 `--status` 只读检查，可加 `--verify-all` 重算大文件摘要。
+使用与第 10 步相同的 `--batch`。先 `--check-inputs`，再 `--prepare` 写输入。`--validate` 联合弛豫局部蛋白与水并验证端点。验证通过后，`--run` 对每个 λ 窗口独立最小化、平衡和采样。两种计算模式都可用 `--gpus` 和 `--jobs`。用 `--status` 只读检查，可加 `--verify-all` 重算大文件摘要。
 
 ## 本机并发
 

@@ -1,4 +1,4 @@
-"""只用内存中的最小拓扑和临时文件测试第 5–9 步，不启动 Amber、CPPTRAJ 或 GPU。"""
+"""用固定回归样本和临时文件测试第 5–9 步，不启动 Amber、CPPTRAJ 或 GPU。"""
 
 import hashlib
 import json
@@ -14,7 +14,7 @@ from synthetic_nc import make_trajectory
 
 REPO = Path(__file__).resolve().parents[1]
 ADI = REPO / "ADI-98218_seed_10086"
-ARCHIVE = ADI / "archive/p246/three_rounds_5bc5b2a"
+MIN_SAMPLES = REPO / "tests/fixtures/p246_minimization"
 sys.path[:0] = [str(ADI), str(REPO)]
 
 import fep_common as common
@@ -109,16 +109,22 @@ class Settings(Temporary):
                 saved["project_inputs"]["leap_build/config.py"] = "0" * 64
                 self.assertFalse(common.build_matches(saved, path.parent))
 
-    def test_archived_run_is_intact_and_has_identical_minimization_inputs(self):
-        """旧结果只作回归样本，活动目录后续可出现独立重算的新结果。"""
-        entries = (ARCHIVE / "SHA256SUMS").read_text().splitlines()
-        self.assertEqual(len(entries), 72)
+    def test_minimization_samples_are_intact_and_match_current_inputs(self):
+        """只读原始两轮的输入、日志、指标和完成记录，独立于活动目录中的重算。"""
+        entries = (MIN_SAMPLES / "SHA256SUMS").read_text().splitlines()
+        expected = {
+            f"{system}/{label}{suffix}"
+            for system in ("CD3-VHH", "VHH")
+            for label in ("min1", "min")
+            for suffix in (".in", ".out", ".complete.json", "_metrics.json")
+        }
+        self.assertCountEqual((line.split("  ")[1] for line in entries), expected)
         for line in entries:
             sha, path = line.split("  ")
-            self.assertEqual(common.digest(ARCHIVE / path), sha)
+            self.assertEqual(common.digest(MIN_SAMPLES / path), sha)
         settings = config.rounds()
         for case in common.cases(SimpleNamespace(design=["p246"], system="both"), 5):
-            folder = ARCHIVE / case.directory(5).relative_to(ADI)
+            folder = MIN_SAMPLES / case.system
             for name, archived in (("min1", "min1"), ("min2", "min")):
                 actual = engine.md_input(engine.template(5, name), case, None, name, settings[name])
                 self.assertEqual(actual.encode("ascii"), (folder / f"{archived}.in").read_bytes())
@@ -217,7 +223,7 @@ class Diagnostics(Temporary):
     def test_p246_archived_logs_match_their_metrics_and_tail_counts(self):
         for case in common.cases(SimpleNamespace(design=["p246"], system="both"), 5):
             top, rows, _ = load_build(case)
-            folder = ARCHIVE / case.directory(5).relative_to(ADI)
+            folder = MIN_SAMPLES / case.system
             for label, prefix in (("min1", "min1"), ("min2", "min")):
                 params = config.rounds()[label]
                 log = folder / (prefix + ".out")

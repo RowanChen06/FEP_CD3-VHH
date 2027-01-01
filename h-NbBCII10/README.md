@@ -6,19 +6,19 @@
 
 ## 从 p602 出发
 
-点击子代查看原始结构。突变按 H 链从 1 开始编号。Δq 为[第 4 步](4_build/stage4_handoff.csv)的溶质电荷差（子代减父代），两支一致。非零时第 10 步要分别确认补偿离子。第 10、11 步目录已预留。
+点击子代查看原始结构。突变按 H 链从 1 开始编号。Δq 为[第 4 步](4_build/stage4_handoff.csv)的溶质电荷差（子代减父代），两支一致。非零时第 10 步要分别确认补偿离子。第 10、11 步按批次创建比较目录。
 
-| 子代 | H 链突变 | Δq (e) | 第 1 步 CIF | 比较目录 |
-|---|---|---:|---|---|
-| [p602_f015_rep11](0_initial_CIF/p602/offspring/f015_rep11/) | S30T Y32F | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f015_rep11/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f015_rep11/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f015_rep11/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f015_rep11/) |
-| [p602_f025_rep8](0_initial_CIF/p602/offspring/f025_rep8/) | S30N | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f025_rep8/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f025_rep8/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f025_rep8/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f025_rep8/) |
-| [p602_f025_rep9](0_initial_CIF/p602/offspring/f025_rep9/) | S30N S35A | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f025_rep9/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f025_rep9/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f025_rep9/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f025_rep9/) |
-| [p602_f035_rep0](0_initial_CIF/p602/offspring/f035_rep0/) | S30T | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep0/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep0/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f035_rep0/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f035_rep0/) |
-| [p602_f035_rep6](0_initial_CIF/p602/offspring/f035_rep6/) | T28N T106L | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep6/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep6/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f035_rep6/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f035_rep6/) |
-| [p602_f035_rep8](0_initial_CIF/p602/offspring/f035_rep8/) | F101Y T106Q A107S | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep8/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep8/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f035_rep8/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f035_rep8/) |
-| [p602_f035_rep9](0_initial_CIF/p602/offspring/f035_rep9/) | S30T F101Y P104W | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep9/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep9/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f035_rep9/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f035_rep9/) |
-| [p602_f035_rep10](0_initial_CIF/p602/offspring/f035_rep10/) | S30T T106E | -1 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep10/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep10/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f035_rep10/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f035_rep10/) |
-| [p602_f035_rep11](0_initial_CIF/p602/offspring/f035_rep11/) | E105H | +1 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep11/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep11/structure.cif) | [10](10_hybrid_topology/parent_vs_offspring/p602/p602__to__p602_f035_rep11/) · [11](11_window_eq_prod/parent_vs_offspring/p602/p602__to__p602_f035_rep11/) |
+| 子代 | H 链突变 | Δq (e) | 第 1 步 CIF |
+|---|---|---:|---|
+| [p602_f015_rep11](0_initial_CIF/p602/offspring/f015_rep11/) | S30T Y32F | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f015_rep11/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f015_rep11/structure.cif) |
+| [p602_f025_rep8](0_initial_CIF/p602/offspring/f025_rep8/) | S30N | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f025_rep8/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f025_rep8/structure.cif) |
+| [p602_f025_rep9](0_initial_CIF/p602/offspring/f025_rep9/) | S30N S35A | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f025_rep9/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f025_rep9/structure.cif) |
+| [p602_f035_rep0](0_initial_CIF/p602/offspring/f035_rep0/) | S30T | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep0/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep0/structure.cif) |
+| [p602_f035_rep6](0_initial_CIF/p602/offspring/f035_rep6/) | T28N T106L | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep6/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep6/structure.cif) |
+| [p602_f035_rep8](0_initial_CIF/p602/offspring/f035_rep8/) | F101Y T106Q A107S | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep8/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep8/structure.cif) |
+| [p602_f035_rep9](0_initial_CIF/p602/offspring/f035_rep9/) | S30T F101Y P104W | 0 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep9/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep9/structure.cif) |
+| [p602_f035_rep10](0_initial_CIF/p602/offspring/f035_rep10/) | S30T T106E | -1 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep10/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep10/structure.cif) |
+| [p602_f035_rep11](0_initial_CIF/p602/offspring/f035_rep11/) | E105H | +1 | [复合物](1_ecto_CIF/CD3-VHH/p602/offspring/f035_rep11/structure.cif) · [游离态](1_ecto_CIF/VHH/p602/offspring/f035_rep11/structure.cif) |
 
 ## 检查与运行
 
@@ -40,6 +40,6 @@ fw=h-NbBCII10
 | [10 混合拓扑](10_hybrid_topology/) · [11 FEP 窗口](11_window_eq_prod/) | 用 `comparison_id` 选择 A → B，两支独立验证和采样。 |
 | [12 分析](12_free_energy_analysis/) · [13 汇总](13_results_summary/) | 预留给各支自由能、ΔΔG 和不确定度。 |
 
-第 1–9 步按 `<阶段>/<体系>/<endpoint_subdir>` 复用端点。第 10 步起按 `relative_dir` 区分父代间、父子间和子代间比较。设计名里的 `rep` 来自 RFD4，与 FEP 的独立重复分开计数。
+第 1–9 步按 `<阶段>/<体系>/<endpoint_subdir>` 复用端点，第 6 步另分 `min2/`。第 10、11 步使用同名 `batches/<批次>/`，按比较清单中的 `relative_dir` 区分转换。设计名的 `rep` 是 RFD4 编号，不能作为 FEP 独立重复。
 
 上游记录 · [父代](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/parents.tsv) · [全部子代](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/reports/offspring_vs_parent.csv) · [保留子代](https://github.com/RowanChen06/rfd4-CD3-VHH/blob/9b10d7aba4052eac8589577569c7fe4e6f0abd83/6_refine_eval_p6000/P123/h-NbBCII10/seed_45_rep4/reports/refined_keepers.tsv)

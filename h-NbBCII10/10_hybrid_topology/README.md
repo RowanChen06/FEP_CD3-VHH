@@ -21,7 +21,7 @@ edge=p602__to__p602_f035_rep11
 ./run_fep.sh "$fw" 10 --comparison "$edge" --suggest-sidechains
 ```
 
-在 `batches/sidechain_v1/` 对照 `sidechain_candidates.csv` 填 `sidechain_review.csv`。按[侧链规则](../../hybrid_topology/#先确认侧链)选构象、写理由并确认。旧表和旧拓扑保留在原处。更换批次时第 10、11 步须使用相同 `--batch`。
+在 `batches/sidechain_v1/` 对照 `sidechain_candidates.csv` 填 `sidechain_review.csv`。按[侧链规则](../../hybrid_topology/#先确认侧链)选构象、写理由并确认。各批次独立确认。更换批次时第 10、11 步须使用相同 `--batch`。
 
 ```bash
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-sidechains --verify-all

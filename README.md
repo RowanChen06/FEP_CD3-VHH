@@ -6,7 +6,7 @@
 
 在同一参考态下，负值表示 B 结合更有利。若参考父代不同，不能直接用各自的 ΔΔG 给子代跨组排序。
 
-## 已归档的比较示例
+## 框架与进度
 
 下表记录已有批次。用 `./run_fep.sh --list-frameworks` 查看本项目已登记的框架。
 
@@ -15,7 +15,7 @@
 | [ADI-98218_seed_10086](ADI-98218_seed_10086/) | [p246](ADI-98218_seed_10086/0_initial_CIF/p246/parent/) | 22 / 36 | [13](ADI-98218_seed_10086/transformation_manifest.csv) | 8 | [28](ADI-98218_seed_10086/4_build/stage4_handoff.csv) |
 | [h-NbBCII10](h-NbBCII10/) | [p602](h-NbBCII10/0_initial_CIF/p602/parent/) | 33 / 36 | [9](h-NbBCII10/transformation_manifest.csv) | 2 | [20](h-NbBCII10/4_build/stage4_handoff.csv) |
 
-**当前进度**　仓库保存了第 0–4 步的结构和建模记录。已归档 [p246 旧三轮最小化和复核](ADI-98218_seed_10086/archive/p246/three_rounds_5bc5b2a/)。第 5–11 步已有脚本，尚无项目采样或亲和力结果。第 12–13 步预留给自由能分析和汇总。
+[ADI 构建前进度](ADI-98218_seed_10086/README.md#构建前进度)按设计列出复合物和游离态、待复核项及原始记录。第 4 步的建模数只统计物理端点。混合拓扑要在第 9 步末态通过、第 10 步侧链和溶剂复核完成后构建。第 12–13 步预留给自由能分析和汇总。
 
 ## 共享配置和启动入口
 
@@ -82,6 +82,6 @@ fw=ADI-98218_seed_10086            # 示例，换成上面列出的目标目录�
 | 10 [混合拓扑](hybrid_topology/) | 先在 `sidechain_review.csv` 选联合构象，再确认水和补偿离子。两端共享 A 的水盒，水数不变。 |
 | 11 [FEP 窗口](window_sampling/) | `--prepare` 写输入，`--validate` 联合弛豫局部侧链与水并验证端点和离子。`--run` 对各 λ 独立最小化、平衡和采样。保存全 λ 势能供后续 MBAR 分析。 |
 
-第 1 步用 `./run_fep.sh "$fw" 1 --all --select-only` 只更新筛选表，改用 `--run` 才生成两支 CIF。第 2、3 步已有确认表，可直接用 `--check-review` 核对。第 10 步依次执行 `--suggest-sidechains`、人工确认、`--check-sidechains`、`--suggest`、人工确认、`--check-review`，通过后再 `--run`。第 10、11 步使用相同 `--batch`，默认写入各阶段的 `batches/sidechain_v1/`。历史结果保留在原目录。
+第 1 步用 `./run_fep.sh "$fw" 1 --all --select-only` 只更新筛选表，改用 `--run` 才生成两支 CIF。第 2、3 步已有确认表，可直接用 `--check-review` 核对。第 10 步依次执行 `--suggest-sidechains`、人工确认、`--check-sidechains`、`--suggest`、人工确认、`--check-review`，通过后再 `--run`。第 10、11 步使用相同 `--batch`，默认写入各阶段的 `batches/sidechain_v1/`。旧批次的确认和拓扑不能直接用于新批次。
 
 [文献与代码](window_sampling/REFERENCES.md)

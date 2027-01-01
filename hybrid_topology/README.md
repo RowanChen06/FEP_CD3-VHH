@@ -19,7 +19,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 ## 先确认侧链
 
-新表在本框架的 `10_hybrid_topology/batches/sidechain_v1/`。换方案时为第 10、11 步指定相同的 `--batch 新名称`。原目录的拓扑与批准记录保留，未经过本流程的旧结果不能直接进入新版窗口。
+新表在本框架的 `10_hybrid_topology/batches/sidechain_v1/`。换方案时为第 10、11 步指定相同的 `--batch 新名称`。此前未确认侧链的拓扑和批准记录只供追溯。第 11 步只读取对应批次的结果。
 
 1. 执行 `./run_fep.sh "$fw" 10 --comparison "$edge" --suggest-sidechains`。对照只读的 `sidechain_candidates.csv`，在 `sidechain_review.csv` 每支、每段各确认一行。
 2. 接受建议则留空 `manual_candidate`，改选则填同一行对应的候选编号，如 `C001`。改选、微调、联动邻居或残余 `REVIEW` 须填 `note`。核实后填 `confirmed=YES`。`BLOCK` 和 `NO_VALID_SET` 不放行。
