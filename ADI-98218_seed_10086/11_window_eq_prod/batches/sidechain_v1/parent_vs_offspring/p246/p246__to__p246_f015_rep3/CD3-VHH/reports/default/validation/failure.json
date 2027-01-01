@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "code_commit": "cfa908f89ad5db0f6103d6a276cc8d5da0ed5205",
+  "framework": "ADI-98218_seed_10086",
+  "comparison_id": "p246__to__p246_f015_rep3",
+  "system": "CD3-VHH",
+  "batch": "sidechain_v1",
+  "label": "default",
+  "stage": 11,
+  "status": "FAIL",
+  "phase": "validate/joint_relaxation",
+  "exception": "ValueError",
+  "error": "Missing or repeated minimization gradient row: ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/default/validation/attempts/probes-irib800g/relax/mdout",
+  "cause": "The FINAL RESULTS section of the PMEMD dual-topology minimization output has two gradient rows, one for each TI region; md_workflow.logs._extract expects exactly one.",
+  "validation_complete": false,
+  "production_started": false,
+  "windows_prepared": 16,
+  "production_segments_planned": 80,
+  "production_segments_completed": 0,
+  "mbar_data_available": false,
+  "window_status_counts": {
+    "COMPLETE": 0,
+    "REVIEW": 0,
+    "FAIL": 0,
+    "PENDING": 16
+  },
+  "relaxation": {
+    "attempt": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/default/validation/attempts/probes-irib800g",
+    "mdout": "ADI-98218_seed_10086/11_window_eq_prod/batches/sidechain_v1/parent_vs_offspring/p246/p246__to__p246_f015_rep3/CD3-VHH/runs/default/validation/attempts/probes-irib800g/relax/mdout",
+    "mdout_sha256": "ec69589fe92579cbccaaa62480b7cc175c338e71ec64a0c08c2c46d45d5fe99b",
+    "mdout_bytes": 58972,
+    "maxcyc": 1000,
+    "drms": 0.1,
+    "final_maximization_cycles_reached": true,
+    "gradient_rows_in_final_results": 2,
+    "ti_regions": 2,
+    "final_rows": [
+      {
+        "step": 1000,
+        "energy": "-3.0291E+05",
+        "rms_gradient": "2.2689E-01",
+        "gmax": "1.6864E+01",
+        "atom_name": "NE2",
+        "atom_number": 2190
+      },
+      {
+        "step": 1000,
+        "energy": "-3.0291E+05",
+        "rms_gradient": "2.2689E-01",
+        "gmax": "1.6864E+01",
+        "atom_name": "NE2",
+        "atom_number": 2190
+      }
+    ],
+    "drms_met": false
+  },
+  "session": {
+    "name": "fep_adi_p246_f015_s11",
+    "started_at": "2027-01-02T01:59:17+08:00",
+    "ended_at": "2027-01-02T01:59:50+08:00",
+    "exit_code": 1
+  },
+  "gpu_ids_validation": [
+    0,
+    1
+  ],
+  "driver_log": {
+    "relative_path": "ADI-98218_seed_10086/11_window_eq_prod/logs/p246__to__p246_f015_rep3.sidechain_v1.default.log",
+    "bytes": 3561,
+    "sha256": "99ea8ece1819095c337e136cd2d6eefab5c3b0912e0d332219c02f57e7f2920d"
+  },
+  "expected_report_files_not_generated": [
+    "validation/complete.json",
+    "report.json",
+    "relaxation.json",
+    "window_status.csv",
+    "production_segments.json"
+  ]
+}
