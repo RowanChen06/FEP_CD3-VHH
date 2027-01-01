@@ -14,7 +14,7 @@ sys.path[:0] = [str(REPO / "ADI-98218_seed_10086"), str(REPO)]
 
 import fep_common as common
 
-from hybrid_topology import cli, config, plan, records
+from hybrid_topology import cli, config, plan, records, water_review
 from hybrid_topology import ion_review as review
 
 try:
@@ -114,7 +114,10 @@ class Decisions(unittest.TestCase):
 
     def test_partial_update_and_cache_preserve_review(self):
         self.write(
-            [dict(r, confirmed="YES", note="测试,备注", max_span_ps="5") for r in reversed(self.rows)]
+            [
+                dict(r, confirmed="YES", note="测试,备注", max_span_ps="5")
+                for r in reversed(self.rows)
+            ]
         )
         before = (self.path.read_bytes(), self.path.stat().st_mtime_ns)
         review.Review(self.root).save([self.batch])
@@ -226,6 +229,7 @@ class Trajectory(unittest.TestCase):
 
         params = cli.segments.parameters(md.dynamics()["npt3"], 2000)
         target = cli.segments.Segment("ext01_2ns", self.root, self.root / "report.csv")
+
         # 前 1000 ps 的离子接触全部排除在尾窗之外，不得继续读原 npt3.nc。
         def contact(data):
             data["coordinates"][:200, self.cl[0]] = self.a.xyz[self.na[0]] + [3.4, 0, 0]
@@ -240,7 +244,7 @@ class Trajectory(unittest.TestCase):
             patch.object(cli, "metadata"),
             patch.object(build, "load_physical", return_value=self.b),
         ):
-            source.propose(self.task, "extended")
+            source.scan([{"pool": []}])
             check.assert_called_once_with(self.task.a, "ext01_2ns")
         row = source.stats[self.na[0] + 1]
         self.assertEqual((row["frames"], row["first_ps"], row["last_ps"]), (200, 3205, 4200))
@@ -277,7 +281,9 @@ class Trajectory(unittest.TestCase):
         proposed = review.suggestions(review.evidence(self.task, "pass", pool))
         self.assertEqual(proposed[0]["suggested_atom"], str(cl[2] + 1))
         short = self.scan(tail_ps=250.0)[na[0] + 1]
-        self.assertEqual((short["frames"], short["first_ps"], short["max_fraction"]), (50, 1955.0, 0.0))
+        self.assertEqual(
+            (short["frames"], short["first_ps"], short["max_fraction"]), (50, 1955.0, 0.0)
+        )
 
     def test_rotating_contacts_are_not_a_single_pair(self):
         def rotating(v):
@@ -323,7 +329,9 @@ class Trajectory(unittest.TestCase):
             ("coordinates", (-1, self.cl[0], 0), 5.0),
         ):
             with self.subTest(field=field, index=index), self.assertRaises(ValueError):
-                write_bath(self.path, self.a, lambda v, f=field, i=index, x=val: v[f].__setitem__(i, x))
+                write_bath(
+                    self.path, self.a, lambda v, f=field, i=index, x=val: v[f].__setitem__(i, x)
+                )
                 self.scan()
         write_bath(self.path, self.a, lambda v: setattr(v["coordinates"], "units", "nanometer"))
         with self.assertRaisesRegex(ValueError, "单位"):
@@ -357,7 +365,8 @@ class Trajectory(unittest.TestCase):
         dest.mkdir()
         task = self.task
         other = replace(
-            task, edge=replace(task.edge, comparison="second", folder="parent_vs_offspring/a/second")
+            task,
+            edge=replace(task.edge, comparison="second", folder="parent_vs_offspring/a/second"),
         )
         for case in (task.a, task.b):
             case.directory = lambda stage, name=case.name: self.root / name / str(stage)
@@ -396,10 +405,21 @@ class Trajectory(unittest.TestCase):
             self.assertEqual(run("suggest"), ["SUGGESTED"] * 2)
             self.assertEqual(load.call_count, 3)
             self.assertEqual(scan.call_count, 1)
-            self.assertEqual(set(dest.iterdir()), {table, dest / review.DETAILS})
+            self.assertEqual(
+                set(dest.iterdir()),
+                {
+                    table,
+                    dest / review.DETAILS,
+                    dest / water_review.TABLE,
+                    dest / water_review.DETAILS,
+                },
+            )
             self.assertEqual(run("review"), ["FAIL"] * 2)
             rows = common.read_csv(table)
             common.write_csv(table, [dict(r, confirmed="YES") for r in rows])
+            water = dest / water_review.TABLE
+            self.assertEqual(run("review"), ["FAIL"] * 2)
+            common.write_csv(water, [dict(r, confirmed="YES") for r in common.read_csv(water)])
             manual = table.read_bytes()
             self.assertEqual(run("review"), ["APPROVED"] * 2)
             self.assertEqual(run("suggest"), ["SUGGESTED"] * 2)
@@ -414,14 +434,34 @@ class Trajectory(unittest.TestCase):
             self.assertEqual(table.read_bytes(), manual)
             publishing.assert_not_called()
 
-    def test_neutral_tasks_need_no_table_or_trajectory(self):
-        neutral = replace(self.task, delta=0, flags=())
+    def test_neutral_conflict_free_task_needs_water_review_but_no_ion_table_or_trajectory(self):
+        neutral, a, b = fixture(["ALA", "SER", "ALA"], ["ALA", "THR", "ALA"])
+        dest = self.root / "10"
+        dest.mkdir()
+        for case in (neutral.a, neutral.b):
+            case.directory = lambda stage, name=case.name: self.root / name / str(stage)
+            for path in records.endpoint_paths(case):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("stub")
         with (
-            patch.object(cli, "HERE", self.root),
+            patch.object(cli, "HERE", dest),
+            patch.object(plan, "HERE", dest),
+            patch.object(cli, "verify_disulfides"),
+            patch.object(cli, "verify_endpoint"),
+            patch.object(cli, "metadata"),
+            patch.object(records, "fingerprints", return_value={}),
+            patch.object(build, "load_physical", side_effect=[a, b]),
             patch.object(review, "Review", side_effect=AssertionError),
             patch.object(ion_pairs, "scan_pairs", side_effect=AssertionError),
         ):
-            for mode in ("suggest", "review"):
-                args = SimpleNamespace(mode=mode, verify_all=False, jobs=1)
-                self.assertEqual(cli.run_groups([neutral], args, self.cfg), [])
-            self.assertFalse(list(self.root.iterdir()))
+            args = SimpleNamespace(mode="suggest", verify_all=False, jobs=1)
+            self.assertEqual(cli.run_groups([neutral], args, self.cfg)[0]["status"], "SUGGESTED")
+            self.assertEqual(
+                set(dest.iterdir()), {dest / water_review.TABLE, dest / water_review.DETAILS}
+            )
+            args.mode = "review"
+            self.assertEqual(cli.run_groups([neutral], args, self.cfg)[0]["status"], "FAIL")
+            args.mode = "run"
+            with self.assertRaisesRegex(ValueError, "未确认"):
+                cli.run_groups([neutral], args, self.cfg)
+            self.assertFalse(neutral.directory.exists())

@@ -17,10 +17,12 @@ from fep_common import ROOT, digest, disulfide_review, read_csv, require
 from md_workflow import endpoints as endpoints
 from md_workflow import selection
 
+from . import ion_review, water_review
 from .config import load, runtime
+from .ion_review import fingerprint
 from .plan import HERE, MANIFEST, edges
 
-VERSION = 2
+VERSION = 3
 MANIFEST_NAME = "build_manifest.json"
 REQUIRED = {
     "hybrid.prmtop",
@@ -29,6 +31,9 @@ REQUIRED = {
     "masks.json",
     "mutations.csv",
     "coions.json",
+    "water_relocation.json",
+    "validation/water_before.csv",
+    "validation/water_after.csv",
     "validation/endpoint_validation.csv",
     "validation/cross_endpoint_14.json",
     "validation/geometry_review.csv",
@@ -96,8 +101,7 @@ def fingerprints(plan):
         *endpoint_paths(plan.a),
         *endpoint_paths(plan.b),
     ]
-    if plan.delta:
-        paths.extend([repo / "md_workflow/config.py", repo / "md_workflow/trajectory.py"])
+    paths.extend([repo / "md_workflow/config.py", repo / "md_workflow/trajectory.py"])
     result = {p.relative_to(repo).as_posix(): digest(p) for p in paths}
     if plan.delta:
         path = selection.selected(plan.a).file("nc")
@@ -116,6 +120,19 @@ def identity(plan, cfg):
     )
 
 
+def approvals(plan, expected, book, waters):
+    """第 10、11 步只认当前支路的同一套人工决定。中性冲突也要核对全水轨迹。"""
+    water = waters.approved(plan, water_review.source_id(expected))
+    expected["water_review"] = water
+    if plan.delta:
+        require(book is not None, "缺少离子确认表，请先 --suggest")
+        expected["ion_review"] = book.approved(plan, ion_review.source_id(expected))
+    elif water["decisions"]:
+        # 常规中性转换无冲突时不需要原始轨迹。必须做水位判断时单独绑定，
+        # 保持现有建议的 source_id 不受其他转换或手工列影响。
+        expected["water_trajectory_sha256"] = trajectory_digest(plan.a)
+
+
 def verify_quality(dest, expected, result):
     """复核码必须与计划、几何明细和两份物理端点验收结果一致。"""
     report = dest / "validation"
@@ -127,7 +144,9 @@ def verify_quality(dest, expected, result):
         )
         issues[row["lambda"]].add(row["issue"])
     checks = read_csv(report / "endpoint_validation.csv")
-    require(len(checks) == 2 and {r["lambda"] for r in checks} == issues.keys(), "端点验收记录不完整")
+    require(
+        len(checks) == 2 and {r["lambda"] for r in checks} == issues.keys(), "端点验收记录不完整"
+    )
     for row in checks:
         status = "REVIEW" if issues[row["lambda"]] else "PASS"
         require(
@@ -180,6 +199,77 @@ def verify_ions(dest, expected, result):
         )
 
 
+def verify_water(dest, expected, result):
+    """核验水数、两端编号、完整移水记录、人工决定和实际残余接触。只流式读取大映射表。"""
+    choice = expected.get("water_review")
+    require(choice, "缺少水分子确认")
+    info = json.loads((dest / "water_relocation.json").read_text(encoding="utf-8"))
+    n = choice["count"]
+    moves = [d for d in choice["decisions"] if d["action"] == "MOVE"]
+    kept = [d["oxygen"] for d in choice["decisions"] if d["action"] == "KEEP"]
+    require(
+        info["review_id"] == fingerprint(choice)
+        and n > 0
+        and n
+        == info["count"]
+        == info["lambda0_count"]
+        == info["lambda1_count"]
+        == result["water_count"]
+        and info["kept"] == kept
+        and result["kept_waters"] == len(kept)
+        and len(moves) == result["moved_waters"] == len(info["moves"])
+        and all(
+            int(r["water_count"]) == n
+            for r in read_csv(dest / "validation/endpoint_validation.csv")
+        ),
+        "水数、端点验收或移水决定不一致",
+    )
+    before = read_csv(dest / "validation/water_before.csv")
+    after = read_csv(dest / "validation/water_after.csv")
+    require(
+        {int(r["oxygen"]) for r in before} == {d["oxygen"] for d in choice["decisions"]}
+        and after == [r for r in before if int(r["oxygen"]) in kept]
+        and all(r["severity"] == "REVIEW" for r in after),
+        "移水前后接触与已确认决定不一致",
+    )
+    mapped = {}
+    for d, move in zip(moves, info["moves"], strict=True):
+        o = d["oxygen"]
+        require(
+            move["oxygen"] == o
+            and move["source_atoms"] == [o, o + 1, o + 2]
+            and move["site"] == d["site"]
+            and move["new"] == d["destination"],
+            "移水原子编号或目标位置不符",
+        )
+        mapped.update(zip(move["source_atoms"], move["hybrid_atoms"], strict=True))
+    masks = json.loads((dest / "masks.json").read_text(encoding="utf-8"))["atom_indices_1_based"]
+    excluded = set(masks["timask1"] + masks["timask2"])
+    count = 0
+    last_a = last_b = 0
+    with (dest / "atom_mapping.csv").open(encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            relocated = row["coordinate_source"] == "A_water_relocated"
+            if row["hybrid_resname"] != "WAT":
+                require(not relocated, "不能移动非水原子")
+                continue
+            src = int(row["source_a_atom"])
+            atom, other = int(row["hybrid_atom"]), int(row["lambda1_atom"])
+            require(
+                row["role"] == "shared"
+                and atom not in excluded
+                and int(row["lambda0_atom"]) == src > last_a
+                and other > last_b
+                and (src in mapped) == relocated,
+                "水原子不共享、顺序错误或进入炼金掩码",
+            )
+            if relocated:
+                require(mapped.pop(src) == atom, "移水的混合拓扑编号不符")
+            count += 1
+            last_a, last_b = src, other
+    require(not mapped and count == 3 * n, "水原子数量与映射不一致")
+
+
 def verify_result(dest, expected):
     require(not (dest / MANIFEST_NAME).is_symlink(), "混合拓扑完成记录不能是符号链接")
     manifest = json.loads((dest / MANIFEST_NAME).read_text(encoding="utf-8"))
@@ -201,6 +291,7 @@ def verify_result(dest, expected):
     result = manifest["result"]
     verify_quality(dest, expected, result)
     verify_ions(dest, expected, result)
+    verify_water(dest, expected, result)
     require(
         result["numerical_status"]
         == ("NOT_RUN" if expected["settings"]["single_point"] == "off" else "PASS"),
@@ -228,12 +319,18 @@ def publication(plan, expected, *, reviews=()):
             require(result.get("quality") in {"PASS", "REVIEW"}, "验收未完成")
             verify_quality(work, expected, result)
             verify_ions(work, expected, result)
+            verify_water(work, expected, result)
             require(
                 load() == expected["settings"]
                 and plan.edge in edges(read_csv(MANIFEST), [plan.edge.comparison])
                 and fingerprints(plan) == expected["inputs"],
                 "构建期间输入、参数、代码或转换清单发生变化",
             )
+            if "water_trajectory_sha256" in expected:
+                require(
+                    trajectory_digest(plan.a) == expected["water_trajectory_sha256"],
+                    "构建期间移水轨迹发生变化",
+                )
             files = {
                 p.relative_to(work).as_posix(): digest(p)
                 for p in work.rglob("*")
@@ -243,7 +340,8 @@ def publication(plan, expected, *, reviews=()):
             data = dict(expected, outputs=files, result=result, environment=versions)
             done = work / MANIFEST_NAME
             done.write_text(
-                json.dumps(data, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2) + "\n",
+                json.dumps(data, ensure_ascii=False, allow_nan=False, sort_keys=True, indent=2)
+                + "\n",
                 encoding="utf-8",
             )
             items = [p for p in work.iterdir() if p != done] + [done]

@@ -17,13 +17,27 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 默认检查两支。可用 `--system VHH` 选一支，或将 `--comparison "$edge"` 换成 `--all` 选整个框架。CPU 并发按 A 端分组，见 [server.env](../environment/server.env) 的 `FEP_HYBRID_JOBS`。
 
-## 先确认体相离子
-
-Δq 是 B 减 A 的溶质电荷。Δq = 0 时直接构建。每增加 1 e，同步去耦一个 Na⁺，每减少 1 e，去耦一个 Cl⁻，使两个有效物理端点均电中性。E105H 两支各选一个 Na⁺，编号分别来自各自的 A 端。
+## 先确认水分子
 
 ```bash
 ./run_fep.sh "$fw" 10 --comparison "$edge" --suggest
 ```
+
+所有转换均要确认。每支只取 A 的一套完整水盒，将 B 的突变残基投影进去。检查 A 和投影 B 的突变残基与每颗水的周期短接触。两端水数相同，复合物和游离态之间无需相同。B 原始水盒不参与拼接。没有冲突也保留一行 `CLEAR`。
+
+| 在本框架第 10 步查看 | 手动处理 |
+|---|---|
+| `water_candidates.csv` | 只读。按 A 端水氧原子编号 `oxygen` 合并同一颗水的全部接触。溶质编号分别取 A 或 B。候选位置按 1 起编号，每项为 O、H1、H2 的坐标（Å）。 |
+| `water_review.csv` | 只编辑 `manual_action`、`manual_site`、`confirmed`、`note`。普通水接受建议时前两列留空。改选时填 `MOVE` 与本行 `candidate_oxygen_A` 中的候选序号。每行核实后填 `confirmed=YES`，包括 `CLEAR`。 |
+| `protected` 非空 | 必须明确填写处理方式和理由。需要等待时保持 `PENDING` 或填 `manual_action=HOLD`。 |
+
+- **必须处理**　重原子与水氧距离小于 2 Å、任一含氢对小于 1.2 Å，或按物理拓扑计算的单对 12–6 排斥势达到 10 kcal/mol，标记 `BLOCK`，不能保留。仅达到 5 kcal/mol 的 `REVIEW` 可明确填 `KEEP` 和理由，位置留空。第 11 步须消除残余接触。
+- **结构水提示**　有冲突时读取 A 端所选全水轨迹末 1000 ps。按邻近残基骨架配准，区分同一颗水的驻留率 `resident` 和任意水的占有率 `occupied`。检查几何氢键、跨链水桥与离子壳层。缺少全水轨迹时不能用去水副本代替。无冲突的中性转换无需扫描。
+- **候选空隙**　保持水的分子身份、键长和夹角。新水氧距两端溶质重原子至少 8 Å、离子 6 Å、其他水氧 3 Å，不同目的地间至少 7 Å。另查氢短接触。没有合格位置时显示 `NO_SITE`，不要删水、交换水或移动离子。可检查末态与 `[water]` 搜索参数后重新建议。这些阈值是项目初值。
+
+## 变电荷转换还需确认离子
+
+Δq 是 B 减 A 的溶质电荷。每增加 1 e，同步去耦一个 Na⁺，每减少 1 e，去耦一个 Cl⁻。例如 E105H 两支各选一个 Na⁺，编号分别来自各自的 A 端。离子建议与移水建议一起生成。
 
 [筛选程序](ion_pairs.py)读取本支 A 端所选版本的全水轨迹（`npt3.nc` 或对应的 `extNN.nc`）。所选单段不足尾窗长度时停止，不拼接其他版本。切换末态后须重新核对离子建议。
 
@@ -33,7 +47,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 | 稳定离子对 | 周期最短距离 ≤ 3.5 Å 记一次接触。同一对 Na⁺–Cl⁻ 的接触占比 ≥ 30% 或连续观测跨度 ≥ 50 ps，排除二者。不同伙伴分开统计 |
 | 末态距离 | 在 A 末态和 B 投影中，距溶质重原子至少 12 Å、距突变位点至少 20 Å。多个补偿离子之间至少 12 Å |
 
-在框架的 `10_hybrid_topology/` 中对照 `ion_candidates.csv`，只编辑 `ion_review.csv` 的 K–M 列。每个比较、转换段、体系及离子序号 `slot` 各占一行。
+在框架的 `10_hybrid_topology/` 中对照 `ion_candidates.csv`，离子决定只编辑 `ion_review.csv` 的 K–M 列。每个比较、转换段、体系及离子序号 `slot` 各占一行。
 
 - **K · `manual_atom`** 留空接受 J 列建议。改选时填同一任务的 `atom`，即 A 端 `system.prmtop` 从 1 开始的原子号。`exclusion` 必须为空，组合不能重复或互列在 `incompatible`。
 - **L · `confirmed`** 确认后填 `YES`。`NO_VALID_SET` 表示缺少合格组合，需查排除原因。
@@ -43,11 +57,13 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-review
 ```
 
-`--suggest` 和 `--check-review` 可加 `--verify-all` 重扫轨迹。证据变化时，先备份两表，清空受影响行的手选编号和备注，将确认状态改回 `PENDING`，再生成建议。相同依据会复用已有决定。
+`--suggest` 和 `--check-review` 可加 `--verify-all` 重扫轨迹。证据变化时，先备份对应明细和确认表，清空受影响行的人工选择和备注，将确认状态改回 `PENDING`，再生成建议。相同依据会复用已有决定。
 
 ## 构建与验收
 
 输入与确认通过后，执行 `./run_fep.sh "$fw" 10 --comparison "$edge" --run`。用 `--status` 复查已有结果。发生参数或文件冲突时保留原结果，先检查 `build_manifest.json`。
+
+先查看 `water_relocation.json`、`validation/water_before.csv` 和 `validation/water_after.csv`。构建时再次核对每颗已确认水的接触、刚体几何和空隙，两端水必须逐原子共用且不在炼金掩码内。
 
 1. [构建程序](assembly.py)核对两支突变和电荷变化，保留未变区域、二硫键、HIS 与封端。`timask1/2` 标识两端变化区，`scmask1/2` 标识未配对原子。补偿离子加入 A 端的 `timask1` 和 `scmask1`。
 2. 回读 `hybrid.prmtop` 和 `hybrid.rst7`，核对物理端点投影、电荷、成键、排除表及 1–4 相互作用。查看 `validation/endpoint_validation.csv` 和 `validation/cross_endpoint_14.json`。可选单点检查默认关闭，PMEMD 数值验证在[第 11 步](../window_sampling/)执行。

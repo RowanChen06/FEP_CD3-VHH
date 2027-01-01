@@ -22,6 +22,28 @@ contact_angstrom = 3.5           # 同一对离子距离 ≤ 此值，记作一�
 stable_fraction = 0.30           # 同一伙伴的占比 ≥ 此值，或
 stable_span_ps = 50.0            # 连续接触首末观测帧时间差 ≥ 此值，即排除
 
+# 两端共用本支 A 的完整 TIP3P 水盒。以下为项目筛查初值，均需在目标平台验证。
+[water]
+lj_review_kcal = 5.0           # 移植区重原子与水氧的单对 12–6 势，不含静电
+lj_block_kcal = 10.0           # 达到此值或短于 clash_review_angstrom 禁止保留
+hard_hydrogen_A = 1.2          # 突变区与水的任一含氢原子对过近
+bulk_solute_A = 8.0            # A 和 B 两端蛋白重原子
+bulk_ion_A = 6.0               # 包括补偿离子，不允许移动离子
+bulk_oxygen_A = 3.0            # 新位置到其他水氧
+bulk_spacing_A = 7.0           # 不同目标位置之间
+bulk_hydrogen_A = 1.45         # 新水氢到邻水原子及新水氧到邻水氢
+search_points = 262144         # 分批搜索，足够时提前返回
+orientations = 48
+choices = 3                    # 每颗水最多提供三个可选位置
+water_seed = 10086
+# 与离子分析共用所选 A 端的 tail_ps 和 min_frames。按局部骨架对齐统计水位占有率。
+site_radius_A = 1.4
+water_ion_A = 3.5
+hbond_A = 3.5
+hbond_angle_deg = 135.0
+persistent_fraction = 0.30
+occupied_fraction = 0.60
+
 [validation]
 # 总是核查两端物理投影、非键排除和 1–4。可选单点只在显式 --run 时执行。
 single_point = "off"             # off、openmm 或 sander

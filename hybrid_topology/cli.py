@@ -1,5 +1,5 @@
 """第 10 步命令行。按转换选择复合物和游离态，按 A 端分组复用拓扑。
-预览只读清单和第 4 步映射。变电荷时先生成离子确认表，批量校验后才能显式构建。
+预览只读清单和第 4 步映射。所有转换先确认水分子，变电荷另确认离子，整批通过才可构建。
 """
 
 import argparse
@@ -16,11 +16,12 @@ from fep_common import SYSTEMS, digest, require
 from leap_build.report import _write_reports
 from md_workflow import segments, selection
 
-from . import ion_review
+from . import ion_review, water_review
 from .config import load
 from .plan import HERE, metadata, paired_plans, select
 from .records import (
     MANIFEST_NAME,
+    approvals,
     check_destination,
     endpoint_paths,
     identity,
@@ -44,6 +45,9 @@ FIELDS = (
     "review_codes",
     "hybrid_natom",
     "coion_count",
+    "water_count",
+    "moved_waters",
+    "kept_waters",
     "parmed",
     "numerical_status",
     "pmemd_status",
@@ -61,13 +65,14 @@ def result(plan):
 
 
 class Source:
-    """同一个 A 端的所有转换只载入一次结构、至多扫描一次 NPT。"""
+    """同一组建议只载入一次 A，水和补偿离子至多共同扫描一次全水末段。"""
 
     def __init__(self, case, cfg, disulfides):
         self.case = case
         self.cfg = cfg
         self.disulfides = disulfides
         self.seen = self.original = self.stats = None
+        self.ids = self.cavities = self.history = None
 
     def verify(self):
         files = endpoint_paths(self.case)
@@ -75,7 +80,9 @@ class Source:
             verify_endpoint(self.case, self.disulfides)
             self.seen = [(path, digest(path)) for path in files]
         else:
-            require([(path, digest(path)) for path in files] == self.seen, "A 端输入变化，不能继续复用")
+            require(
+                [(path, digest(path)) for path in files] == self.seen, "A 端输入变化，不能继续复用"
+            )
 
     def physical(self):
         if self.original is None:
@@ -84,62 +91,112 @@ class Source:
             self.original = load_physical(self.case, metadata(self.case), self.cfg)
         return self.original
 
-    def propose(self, plan, source_id):
+    def collect(self, plan, expected, book, waters, deep):
+        """先做逐转换几何检查，只保留小型明细，及时释放每个 B 端。"""
         from .build import load_physical
         from .geometry import graft
-        from .ion_pairs import candidates, scan_pairs
+        from .ion_pairs import _distances
+        from .water_contacts import by_oxygen, contacts, inventory
+        from .water_sites import Cavities
 
+        draft = dict(wid=water_review.source_id(expected))
+        if not deep:
+            draft["water"] = waters.existing(plan, draft["wid"])
+        if plan.delta:
+            draft["iid"] = ion_review.source_id(expected)
+            if not deep:
+                draft["ion"] = book.existing(plan, draft["iid"])
+        if draft.get("water") and (not plan.delta or draft.get("ion")):
+            return draft
         a = self.physical()
-        if self.stats is None:
-            target = selection.selected(self.case)
-            params = None
-            if target.version != segments.BASE:
-                _, params = segments.checked(self.case, target.version)
-            self.stats = scan_pairs(a, target.file("nc"), self.cfg, params=params)
         b = load_physical(plan.b, metadata(plan.b), self.cfg)
         placed = graft(a, b, plan.changes, self.cfg)
-        pool = candidates(a, b, placed, plan.delta, self.cfg, self.stats)
-        return ion_review.evidence(plan, source_id, pool)
+        if not draft.get("water"):
+            if self.ids is None:
+                self.ids = inventory(a)
+            groups = by_oxygen(contacts(a, b, placed, self.cfg, self.ids))
+            draft.update(groups=groups, sites={})
+            if groups:
+                if self.cavities is None:
+                    self.cavities = Cavities(a, self.ids, self.cfg)
+                draft["sites"] = self.cavities.choices(b, placed, groups)
+        if plan.delta and not draft.get("ion"):
+            draft["pool"] = list(_distances(a, b, placed, plan.delta, self.cfg))
+        return draft
 
+    def scan(self, drafts):
+        """同一所选 A 端只读一次轨迹。无冲突且不需离子证据时完全跳过。"""
+        from .ion_pairs import scan_pairs
+        from .water_history import History
 
-def _ions(row, plan, expected, source, mode, deep, book):
-    """建议与验表不进入构建路径。结果仅绑定当前这支的决定，备注不影响复用。"""
-    require(book is not None, "缺少离子确认表，请先 --suggest")
-    source_id = ion_review.source_id(expected)
-    if mode == "suggest":
-        details = None if deep else book.existing(plan, source_id)
-        if details is None:
-            details = source.propose(plan, source_id)
-        proposed = ion_review.suggestions(details)
-        row.update(
-            status="SUGGESTED" if proposed[0]["hint"] == "CHECK" else "NO_VALID_SET",
-            proposal=details,
-            ions=" ".join(r["suggested_atom"] for r in proposed),
+        requested = {o for draft in drafts for o in draft.get("groups", {})}
+        if not requested and not any("pool" in d for d in drafts):
+            return
+        a = self.physical()
+        if requested:
+            trajectory_digest(self.case)
+            self.history = History(a, self.ids, requested, metadata(self.case)[0], self.cfg)
+        target = selection.selected(self.case)
+        params = None
+        if target.version != segments.BASE:
+            _, params = segments.checked(self.case, target.version)
+        self.stats = scan_pairs(
+            a,
+            target.file("nc"),
+            self.cfg,
+            params=params,
+            observer=self.history.observe if self.history else None,
         )
-        return
-    approved = book.approved(plan, source_id)
-    if mode == "review":
-        if deep:
-            require(
-                source.propose(plan, source_id) == book.existing(plan, source_id),
-                "重新计算的离子证据与明细不符，请核对再 --suggest",
-            )
-        row.update(status="APPROVED", ions=" ".join(str(r["atom"]) for r in approved))
-        return
-    expected["ion_review"] = approved
+
+    def finish(self, plan, draft, row, book, waters, mode):
+        from .ion_pairs import rank
+
+        wd = draft.get("water") or water_review.evidence(
+            plan, draft["wid"], len(self.ids), draft["groups"], draft["sites"], self.history
+        )
+        proposed = water_review.suggestions(wd)
+        blocked = any(r["severity"] == "BLOCK" and r["site_count"] == "0" for r in proposed)
+        if mode == "review":
+            require(wd == waters.existing(plan, draft["wid"]), "重新计算的水分子证据与明细不符")
+        else:
+            row.update(water_proposal=wd)
+        if plan.delta:
+            details = draft.get("ion")
+            if not details:
+                pool = rank(self.physical(), plan.delta, self.cfg, self.stats, draft["pool"])
+                details = ion_review.evidence(plan, draft["iid"], pool)
+            if mode == "review":
+                require(
+                    details == book.existing(plan, draft["iid"]), "重新计算的离子证据与明细不符"
+                )
+            else:
+                ions = ion_review.suggestions(details)
+                blocked |= ions[0]["hint"] != "CHECK"
+                row.update(proposal=details, ions=" ".join(r["suggested_atom"] for r in ions))
+        row["water_hits"] = sum(bool(r["oxygen"]) for r in proposed)
+        row["status"] = (
+            "APPROVED" if mode == "review" else ("NO_VALID_SET" if blocked else "SUGGESTED")
+        )
 
 
-def _check_tables(disulfides, book):
-    for table in (disulfides, book):
+def _check_tables(*tables):
+    for table in tables:
         if table is not None:
             table.check_unchanged()
 
 
-def group(plans, cfg, mode, deep, disulfides=None, book=None):
-    """同组只复用一个 A 端，B 端按转换加载。建议由主进程统一合并。"""
+def _failed(row, exc):
+    row.update(status="FAIL", quality="FAIL", error=f"{type(exc).__name__} {exc}")
+
+
+def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None):
+    """同组复用一个 A 端、候选空隙和末段扫描。建议由主进程统一合并。"""
     fep_common.STRICT_VERIFY = deep
     source = Source(plans[0].a, cfg, disulfides)
-    rows = []
+    rows, drafts = [], []
+    if waters is None and mode in ("suggest", "review", "run", "status"):
+        waters = water_review.Review(HERE)
+    tables = (disulfides, book, waters)
     for plan in plans:
         row = result(plan)
         rows.append(row)
@@ -164,18 +221,22 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None):
                 row.update(status="READY")
                 continue
             expected = identity(plan, cfg)
-            if plan.delta:
-                _ions(row, plan, expected, source, mode, deep, book)
-            if mode in ("suggest", "review"):
+            if mode != "suggest":
+                approvals(plan, expected, book, waters)
+            if mode == "suggest" or (mode == "review" and deep):
+                drafts.append((plan, row, source.collect(plan, expected, book, waters, deep)))
                 continue
-            _check_tables(disulfides, book)
+            if mode == "review":
+                row.update(status="APPROVED")
+                continue
+            _check_tables(*tables)
             if mode == "status":
                 row.update(verify_result(plan.directory, expected), status="VERIFIED")
                 continue
             require(mode == "run", "仅 --run 可构建混合拓扑")
-            with publication(plan, expected, reviews=(disulfides, book)) as (work, outcome):
+            with publication(plan, expected, reviews=tables) as (work, outcome):
                 if work is None:
-                    _check_tables(disulfides, book)
+                    _check_tables(*tables)
                     row.update(outcome, status="SKIP")
                     continue
                 from .build import build, load_physical
@@ -184,21 +245,40 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None):
                 mutant = load_physical(plan.b, metadata(plan.b), cfg)
                 try:
                     outcome.update(
-                        build(work, plan, original, mutant, cfg, approved=expected.get("ion_review", ()))
+                        build(
+                            work,
+                            plan,
+                            original,
+                            mutant,
+                            cfg,
+                            approved=expected.get("ion_review", ()),
+                            water=expected["water_review"],
+                        )
                     )
                 finally:
                     del mutant
             row.update(outcome, status="BUILT")
         except Exception as exc:
-            # ParmEd 和可选数值引擎各有自己的异常类型。单个坏端点不能打断其他任务。
-            row.update(status="FAIL", quality="FAIL", error=f"{type(exc).__name__} {exc}")
-        finally:
-            details = row.get("quality", "") if row.get("quality") != row.get("status") else ""
-            print(
-                f"  {plan.a.system} {plan.a.name} -> {plan.b.name} {row.get('status', '')} "
-                f"{row.get('ions', details)} {row.get('error', '')}".rstrip(),
-                flush=True,
-            )
+            _failed(row, exc)
+    if drafts:
+        try:
+            source.scan([d for _, _, d in drafts])
+            for plan, row, draft in drafts:
+                try:
+                    source.finish(plan, draft, row, book, waters, mode)
+                except Exception as exc:
+                    _failed(row, exc)
+        except Exception as exc:
+            for _, row, _ in drafts:
+                _failed(row, exc)
+    for plan, row in zip(plans, rows, strict=True):
+        details = row.get("quality", "") if row.get("quality") != row.get("status") else ""
+        water = f"冲突水 {row['water_hits']}" if "water_hits" in row else ""
+        print(
+            f"  {plan.a.system} {plan.a.name} -> {plan.b.name} {row.get('status', '')} "
+            f"{row.get('ions', details)} {water} {row.get('error', '')}".rstrip(),
+            flush=True,
+        )
     return rows
 
 
@@ -212,11 +292,7 @@ def _reports_present(plan):
 
 def run_groups(plans, args, cfg):
     charged = [plan for plan in plans if plan.delta]
-    if args.mode in ("suggest", "review"):
-        plans = charged
-        if not plans:
-            print("所选转换均不改变净电荷，无需离子确认表。")
-            return []
+    waters = water_review.Review(HERE) if args.mode != "check" else None
     fep_common.STRICT_VERIFY = args.verify_all
     book = None
     if charged and (
@@ -226,9 +302,8 @@ def run_groups(plans, args, cfg):
         book = ion_review.Review(HERE)
     if args.mode == "run":
         # 在整个批次开始前检查所有需要人工决定的支路，防止已有部分产物才发现缺行。
-        for p in charged:
-            require(ion_review.key(p) in book.rows, f"{ion_review.key(p)} 缺少离子确认，请先 --suggest")
-            book.approved(p, ion_review.source_id(identity(p, cfg)))
+        for p in plans:
+            approvals(p, identity(p, cfg), book, waters)
 
     grouped = defaultdict(list)
     for plan in plans:
@@ -240,8 +315,13 @@ def run_groups(plans, args, cfg):
         or (args.mode != "status" and _reports_present(p))
         for case in (p.a, p.b)
     }
-    disulfides = verify_disulfides(list(candidates.values()), args.verify_all) if candidates else None
-    tasks = [(items, cfg, args.mode, args.verify_all, disulfides, book) for items in grouped.values()]
+    disulfides = (
+        verify_disulfides(list(candidates.values()), args.verify_all) if candidates else None
+    )
+    tasks = [
+        (items, cfg, args.mode, args.verify_all, disulfides, book, waters)
+        for items in grouped.values()
+    ]
     count = min(args.jobs, len(tasks))
     if count <= 1:
         rows = [row for task in tasks for row in group(*task)]
@@ -250,22 +330,31 @@ def run_groups(plans, args, cfg):
         with ProcessPoolExecutor(max_workers=count) as pool:
             futures = [pool.submit(group, *task) for task in tasks]
             rows = [row for future in futures for row in future.result()]
-    _check_tables(disulfides, book)
+    _check_tables(disulfides, book, waters)
     if args.mode == "suggest":
         if any(row["status"] in ("FAIL", "WAITING") for row in rows):
             print("本批未全部就绪，保留原表。可用 --comparison 或 --system 缩小选择。")
         else:
-            batches = [row.pop("proposal") for row in rows]
-            lookup = {ion_review.key(p): p for p in charged}
+            water_batches = [row.pop("water_proposal") for row in rows]
+            ion_batches = [row.pop("proposal") for row in rows if "proposal" in row]
+            lookup = {ion_review.key(p): p for p in plans}
             require(load() == cfg, "生成建议期间参数发生变化")
-            for details in batches:
-                task = tuple(details[0][k] for k in ion_review.KEY)
-                require(
-                    details[0]["source_id"] == ion_review.source_id(identity(lookup[task], cfg)),
-                    f"{task} 生成建议期间输入发生变化",
-                )
-            book.save(batches)
-            print(f"人工确认 {HERE / ion_review.TABLE}，只读明细 {HERE / ion_review.DETAILS}")
+            for batches, module in ((water_batches, water_review), (ion_batches, ion_review)):
+                for details in batches:
+                    task = tuple(details[0][k] for k in ion_review.KEY)
+                    plan = lookup[task]
+                    if module is water_review and details[0]["oxygen"] and not plan.delta:
+                        trajectory_digest(plan.a)
+                    require(
+                        details[0]["source_id"] == module.source_id(identity(plan, cfg)),
+                        f"{task} 生成建议期间输入发生变化",
+                    )
+            updates = [(waters, water_batches)]
+            if book is not None:
+                updates.append((book, ion_batches))
+            ion_review.save_together(*updates)
+            for table, _ in updates:
+                print(f"人工确认 {HERE / table.table}，只读明细 {HERE / table.detail}")
     return rows
 
 
@@ -284,13 +373,15 @@ def main(description):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     select_arg = parser.add_mutually_exclusive_group(required=True)
     select_arg.add_argument("--all", action="store_true", help="所有已启用的比较")
-    select_arg.add_argument("--comparison", action="append", metavar="ID", help="比较编号，可重复指定")
+    select_arg.add_argument(
+        "--comparison", action="append", metavar="ID", help="比较编号，可重复指定"
+    )
     modes = parser.add_mutually_exclusive_group(required=True)
     for flag, value, help_text in (
         ("--dry-run", "preview", "仅预览方向、突变、编号、电荷和输出路径，不依赖第 9 步"),
         ("--check-inputs", "check", "只读核验第 9 步末态及全部交接记录"),
-        ("--suggest", "suggest", "从 A 端 NPT 末段生成离子建议与明细，保留人工决定，不构建"),
-        ("--check-review", "review", "只读核验已选变电荷任务的离子确认表，不构建"),
+        ("--suggest", "suggest", "检查水重叠并生成移水和补偿离子建议，保留人工决定，不构建"),
+        ("--check-review", "review", "只读核验所选支路的水和补偿离子确认，不构建"),
         ("--status", "status", "只读核验已经发布的混合拓扑"),
         ("--run", "run", "构建缺失的混合拓扑，并写出本批汇总"),
     ):
@@ -320,10 +411,13 @@ def main(description):
                 plans.append(plan)
                 if args.mode == "preview":
                     details = " ".join(
-                        f"{c.mutation}(:{c.amber} {c.template_a}->{c.template_b})" for c in plan.changes
+                        f"{c.mutation}(:{c.amber} {c.template_a}->{c.template_b})"
+                        for c in plan.changes
                     )
                     ions = (
-                        f" {abs(plan.delta)}×{'Na+' if plan.delta > 0 else 'Cl-'}" if plan.delta else ""
+                        f" {abs(plan.delta)}×{'Na+' if plan.delta > 0 else 'Cl-'}"
+                        if plan.delta
+                        else ""
                     )
                     print(
                         f"{edge.comparison}/{edge.step or 'direct'} {plan.a.system} {edge.a} -> {edge.b} "

@@ -57,7 +57,19 @@ def verified_probe(job, version=None):
         return None
     if version is None:
         version = read(complete)["binding"]["engine"]
-    folder, metrics = unseal(complete, probe_binding(job, version), ["report.json"])
+    required = ["report.json"]
+    if inputs.needs_relaxation(job):
+        required += [
+            "relaxed.rst7",
+            "relaxation.json",
+            "relax/mdin",
+            "relax/mdout",
+            "relax/engine.log",
+            "relax/restart.rst7",
+        ]
+        if job.ions:
+            required.append("relax/ions.RST")
+    folder, metrics = unseal(complete, probe_binding(job, version), required)
     report = read(folder / "report.json")
     check(
         metrics["status"] == "PASS"
@@ -69,6 +81,44 @@ def verified_probe(job, version=None):
         and report["matrix_max_error_kcal_mol"] == matrix_error(job, report["probes"]),
         f"{job.key} 端点验证不完整",
     )
+    water = report["water"]
+    count = job.source["water_review"]["count"]
+    check(
+        count == water["water_count"] > 0
+        and all(e["water_count"] == count for e in report["endpoints"]),
+        "端点探针水数与第 10 步不一致",
+    )
+    if inputs.needs_relaxation(job):
+        moved = {
+            str(d["oxygen"])
+            for d in job.source["water_review"]["decisions"]
+            if d["action"] == "MOVE"
+        }
+        for endpoint in report["endpoints"]:
+            errors = endpoint["relocated_water_max_force_errors"]
+            check(
+                errors.keys() == moved
+                and all(
+                    0 <= value <= job.cfg["validation"]["force_tolerance_kcal_mol_A"]
+                    for value in errors.values()
+                ),
+                "移水原子力复核缺失或超差",
+            )
+        check(
+            water == read(folder / "relaxation.json")
+            and water["status"] == "PASS"
+            and not water["residual_contacts"]
+            and water["local_oxygen_A_1based"]
+            and water["max_shift_A"] <= job.cfg["relaxation"]["max_shift_A"]
+            and digest(folder / "relaxed.rst7") == water["start_sha256"]
+            and (folder / "relax/mdin").read_text(encoding="ascii") == inputs.relax(job),
+            "局部弛豫记录、输入或起点与端点验证不一致",
+        )
+    else:
+        check(
+            water["status"] == "CLEAR" and water["start_sha256"] == digest(job.initial),
+            "未移水支路验证起点与第 10 步不符",
+        )
     for ion, data in zip(job.ions, report["ions"], strict=True):
         check(
             ion["hybrid_atom"] == data["hybrid_atom"]
@@ -125,17 +175,35 @@ class Window:
     def current(self):
         self.job.unchanged()
         check(
-            digest(self.job.dest / "validation/complete.json") == self.proof, "验证记录改变，请重新检查"
+            digest(self.job.dest / "validation/complete.json") == self.proof,
+            "验证记录改变，请重新检查",
         )
         if self.job.ions:
             from .restraints import disang
 
-            check(safe(self.job.dest / "ions.RST").read_text() == disang(self.job), "离子约束输入改变")
+            check(
+                safe(self.job.dest / "ions.RST").read_text() == disang(self.job), "离子约束输入改变"
+            )
+
+    def start_coordinates(self):
+        """只用本次通过全部探针的坐标。排队或断点恢复期间也不允许悄悄退回旧起点。"""
+        if not self.proof or not inputs.needs_relaxation(self.job):
+            return self.job.initial
+        complete = safe(self.job.dest / "validation/complete.json")
+        data = read(complete)
+        check(digest(complete) == self.proof, "端点验证记录已改变")
+        name = data["directory"] + "/relaxed.rst7"
+        start = safe(complete.parent / name)
+        check(
+            start.is_relative_to(complete.parent) and digest(start) == data["outputs"][name],
+            "局部弛豫起点已改变",
+        )
+        return start
 
     def inspect(self, binary=None, gpu=None):
         """按顺序验收。每一段都绑定到相同的端点验证记录和前一份完成记录。"""
         previous = self.proof
-        start = self.job.initial
+        start = self.start_coordinates()
         missing = False
         segments = []
         for phase in inputs.phases(self.job.cfg):
@@ -166,7 +234,14 @@ class Window:
                     flush=True,
                 )
                 engine.execute(
-                    self.job, binary, gpu, folder, text, self.job.topology, start, bool(self.job.ions)
+                    self.job,
+                    binary,
+                    gpu,
+                    folder,
+                    text,
+                    self.job.topology,
+                    start,
+                    bool(self.job.ions),
                 )
                 info = check_phase(self.job, folder, self.label, phase)
                 self.current()
@@ -177,7 +252,9 @@ class Window:
                 )
                 check(
                     digest(binary)
-                    == read(self.job.dest / "validation/complete.json")["binding"]["engine"]["sha256"],
+                    == read(self.job.dest / "validation/complete.json")["binding"]["engine"][
+                        "sha256"
+                    ],
                     "PMEMD 已改变，请用相同版本重新验证",
                 )
                 seal(

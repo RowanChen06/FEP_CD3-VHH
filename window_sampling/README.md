@@ -1,6 +1,6 @@
 # 第 11 步 · Amber 26 FEP 窗口
 
-Amber 26 的 `pmemd.cuda` 直接读取[第 10 步](../hybrid_topology/)的 `hybrid.prmtop` 和 `hybrid.rst7`。复合物与游离态同向做 A → B，保存每个采样构象在全部 λ 下的势能。后续用 AmberTools 做 MBAR，计算 **ΔΔG_bind = ΔG_CD3–VHH − ΔG_VHH**。Amber 日志中的 `TI region` 是区域名，本流程不积分 `DV/DL`。
+Amber 26 的 `pmemd.cuda` 读取[第 10 步](../hybrid_topology/)的 `hybrid.prmtop` 和 `hybrid.rst7`。复合物与游离态同向做 A → B，保存每个采样构象在全部 λ 下的势能。后续用 AmberTools 做 MBAR，计算 **ΔΔG_bind = ΔG_CD3–VHH − ΔG_VHH**。Amber 日志中的 `TI region` 是区域名，本流程不积分 `DV/DL`。
 
 [ADI 示例](../ADI-98218_seed_10086/11_window_eq_prod/) · [E105H 示例](../h-NbBCII10/11_window_eq_prod/) · [窗口参数](../config/window_config.toml) · [服务器](../environment/server.env) · [文献与代码](REFERENCES.md)
 
@@ -15,7 +15,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 ./run_fep.sh "$fw" 11 --comparison "$edge" --status
 ```
 
-第 10 步完成后，先核验两支的构建记录、掩码和离子决定，再写第 11 步输入。两条命令均不启动 PMEMD。
+第 10 步完成后，先核验两支的构建记录、掩码、移水和离子决定，再写第 11 步输入。两条命令均不启动 PMEMD。
 
 ```bash
 ./run_fep.sh "$fw" 11 --comparison "$edge" --check-inputs
@@ -27,11 +27,17 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 1. 验证用 `./run_fep.sh "$fw" 11 --comparison "$edge" --validate --jobs 1`。如第 10 步有 `MULTI_SITE`、`SOFTCORE_CONTACT` 等复核码，先查看原记录。接受后仅在验证命令中逐项加 `--accept-review CODE`。
 2. 查看两支的 `validation/attempts/*/report.json` 和 `validation/complete.json`。通过后用 `./run_fep.sh "$fw" 11 --comparison "$edge" --run` 启动平衡和生产。
 
+### 局部弛豫与共同起点
+
+`--validate` 先从已确认的 A、B 独立重建两端坐标，逐项比对第 10 步移水记录、共享水数和编号。`CLEAR` 直接验证原混合坐标。对有冲突决定的支路，只做一次 λ=0.5 定容最速下降，最多 500 步，约束非水原子 10 kcal/(mol·Å²)。变电荷时保留同一单侧约束。最小化使用 `dx0`，不采集 MBAR 样本。
+
+仅回填原位和新位 6 Å 内水分子的刚体位移与转动。蛋白、离子和远处水使用原坐标。重查壳层边界、两端重叠、水数及位移。查看 `validation/attempts/*/relaxation.json`，达到步数上限与达到梯度目标分开记录。通过检查的 `relaxed.rst7` 供本支全部探针和各窗独立平衡使用。缺失或摘要改变时停止。参数见 `[relaxation]`，弛豫不代替各窗平衡。
+
 ## 2. 每个窗口采集什么
 
 | 参数 | 当前默认值 |
 |---|---|
-| 任务 | 16 个 λ，含 0 和 1，每窗 1 个重复。22 条比较 × 2 支，共 704 个窗口 |
+| 任务 | 16 个 λ，含 0 和 1，每窗 1 个重复。窗口总数以所选转换的预览为准 |
 | 条件 | 300 K、1 bar、1 fs 步长、10 Å 截断。每窗从无速度坐标独立初始化 |
 | 平衡 | 1 ns，`ifmbar=0`，不计入生产样本 |
 | 生产 | 5 × 2 ns，`ifmbar=1`，`mbar_lambda` 包含全网格。各段只接续本窗上段的坐标和速度 |
@@ -51,7 +57,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 | 检查 | 通过条件 |
 |---|---|
 | 全 λ 能量 | 同一构象从 λ=0 和 1 分别输出全列，减去各自首列后逐列一致。拒绝缺列、全列相同和超差 |
-| 物理端点 | 核对投影与物理参考的势能和力，检查 λ=0、0.5、1 的数值及端点对同一水分子平移的响应 |
+| 物理端点 | 核对投影与物理参考的势能和力，检查 λ=0、0.5、1 的数值及端点对同一水分子平移的响应。按 A 端水氧编号列出每颗移水的最大力误差 |
 | 离子去耦 | λ=1 关闭约束，每次只移动一颗补偿离子，分别测试 2、5、9 Å。能量变化和离子残余力须在容差内 |
 | 单侧约束 | 核对下限外和下限内的能量、力及其 λ 一致性。λ=1 另做跨周期像测试 |
 

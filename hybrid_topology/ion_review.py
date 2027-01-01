@@ -65,14 +65,18 @@ NUMBERS = {
 
 
 def fingerprint(value):
-    data = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    data = json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
     return sha256(data.encode()).hexdigest()
 
 
 def source_id(expected):
     """筛选不依赖可选的投影单点引擎、验收容差和其他任务的人工决定。"""
     keys = (
-        CONFIG_FIELDS["charge"] | CONFIG_FIELDS["ion_pair"] | {"pair_beta_carbon", "charge_tolerance_e"}
+        CONFIG_FIELDS["charge"]
+        | CONFIG_FIELDS["ion_pair"]
+        | {"pair_beta_carbon", "charge_tolerance_e"}
     )
     settings = {k: expected["settings"][k] for k in keys}
     return fingerprint([expected["edge"], expected["task"], expected["inputs"], settings])
@@ -177,24 +181,25 @@ def _parse(raw, name, fields):
         require(sorted(reader.fieldnames or []) == sorted(fields), f"{name} 表头不符")
         for row in reader:
             require(
-                None not in row and None not in row.values(), f"{name} 第 {reader.line_num} 行不完整"
+                None not in row and None not in row.values(),
+                f"{name} 第 {reader.line_num} 行不完整",
             )
             yield row
     except csv.Error as exc:
         raise ValueError(f"{name} 格式有误，{exc}") from exc
 
 
-def _unchanged(row, expected):
-    for col in FIELDS:
-        if col in EDITABLE or row[col] == expected[col]:
+def _unchanged(row, expected, editable, numbers, label):
+    for col in expected:
+        if col in editable or row[col] == expected[col]:
             continue
-        if col in NUMBERS:
+        if col in numbers:
             try:
                 if Decimal(row[col]) == Decimal(expected[col]):
                     continue
             except InvalidOperation:
                 pass
-        raise ValueError(f"{_key(row)} 离子确认表只读列 {col} 改变")
+        raise ValueError(f"{_key(row)} {label}确认表只读列 {col} 改变")
 
 
 def _atomic(path, data):
@@ -208,7 +213,9 @@ def _atomic(path, data):
             temp.unlink(missing_ok=True)
 
 
-class Review:
+class Tables:
+    """按转换分组的只读明细与人工复核表。离子和水使用同一套保护与事务。"""
+
     def __init__(self, root):
         self.root = Path(root)
         self.raw = self._read()
@@ -216,42 +223,112 @@ class Review:
         self.rows = {}
         if all(v is None for v in self.raw.values()):
             return
-        require(None not in self.raw.values(), f"离子复核文件不完整，请恢复同批的 {TABLE} 和 {DETAILS}")
-        for row in _parse(self.raw[DETAILS], DETAILS, CANDIDATE_FIELDS):
+        require(
+            None not in self.raw.values(),
+            f"{self.label}复核文件不完整，请恢复同批的 {self.table} 和 {self.detail}",
+        )
+        for row in _parse(self.raw[self.detail], self.detail, self.candidate_fields):
             self.details[_key(row)].append(row)
-        require(self.details, "离子候选明细为空")
+        require(self.details, f"{self.label}候选明细为空")
         expected = {}
         for task, details in self.details.items():
-            self.rows[task] = suggestions(details)
+            self.rows[task] = self.suggest(details)
             for row in self.rows[task]:
                 expected[row["decision_id"]] = row
-        for row in _parse(self.raw[TABLE], TABLE, FIELDS):
+        for row in _parse(self.raw[self.table], self.table, self.fields):
             prior = expected.pop(row["decision_id"], None)
-            require(prior is not None, f"{_key(row)} 离子确认行重复、过期或明细被修改")
-            _unchanged(row, prior)
-            prior.update({col: row[col] for col in EDITABLE})
-        require(not expected, "离子确认表存在缺行")
+            require(prior is not None, f"{_key(row)} {self.label}确认行重复、过期或明细被修改")
+            _unchanged(row, prior, self.editable, self.numbers, self.label)
+            prior.update({col: row[col] for col in self.editable})
+        require(not expected, f"{self.label}确认表存在缺行")
 
     def _read(self):
         files = {}
-        for name in (DETAILS, TABLE):
+        for name in (self.detail, self.table):
             path = self.root / name
             require(
                 not path.is_symlink() and (not path.exists() or path.is_file()),
-                f"离子复核路径无效 {path}",
+                f"{self.label}复核路径无效 {path}",
             )
             files[name] = path.read_bytes() if path.is_file() else None
         return files
 
     def check_unchanged(self):
-        require(self.raw == self._read(), "离子确认表或明细在操作期间被修改，请重新检查")
+        require(self.raw == self._read(), f"{self.label}确认表或明细在操作期间被修改，请重新检查")
 
     def existing(self, plan, source_id):
         details = self.details.get(key(plan))
         if details and details[0]["source_id"] == source_id:
-            require(all(details[0][k] == v for k, v in _context(plan).items()), "离子候选与当前任务不符")
+            require(
+                all(details[0][k] == v for k, v in self.context(plan).items()),
+                f"{self.label}候选与当前任务不符",
+            )
             return details
         return None
+
+    def merged(self, updates):
+        """相同建议保留决定。证据变化只更新完全未编辑的 PENDING 行。"""
+        details = dict(self.details)
+        rows = dict(self.rows)
+        for batch in updates:
+            task = _key(batch[0])
+            if details.get(task) == batch:
+                continue
+            for row in rows.get(task, ()):
+                require(
+                    all(not row[k].strip() for k in self.editable if k != "confirmed")
+                    and row["confirmed"].strip().upper() == "PENDING",
+                    f"{task} {self.label}证据变化。请先备份两张表，核对后清空该任务的人工列并改回 PENDING",
+                )
+            details[task] = batch
+            rows[task] = self.suggest(batch)
+        if details == self.details:
+            return {}
+        return {
+            self.detail: _serialize(
+                self.candidate_fields, [r for k in sorted(details) for r in details[k]]
+            ),
+            self.table: _serialize(self.fields, [r for k in sorted(rows) for r in rows[k]]),
+        }
+
+    def save(self, updates):
+        save_together((self, updates))
+
+
+def save_together(*batches):
+    """同一目录加锁，先核验全部表，再逐文件原子替换。写入错误时恢复原字节。"""
+    root = batches[0][0].root
+    new, original = {}, {}
+    for book, updates in batches:
+        require(book.root == root and not original.keys() & book.raw.keys(), "复核表目录或文件冲突")
+        new.update(book.merged(updates))
+        original.update(book.raw)
+    lock = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for book, _ in batches:
+            book.check_unchanged()
+        written = []
+        try:
+            for name, data in new.items():
+                if original[name] != data:
+                    _atomic(root / name, data)
+                    written.append(name)
+        except OSError:
+            for name in reversed(written):
+                if original[name] is None:
+                    (root / name).unlink(missing_ok=True)
+                else:
+                    _atomic(root / name, original[name])
+            raise
+    finally:
+        os.close(lock)
+
+
+class Review(Tables):
+    label, table, detail = "离子", TABLE, DETAILS
+    fields, candidate_fields, editable, numbers = FIELDS, CANDIDATE_FIELDS, EDITABLE, NUMBERS
+    suggest, context = staticmethod(suggestions), staticmethod(_context)
 
     def approved(self, plan, source_id):
         """返回本任务的有效决定。任一行待定、被否决或手选不合格时全部阻断。"""
@@ -273,7 +350,9 @@ class Review:
             )
             require(not any(item["atom"] == int(atom) for item in selected), f"{who} 与另一行重复")
             require(
-                not any(str(item["atom"]) in candidate["incompatible"].split() for item in selected),
+                not any(
+                    str(item["atom"]) in candidate["incompatible"].split() for item in selected
+                ),
                 f"{who} 与另一去耦离子的间距不足",
             )
             selected.append(
@@ -291,51 +370,3 @@ class Review:
             )
         require(len(selected) == abs(plan.delta), "补偿离子确认行数量不符")
         return selected
-
-    def save(self, updates):
-        """按任务合并。重做相同建议保留决定，证据变化时仅可更新未编辑的待确认行。"""
-        details = dict(self.details)
-        rows = dict(self.rows)
-        for batch in updates:
-            task = _key(batch[0])
-            if details.get(task) == batch:
-                continue
-            for row in rows.get(task, ()):
-                require(
-                    not row["manual_atom"].strip()
-                    and not row["note"].strip()
-                    and row["confirmed"].strip().upper() == "PENDING",
-                    f"{task} 证据变化。请先备份两张表，核对后清空该任务的人工列并改回 PENDING",
-                )
-            details[task] = batch
-            rows[task] = suggestions(batch)
-        if not rows:
-            return
-        lock = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            self.check_unchanged()
-            # 同一批次未改变时也保留用户在表格软件中的行序和文件时间。
-            if details == self.details:
-                return
-            new = {
-                DETAILS: _serialize(
-                    CANDIDATE_FIELDS, [r for task in sorted(details) for r in details[task]]
-                ),
-                TABLE: _serialize(FIELDS, [r for task in sorted(rows) for r in rows[task]]),
-            }
-            written = []
-            try:
-                for name, data in new.items():
-                    if self.raw[name] != data:
-                        _atomic(self.root / name, data)
-                        written.append(name)
-            except OSError:
-                for name in reversed(written):
-                    if self.raw[name] is None:
-                        (self.root / name).unlink(missing_ok=True)
-                    else:
-                        _atomic(self.root / name, self.raw[name])
-                raise
-        finally:
-            os.close(lock)

@@ -61,8 +61,12 @@ def example(root, delta=1):
     group = {"timask1": [3, 4] + extra, "timask2": [5, 6], "scmask1": [4] + extra, "scmask2": [6]}
     masks = {key: "@" + ",".join(map(str, vals)) for key, vals in group.items()}
     masks["timask1"] = masks["timask1"].replace("@3,4", "@3-4")
-    masks.update(lambda0="a", lambda1="b", matched_pairs_1_based=[[3, 5]], atom_indices_1_based=group)
-    plan = SimpleNamespace(delta=delta, identity={"system": "VHH"}, edge=SimpleNamespace(a="a", b="b"))
+    masks.update(
+        lambda0="a", lambda1="b", matched_pairs_1_based=[[3, 5]], atom_indices_1_based=group
+    )
+    plan = SimpleNamespace(
+        delta=delta, identity={"system": "VHH"}, edge=SimpleNamespace(a="a", b="b")
+    )
     start = root / "upstream.rst7"
     start.write_text("immutable")
     return SimpleNamespace(
@@ -72,7 +76,12 @@ def example(root, delta=1):
         heavy=[1, 2],
         key="toy/VHH",
         dest=root / "stage11",
-        source={"test": True},
+        source={
+            "test": True,
+            "water_review": dict(
+                count=1, clearance="confirmed", source_id="synthetic", decisions=[]
+            ),
+        },
         natom=9,
         initial=start,
         topology=root / "unset",
@@ -131,7 +140,9 @@ class Example(unittest.TestCase):
     def test_shared_window_config(self):
         cfg = config.load()
         self.assertEqual(len(config.labels(cfg)), 16)
-        self.assertEqual([s.end_ps for s in inputs.phases(cfg)], [1000, 3000, 5000, 7000, 9000, 11000])
+        self.assertEqual(
+            [s.end_ps for s in inputs.phases(cfg)], [1000, 3000, 5000, 7000, 9000, 11000]
+        )
         args = cli.parse("test", ["--all", "--prepare", "--lambda", "0.5000"])
         cfg["windows"]["charged_lambdas"] = [0, 0.5, 1]
         self.assertEqual(cli.choose(cfg, -2, args), [(1, "0.5000")])
@@ -178,7 +189,8 @@ class Example(unittest.TestCase):
                 self.assertIn("iat=8,2", restraints.disang(job))
                 self.assertNotIn("iat=4,2", restraints.disang(job))
             self.assertNotEqual(
-                inputs.seed(1, job.key, 1, 0, first.name), inputs.seed(1, job.key, 1, 0, second.name)
+                inputs.seed(1, job.key, 1, 0, first.name),
+                inputs.seed(1, job.key, 1, 0, second.name),
             )
 
     def test_do_not_accept_wrong_coion_or_projection(self):
@@ -220,7 +232,8 @@ class Example(unittest.TestCase):
             data = probe_records(job)
             self.assertEqual(logs.matrix_error(job, data), 0.0)
             self.assertIn(
-                "ifmbar=1, mbar_states=3", inputs.probe(job, "1.0000", wall=bool(delta), matrix=True)
+                "ifmbar=1, mbar_states=3",
+                inputs.probe(job, "1.0000", wall=bool(delta), matrix=True),
             )
             for values in ([0, 0, 0], [0, 0.5], [0, 1, 0.5], [0, 0.8, 1], [0, float("inf"), 1]):
                 data["matrix_1.0000"]["mbar_kcal_mol"] = values
@@ -312,7 +325,10 @@ class Example(unittest.TestCase):
                 block + first + block + first + last,
                 block * 2 + last,
             ):
-                with self.subTest(header=header, text=bad), self.assertRaisesRegex(ValueError, "NSTEP"):
+                with (
+                    self.subTest(header=header, text=bad),
+                    self.assertRaisesRegex(ValueError, "NSTEP"),
+                ):
                     parse(bad, header)
         # 间隔不相同时，仍按每个日志步应累计的能量块数校验。
         self.assertEqual(parse(first + block + last, "bar_intervall = 100\n")["mbar_blocks"], 1)
@@ -516,10 +532,16 @@ class Synthetic(unittest.TestCase):
         state.coordinates, state.box = system.coordinates, a.box.values
         state.write(str(j.initial), netcdf=False)
         write_csv(self.root / "atom_mapping.csv", rows)
+        _, audit, _, _ = validation.water_apply.apply(
+            a, b, placed, hconfig.load(), j.source["water_review"]
+        )
+        (self.root / "water_relocation.json").write_text(json.dumps(audit))
         atom = next(r["hybrid_atom"] for r in rows if r["role"] == "a_coion")
         j.ions = [{"atom": ion, "hybrid_atom": atom, "species": "Na+", "charge_e": 1}]
         j.anchors = [
-            (r["hybrid_atom"], 16.0) for r in rows if r["atom_name"] == "CA" and r["role"] == "shared"
+            (r["hybrid_atom"], 16.0)
+            for r in rows
+            if r["atom_name"] == "CA" and r["role"] == "shared"
         ]
         binary = self.root / "not-an-executable"
         binary.write_text("mock")
@@ -574,7 +596,8 @@ class Synthetic(unittest.TestCase):
                     "probes": probes,
                     "matrix_max_error_kcal_mol": 0.0,
                     "lambda_states": j.grid,
-                    "endpoints": [0, 1],
+                    "water": dict(status="CLEAR", water_count=1, start_sha256=digest(j.initial)),
+                    "endpoints": [{"water_count": 1}, {"water_count": 1}],
                     "ions": [{"hybrid_atom": k, "moves": [1, 2, 3], "wall": wall} for k in [8, 9]],
                 }
             )
@@ -611,7 +634,10 @@ class Synthetic(unittest.TestCase):
             with Dataset(nc, "a") as ds:
                 ds.variables["coordinates"][:] = np.repeat(self.xyz[None, :, :], 2, axis=0)
 
-        with patch.object(runner.engine, "execute", side_effect=simulate), redirect_stdout(StringIO()):
+        with (
+            patch.object(runner.engine, "execute", side_effect=simulate),
+            redirect_stdout(StringIO()),
+        ):
             records, complete = item.inspect(j.initial, "mock")
             self.assertTrue(complete)
             self.assertEqual(len(calls), 3)

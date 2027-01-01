@@ -90,10 +90,12 @@ def protocol(job):
         "validation": cfg["validation"],
         "softcore": cfg["charged" if job.ions else "neutral"],
     }
+    if inputs.needs_relaxation(job):
+        settings["relaxation"] = cfg["relaxation"]
     if job.ions:
         settings["restraint"] = cfg["restraint"]
     return {
-        "protocol": "RBFE-FEP-v1",
+        "protocol": "RBFE-FEP-v2",
         "task": job.key,
         "source": job.source,
         "settings": settings,
@@ -119,6 +121,8 @@ def confirm_inputs(job, selections, prepare=False):
         expect(manifest, text)
     if job.ions:
         expect(job.dest / "ions.RST", disang(job))
+    if inputs.needs_relaxation(job):
+        expect(job.dest / "validation/templates/relax.in", inputs.relax(job))
     for lam in (0, 0.5, 1):
         root = job.dest / "validation/templates"
         expect(root / f"lambda{lam}_off.in", inputs.probe(job, lam))
@@ -126,7 +130,8 @@ def confirm_inputs(job, selections, prepare=False):
             expect(root / f"lambda{lam}_on.in", inputs.probe(job, lam, wall=True))
     for lam in ("0.0000", "1.0000"):
         expect(
-            job.dest / f"validation/templates/physical_{lam}.in", inputs.probe(job, lam, physical=True)
+            job.dest / f"validation/templates/physical_{lam}.in",
+            inputs.probe(job, lam, physical=True),
         )
         expect(
             job.dest / f"validation/templates/matrix_{lam}.in",
@@ -176,7 +181,8 @@ def unseal(path, binding, required):
     )
     rel = Path(data["directory"])
     check(
-        len(rel.parts) == 2 and rel.parts[0] == "attempts" and rel.name != "..", f"异常尝试路径 {rel}"
+        len(rel.parts) == 2 and rel.parts[0] == "attempts" and rel.name != "..",
+        f"异常尝试路径 {rel}",
     )
     folder = safe(path.parent / rel)
     files = data["outputs"]

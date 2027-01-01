@@ -51,7 +51,9 @@ def _window(params, cfg):
     first = math.floor((duration - cfg["tail_ps"]) / dt + 1e-8)
     count = params["frames"] - first
     require(
-        first >= 0 and count >= cfg["min_frames"] and (count - 1) * dt + 1e-8 >= cfg["stable_span_ps"],
+        first >= 0
+        and count >= cfg["min_frames"]
+        and (count - 1) * dt + 1e-8 >= cfg["stable_span_ps"],
         "离子对分析帧数或可观测跨度不足，请核对 NPT 输出间隔和 ion_pair 参数",
     )
     return first, count, dt
@@ -91,7 +93,7 @@ def _squared_distances(box, vectors, threshold):
     return np.einsum("...i,...i->...", nearest, nearest)
 
 
-def scan_pairs(a, path, cfg, *, params=None):
+def scan_pairs(a, path, cfg, *, params=None, observer=None):
     """在 (终点时间−tail_ps, 终点时间] 上逐帧统计，绝不按每帧最近的任意异号离子累加。"""
     if params is None:
         params = dynamics()["npt3"]
@@ -99,8 +101,11 @@ def scan_pairs(a, path, cfg, *, params=None):
     check_trajectory(path, params, len(a.parm.atoms))
     na, cl = ions(a, cfg)
     indices = np.concatenate((na, cl))
-    require(indices.size, "A 端没有 Na+ 或 Cl-")
-    start, stop = int(indices.min()), int(indices.max()) + 1
+    if observer is None:
+        require(indices.size, "A 端没有 Na+ 或 Cl-")
+        start, stop = int(indices.min()), int(indices.max()) + 1
+    else:
+        start, stop = 0, len(a.xyz)
     counts = np.zeros((len(na), len(cl)), dtype=np.int64)
     current = np.zeros_like(counts)
     longest = np.zeros_like(counts)
@@ -122,7 +127,9 @@ def scan_pairs(a, path, cfg, *, params=None):
                 f"{path.name} 的 {key} 单位不符合 Amber 约定",
             )
         for key in ("cell_lengths", "cell_angles"):
-            require(dataset.variables[key].shape == (params["frames"], 3), f"NPT 轨迹 {key} 维度无效")
+            require(
+                dataset.variables[key].shape == (params["frames"], 3), f"NPT 轨迹 {key} 维度无效"
+            )
         times = _values(dataset, "time", slice(first, None))
         lengths = _values(dataset, "cell_lengths", slice(first, None))
         angles = _values(dataset, "cell_angles", slice(first, None))
@@ -136,17 +143,22 @@ def scan_pairs(a, path, cfg, *, params=None):
                 "coordinates",
                 (frame, slice(start, stop), slice(None)),
             )
+            if observer is not None:
+                observer(xyz, box)
             delta = xyz[na - start, None, :] - xyz[None, cl - start, :]
             contact = _squared_distances(box, delta, cutoff) <= cutoff**2 + 1e-10
             counts += contact
             current = np.where(contact, current + 1, 0)
             np.maximum(longest, current, out=longest)
         if params["nstlim"] % params["ntwx"] == 0:
-            displacement = a.box.delta(xyz[indices - start] - a.xyz[indices])
+            if observer is None:
+                displacement = xyz[indices - start] - a.xyz[indices]
+            else:
+                displacement = xyz - a.xyz
             require(
                 np.allclose(box.values, a.box.values, rtol=1e-5, atol=1e-4)
-                and np.linalg.norm(displacement, axis=1).max() <= 0.01,
-                "同一时刻的 NPT 轨迹与重启文件的盒参数或离子坐标不一致",
+                and _squared_distances(a.box, displacement, 0.01).max() <= 0.01**2,
+                "同一时刻的 NPT 轨迹与重启文件的盒参数或轨迹原子坐标不一致",
             )
     stats = dict(_summarize(na, cl, counts, longest, times, dt, cfg))
     stats.update(_summarize(cl, na, counts.T, longest.T, times, dt, cfg))
@@ -163,7 +175,9 @@ def _distances(a, b, placement, delta, cfg, selected=None):
         (a, a.xyz, placement.changed_a),
         (b, placement.xyz, placement.changed_b),
     ):
-        indices = [atom.idx for atom in endpoint.parm.atoms[: endpoint.solute] if atom.atomic_number > 1]
+        indices = [
+            atom.idx for atom in endpoint.parm.atoms[: endpoint.solute] if atom.atomic_number > 1
+        ]
         heavy.append(xyz[indices])
         sites.append(xyz[[i for i in indices if i in changed]])
     heavy, sites = np.concatenate(heavy), np.concatenate(sites)
@@ -191,8 +205,12 @@ def _conflicts(a, atoms, threshold):
 
 
 def candidates(a, b, placement, delta, cfg, stats):
+    return rank(a, delta, cfg, stats, _distances(a, b, placement, delta, cfg))
+
+
+def rank(a, delta, cfg, stats, distances):
     pool = []
-    for ion in _distances(a, b, placement, delta, cfg):
+    for ion in distances:
         ion.update(stats[ion["atom"]])
         flags = []
         if ion["solute_A"] < cfg["min_solute_angstrom"]:
@@ -225,7 +243,8 @@ def validated_ions(a, b, placement, delta, cfg, approved):
     result = []
     for atom, row in selected.items():
         require(
-            atom in actual and actual[atom]["species"] == row["species"], f"离子 {atom} 编号或类型不符"
+            atom in actual and actual[atom]["species"] == row["species"],
+            f"离子 {atom} 编号或类型不符",
         )
         ion = actual[atom]
         require(
@@ -236,5 +255,7 @@ def validated_ions(a, b, placement, delta, cfg, approved):
             f"离子 {atom} 未通过稳定离子对或体相距离核验",
         )
         result.append({**row, **ion})
-    require(not any(_conflicts(a, selected, cfg["min_ion_separation_angstrom"])), "去耦离子之间距离过近")
+    require(
+        not any(_conflicts(a, selected, cfg["min_ion_separation_angstrom"])), "去耦离子之间距离过近"
+    )
     return result

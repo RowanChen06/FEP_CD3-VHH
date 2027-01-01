@@ -18,7 +18,7 @@ sys.path[:0] = [str(REPO / FW), str(REPO)]
 
 import fep_common as common
 
-from hybrid_topology import cli, config, ion_review, plan, records
+from hybrid_topology import cli, config, ion_review, plan, records, water_review
 
 try:
     import numpy as np
@@ -156,6 +156,10 @@ class Planning(unittest.TestCase):
                 ("stable_fraction = 0.30", "stable_fraction = 1.01"),
                 ("stable_span_ps = 50.0", "stable_span_ps = 1000.0"),
                 ("min_frames = 20", "min_frames = 1"),
+                ("lj_block_kcal = 10.0", "lj_block_kcal = 4.99"),
+                ("persistent_fraction = 0.30", "persistent_fraction = 1.2"),
+                ("bulk_spacing_A = 7.0", "bulk_spacing_A = 2.99"),
+                ("orientations = 48", "orientations = 3.5"),
                 ("contact_angstrom = 3.5", "contact_angstrom = 0.0"),
             ):
                 path.write_text(config.CONFIG.read_text().replace(src, dest))
@@ -230,6 +234,7 @@ class Planning(unittest.TestCase):
             patch.object(plan, "HERE", Path(tmp)),
             patch.object(records, "fingerprints", return_value={"source": "hash"}),
             patch.object(records, "runtime", return_value={}),
+            patch.object(records, "verify_water"),
         ):
             expected = records.identity(task, cfg)
             with records.publication(task, expected) as (work, out):
@@ -253,7 +258,9 @@ class Planning(unittest.TestCase):
                         for k in range(2)
                     ],
                 )
-                out.update(quality="PASS", review_codes="", coion_count=0, numerical_status="NOT_RUN")
+                out.update(
+                    quality="PASS", review_codes="", coion_count=0, numerical_status="NOT_RUN"
+                )
             with records.publication(task, expected) as (work, out):
                 self.assertIsNone(work)
                 self.assertEqual(out["quality"], "PASS")
@@ -287,7 +294,9 @@ class Planning(unittest.TestCase):
             )
             expected = dict(required_reviews=[])
             valid = dict(
-                numerical_status="NOT_RUN", review_codes="GRAFT_BOND|SOFTCORE_CONTACT", quality="REVIEW"
+                numerical_status="NOT_RUN",
+                review_codes="GRAFT_BOND|SOFTCORE_CONTACT",
+                quality="REVIEW",
             )
             records.verify_quality(path, expected, valid)
             for change in (dict(quality="PASS", review_codes=""), dict(review_codes="GRAFT_BOND")):
@@ -308,7 +317,11 @@ class HybridTopology(unittest.TestCase):
             a=first.a,
             b=SimpleNamespace(name="c", system="VHH"),
             edge=replace(
-                other.edge, comparison="second", end="c", b="c", folder="parent_vs_offspring/a/second"
+                other.edge,
+                comparison="second",
+                end="c",
+                b="c",
+                folder="parent_vs_offspring/a/second",
             ),
         )
         cfg = config.load()
@@ -331,7 +344,8 @@ class HybridTopology(unittest.TestCase):
                 meta[case.name] = (
                     [dict(amber_resname=r.name) for r in state.parm.residues[: state.residues]],
                     dict(
-                        total_atoms=len(state.parm.atoms), solute_charge_e=-1 if case.name == "c" else 0
+                        total_atoms=len(state.parm.atoms),
+                        solute_charge_e=-1 if case.name == "c" else 0,
                     ),
                 )
             for p in (first, second):
@@ -361,15 +375,24 @@ class HybridTopology(unittest.TestCase):
                 with patch.object(cli, "verify_disulfides"):
                     args = SimpleNamespace(mode="suggest", jobs=1, verify_all=False)
                     suggested = cli.run_groups([first, second], args, cfg)
-                    self.assertEqual([r["status"] for r in suggested], ["SUGGESTED"])
+                    self.assertEqual(
+                        [r["status"] for r in suggested], ["SUGGESTED", "SUGGESTED"], suggested
+                    )
                     args.mode = "run"
                     with self.assertRaisesRegex(ValueError, "未确认"):
                         cli.run_groups([first, second], args, cfg)
                 self.assertFalse(first.directory.exists())
                 self.assertFalse(second.directory.exists())
+                waters = common.read_csv(dest / water_review.TABLE)
+                self.assertEqual([r["severity"] for r in waters], ["CLEAR", "CLEAR"])
+                common.write_csv(
+                    dest / water_review.TABLE, [dict(r, confirmed="YES") for r in waters]
+                )
                 decisions = common.read_csv(dest / ion_review.TABLE)
                 self.assertEqual(len(decisions), 1)
-                eligible = [r for r in common.read_csv(dest / ion_review.DETAILS) if not r["exclusion"]]
+                eligible = [
+                    r for r in common.read_csv(dest / ion_review.DETAILS) if not r["exclusion"]
+                ]
                 selected = eligible[-1]["atom"]
                 self.assertNotEqual(decisions[0]["suggested_atom"], selected)
                 decisions[0].update(confirmed="YES", manual_atom=selected)
@@ -402,7 +425,9 @@ class HybridTopology(unittest.TestCase):
                 decisions[0].update(manual_atom=selected, note="核对通过")
                 common.write_csv(dest / ion_review.TABLE, decisions)
                 book = ion_review.Review(dest)
-                self.assertEqual(cli.group([second], cfg, "run", False, book=book)[0]["status"], "SKIP")
+                self.assertEqual(
+                    cli.group([second], cfg, "run", False, book=book)[0]["status"], "SKIP"
+                )
                 self.assertEqual(reader.call_count, 3)
                 done = second.directory / records.MANIFEST_NAME
                 detail = json.loads(done.read_text())
@@ -447,13 +472,18 @@ class HybridTopology(unittest.TestCase):
             (["ASP"], ["HIE"], 1),
             (["GLY"], ["ALA"], 0),
             (["PRO"], ["HIE"], 0),
-            (["SER", "ASP", "SER", "SER", "ALA", "THR"], ["ASP", "SER", "HIE", "THR", "SER", "ALA"], 0),
+            (
+                ["SER", "ASP", "SER", "SER", "ALA", "THR"],
+                ["ASP", "SER", "HIE", "THR", "SER", "ALA"],
+                0,
+            ),
         ):
             with self.subTest(source=x, target=y), tempfile.TemporaryDirectory() as tmp:
                 work = Path(tmp)
                 task, a, b = fixture(["ALA", *x, "ALA"], ["ALA", *y, "ALA"], 109.471219)
                 cfg = config.load()
-                outcome = build.build(work, task, a, b, cfg, approved=chosen(task, a))
+                water = dict(count=1, source_id="synthetic", clearance="confirmed", decisions=[])
+                outcome = build.build(work, task, a, b, cfg, approved=chosen(task, a), water=water)
                 self.assertEqual(outcome["coion_count"], nions)
                 self.assertEqual(outcome["pmemd_status"], "NOT_RUN")
                 masks = json.loads((work / "masks.json").read_text())
@@ -513,7 +543,9 @@ class HybridTopology(unittest.TestCase):
         mask = assembly.make_masks(parm, rows, task)["atom_indices_1_based"]
         ion = next(i for i, r in enumerate(rows) if r["role"] == "a_coion")
         oxygen = next(
-            i for i, atom in enumerate(parm.atoms) if atom.residue.name == "WAT" and atom.name == "O"
+            i
+            for i, atom in enumerate(parm.atoms)
+            if atom.residue.name == "WAT" and atom.name == "O"
         )
         xyz = parm.coordinates
         xyz[oxygen] = xyz[ion] + [1.3, 0, 0]

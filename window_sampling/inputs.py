@@ -62,7 +62,9 @@ def sample(job, rep, label, phase):
     d = job.cfg["dynamics"]
     wall = bool(job.plan.delta)
     ig = seed(job.cfg["windows"]["seed"], job.key, rep, label, phase.name)
-    start = "irest=1, ntx=5," if phase.production else f"irest=0, ntx=1, tempi={d['temperature_K']},"
+    start = (
+        "irest=1, ntx=5," if phase.production else f"irest=0, ntx=1, tempi={d['temperature_K']},"
+    )
     lines = [
         "imin=0, " + start,
         f"dt={d['dt_ps']}, nstlim={phase.steps},",
@@ -74,6 +76,26 @@ def sample(job, rep, label, phase):
     ]
     lines.extend(mbar_lines(job) if phase.production else ["ifmbar=0,"])
     return render(f"RBFE {phase.name} rep {rep} lambda {label}", lines, wall)
+
+
+def needs_relaxation(job):
+    return bool(job.source["water_review"]["decisions"])
+
+
+def relax(job):
+    """只供 --validate 使用，λ=0.5、定容、纯最速下降，不输出或采集 MBAR 样本。"""
+    r = job.cfg["relaxation"]
+    wall = bool(job.ions)
+    steps = r["maxcyc"]
+    lines = [
+        "imin=1, irest=0, ntx=1, ntmin=2, ntb=1, ntp=0, igb=0,",
+        f"maxcyc={steps}, ncyc={steps}, drms={r['drms']}, dx0={r['dx0']},",
+        f"cut={job.cfg['dynamics']['cutoff_angstrom']}, ntc=1, ntf=1,",
+        f"ntr=1, restraintmask='!:WAT', restraint_wt={r['restraint_wt']},",
+        f"ntpr={min(50, steps)}, ntwx=0, ntxo=1, iwrap=0, ifmbar=0,",
+        *hamiltonian(job, 0.5, wall),
+    ]
+    return render("RBFE water relaxation before validation", lines, wall)
 
 
 def probe(job, label, *, wall=False, physical=False, matrix=False):
@@ -93,7 +115,9 @@ def probe(job, label, *, wall=False, physical=False, matrix=False):
 def required_probes(job):
     names = {"base_0", "base_0.5", "base_1", "matrix_0.0000", "matrix_1.0000"}
     for k in (0, 1):
-        names.update(f"lambda{k}_{part}" for part in ("projection", "reference", "water", "water_ref"))
+        names.update(
+            f"lambda{k}_{part}" for part in ("projection", "reference", "water", "water_ref")
+        )
     if job.ions:
         names.update(("flat_0", "flat_0.5", "flat_1"))
     for ion in job.ions:

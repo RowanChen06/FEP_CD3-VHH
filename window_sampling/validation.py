@@ -12,14 +12,16 @@ from fep_common import digest
 from parmed.amber import AmberParm, Rst7
 
 from hybrid_topology import config as hybrid
+from hybrid_topology import water_apply
 from hybrid_topology.assembly import combine, reference_b, slice_structure
 from hybrid_topology.build import load_physical
 from hybrid_topology.geometry import Box, graft
 from hybrid_topology.plan import metadata
 from hybrid_topology.validation import compare_topologies
 
-from . import engine, inputs
+from . import engine, inputs, relaxation
 from .config import check
+from .handoff import read
 from .logs import matrix_error, probe_values
 from .restraints import test_positions, wall_value
 from .storage import attempt, encoded, publish, seal
@@ -97,14 +99,16 @@ class Probes:
             self.values[name]["mbar_kcal_mol"] = vector
         return energy, force
 
-    def physical(self, k, ref, system, mapping, base):
+    def physical(self, k, ref, system, mapping, base, moved=()):
         """去掉非活动原子的投影与独立参考同坐标比较。保留 B 的真实蛋白和 A 的剩余溶剂。"""
         label = f"{k:.4f}"
         prefix = f"lambda{k}"
         q, _ = compare_topologies(system, ref, mapping, hybrid.load()["charge_tolerance_e"])
         indices = np.asarray(sorted(mapping))
         order = np.array([mapping[i] for i in indices])
-        proj = combine([slice_structure(system, indices.tolist(), self.xyz[indices])], self.box.values)
+        proj = combine(
+            [slice_structure(system, indices.tolist(), self.xyz[indices])], self.box.values
+        )
         projection = self.scratch / (prefix + "_projection.prmtop")
         original = self.scratch / (prefix + "_reference.prmtop")
         proj.write_parm(str(projection))
@@ -121,7 +125,10 @@ class Probes:
 
         # Dummy 仍有内部能和连接项，直接相减总势能会混入它们。验证同一颗邻近水的位移响应。
         waters = [r for r in system.residues if r.name == "WAT"]
-        check(waters, "缺少 TIP3P 参考水")
+        check(
+            waters and len(waters) == sum(r.name == "WAT" for r in ref.residues),
+            "TIP3P 参考水数量不一致",
+        )
         mask = self.job.masks["atom_indices_1_based"]
         # 离子可排在第一颗水之前。按整个浴的起点比较，避免漏掉这部分活动离子。
         solute = next(r.atoms[0].idx for r in system.residues if r.name.upper() in SOLVENT)
@@ -129,7 +136,9 @@ class Probes:
         check(targets, f"λ={k} 缺少用于水响应测试的溶质软核原子")
         target = targets[0]
         oxygen = np.array([r.atoms[0].idx for r in waters])
-        nearest = np.linalg.norm(self.box.delta(self.xyz[oxygen] - self.xyz[target]), axis=1).argmin()
+        nearest = np.linalg.norm(
+            self.box.delta(self.xyz[oxygen] - self.xyz[target]), axis=1
+        ).argmin()
         water = [a.idx for a in waters[nearest].atoms]
         changed, changed_ref = self.xyz.copy(), ordered.copy()
         changed[water] += [0.13, 0.07, -0.09]
@@ -142,27 +151,41 @@ class Probes:
         # 比较溶剂与活动软核原子，避开两端成对复制的公共骨架以及 Dummy 的成键边界。
         active = {i - 1 for i in mask[f"scmask{k + 1}"]}
         watch = np.array([i for i in indices if i >= solute or i in active])
-        actual = float(np.max(np.linalg.norm(base[1][watch] - rf[[mapping[i] for i in watch]], axis=1)))
+        actual = float(
+            np.max(np.linalg.norm(base[1][watch] - rf[[mapping[i] for i in watch]], axis=1))
+        )
         check(
             response <= etol and actual <= ftol,
             f"λ={k} FEP 与参考的溶剂能量响应或受力不符，ΔΔE={response:g}，maxΔF={actual:g}",
         )
+        # 已有力输出即可单独列出每颗移水的误差，无需再启动 PMEMD。
+        relocated = {}
+        for move in moved:
+            ids = np.asarray(move["hybrid_atoms"]) - 1
+            errors = np.linalg.norm(base[1][ids] - rf[[mapping[i] for i in ids]], axis=1)
+            relocated[str(move["oxygen"])] = float(errors.max())
         return {
+            "relocated_water_max_force_errors": relocated,
             "net_charge_e": float(q),
             "projection_energy_error": de,
             "projection_max_force_error": df,
+            "water_count": len(waters),
             "water_atoms": [i + 1 for i in water],
             "water_response_error": response,
             "fep_compared_atoms": len(watch),
             "fep_max_force_error": actual,
         }
 
-    def endpoints(self, base):
+    def prepare_coordinates(self):
+        """先从 A、B 与已批准决定回放，核对写盘起点，再允许执行任何 Amber 命令。"""
         cfg = hybrid.load()
         p = self.job.plan
         original = load_physical(p.a, metadata(p.a), cfg)
-        system = AmberParm(str(self.job.topology))
-        system.coordinates, system.box = self.xyz, self.box.values
+        mutant = load_physical(p.b, metadata(p.b), cfg)
+        placed = graft(original, mutant, p.changes, cfg)
+        original, audit, _, _ = water_apply.apply(
+            original, mutant, placed, cfg, self.job.source["water_review"]
+        )
         maps = [{}, {}]
         with (p.directory / "atom_mapping.csv").open(encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
@@ -170,11 +193,50 @@ class Probes:
                 for k in (0, 1):
                     if value := row[f"lambda{k}_atom"]:
                         maps[k][index] = int(value) - 1
-        results = [self.physical(0, original.parm, system, maps[0], base[0])]
-        mutant = load_physical(p.b, metadata(p.b), cfg)
-        placement = graft(original, mutant, p.changes, cfg)
-        ref = reference_b(original, mutant, placement, {i["atom"] - 1 for i in self.job.ions})
-        results.append(self.physical(1, ref, system, maps[1], base[1]))
+        inverse = {v: k for k, v in maps[0].items()}
+        for move in audit["moves"]:
+            move["hybrid_atoms"] = [inverse[i - 1] + 1 for i in move["source_atoms"]]
+        check(audit == read(p.directory / "water_relocation.json"), "移水记录与独立回放不一致")
+        check(
+            np.allclose(self.box.values, original.box.values, atol=1e-6, rtol=0)
+            and set(inverse) == set(range(len(original.xyz)))
+            and np.allclose(
+                self.xyz[list(maps[0])], original.xyz[list(maps[0].values())], atol=1e-6, rtol=0
+            ),
+            "第 10 步坐标与 A 端回放不符",
+        )
+        # B 的公共浴应来自同一批 A 水和保留离子，因此也核对 λ=1 的浴原子顺序。
+        removed = {i["atom"] - 1 for i in self.job.ions}
+        bath = [i for i in range(original.solute, len(original.xyz)) if i not in removed]
+        target = np.concatenate((placed.xyz, original.xyz[bath]))
+        check(
+            set(maps[1].values()) == set(range(len(target)))
+            and all(maps[1].get(inverse[i]) == j for j, i in enumerate(bath, mutant.solute))
+            and np.allclose(
+                self.xyz[list(maps[1])], target[list(maps[1].values())], atol=1e-6, rtol=0
+            ),
+            "第 10 步坐标与 B 投影或共享水盒不符",
+        )
+        report = {
+            "status": "CLEAR",
+            "water_count": audit["count"],
+            "start_sha256": digest(self.job.initial),
+        }
+        if inputs.needs_relaxation(self.job):
+            original, report = relaxation.run(self, original, mutant, placed, maps[0], audit, cfg)
+        self.references = original, mutant, placed, removed, maps, audit["moves"]
+        return report
+
+    def endpoints(self, base):
+        cfg = hybrid.load()
+        original, mutant, placed, removed, maps, moved = self.references
+        system = AmberParm(str(self.job.topology))
+        system.coordinates, system.box = self.xyz, self.box.values
+        results = [self.physical(0, original.parm, system, maps[0], base[0], moved)]
+        ref = reference_b(original, mutant, placed, removed)
+        results.append(self.physical(1, ref, system, maps[1], base[1], moved))
+        count = self.job.source["water_review"]["count"]
+        check(all(r["water_count"] == count for r in results), "两端物理参考水数不一致")
         for lam in [0.5, *map(float, self.job.grid)]:
             q = (1 - lam) * results[0]["net_charge_e"] + lam * results[1]["net_charge_e"]
             check(abs(q) <= cfg["charge_tolerance_e"], f"λ={lam} 线性电荷插值不电中性")
@@ -218,10 +280,16 @@ class Probes:
                             movement_errors(base[1], off, atom - 1, self.v)
                         errors = restraint_errors(off, on, atom - 1, expected, self.v)
                         record["wall"].append(
-                            dict(position=moved[atom - 1].tolist(), image=image, clambda=lam, **errors)
+                            dict(
+                                position=moved[atom - 1].tolist(),
+                                image=image,
+                                clambda=lam,
+                                **errors,
+                            )
                         )
             check(
-                len(record["moves"]) == len(self.v["move_distances_A"]) and len(record["wall"]) == 4,
+                len(record["moves"]) == len(self.v["move_distances_A"])
+                and len(record["wall"]) == 4,
                 "离子测试缺失",
             )
             results.append(record)
@@ -234,18 +302,23 @@ def validate(job, binary, gpu, binding):
     print(f"  {job.key} 端点检查 {work}", flush=True)
     with tempfile.TemporaryDirectory(dir=work, prefix="scratch-") as temp:
         probes = Probes(job, binary, gpu, work, Path(temp))
+        water = probes.prepare_coordinates()
         for label in (job.grid[0], job.grid[-1]):
             probes.point(f"matrix_{label}", label, probes.xyz, wall=bool(job.ions), matrix=True)
         discrepancy = matrix_error(job, probes.values)
         base = {k: probes.point(f"base_{k}", k, probes.xyz) for k in (0, 0.5, 1)}
         endpoints = probes.endpoints(base)
         ions = probes.check_ions(base) if job.ions else []
-        check(inputs.required_probes(job) == probes.values.keys(), "未完成全部 FEP、物理端点和离子探针")
+        check(
+            inputs.required_probes(job) == probes.values.keys(),
+            "未完成全部 FEP、物理端点和离子探针",
+        )
         publish(
             work / "report.json",
             encoded(
                 {
                     "endpoints": endpoints,
+                    "water": water,
                     "ions": ions,
                     "probes": probes.values,
                     "matrix_max_error_kcal_mol": discrepancy,

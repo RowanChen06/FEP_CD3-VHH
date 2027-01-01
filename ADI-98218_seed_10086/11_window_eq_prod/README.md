@@ -2,6 +2,8 @@
 
 [比较清单](../transformation_manifest.csv) · [脚本](prepare_windows.py) · [参数](../../config/window_config.toml) · [验收与续算](../../window_sampling/)
 
+所有支路先复核水分子确认。仅有冲突决定的支路在 `--validate` 时进行[局部弛豫](../../window_sampling/#局部弛豫与共同起点)，通过后各窗使用同一份已验证坐标。
+
 在仓库根目录预览 S27T。要检查其他转换，替换 `edge` 即可。
 
 ```bash

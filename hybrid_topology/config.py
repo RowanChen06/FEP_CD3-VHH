@@ -17,6 +17,11 @@ FIELDS = {
     },
     "charge": {"mode", "min_solute_angstrom", "min_site_angstrom", "min_ion_separation_angstrom"},
     "ion_pair": {"tail_ps", "min_frames", "contact_angstrom", "stable_fraction", "stable_span_ps"},
+    "water": set(
+        "lj_review_kcal lj_block_kcal hard_hydrogen_A bulk_solute_A bulk_ion_A bulk_oxygen_A bulk_spacing_A "
+        "bulk_hydrogen_A search_points orientations choices water_seed site_radius_A "
+        "water_ion_A hbond_A hbond_angle_deg persistent_fraction occupied_fraction".split()
+    ),
     "validation": {
         "single_point",
         "cutoff_angstrom",
@@ -30,7 +35,7 @@ FIELDS = {
 def load(path=CONFIG):
     data = tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))
     if data.keys() != FIELDS.keys():
-        raise ValueError("hybrid_config.toml 需要 hybrid、charge、ion_pair、validation 四节")
+        raise ValueError("hybrid_config.toml 需要 hybrid、charge、ion_pair、water、validation 五节")
     cfg = {}
     for section, keys in FIELDS.items():
         table = data[section]
@@ -44,6 +49,8 @@ def load(path=CONFIG):
             valid = value in ("off", "openmm", "sander")
         elif key == "pair_beta_carbon":
             valid = type(value) is bool
+        elif key in ("search_points", "orientations", "choices", "water_seed"):
+            valid = type(value) is int and value > 0
         elif key in ("multi_site_review_from", "min_frames"):
             valid = type(value) is int and value >= 2
         else:
@@ -54,6 +61,21 @@ def load(path=CONFIG):
         raise ValueError("电荷容差应小于 0.5 e")
     if cfg["stable_fraction"] > 1 or cfg["stable_span_ps"] >= cfg["tail_ps"]:
         raise ValueError("离子对接触占比应在 (0,1] 内，连续跨度必须短于分析时窗")
+    if not (
+        cfg["lj_review_kcal"] < cfg["lj_block_kcal"]
+        and cfg["hard_hydrogen_A"]
+        <= cfg["bulk_hydrogen_A"]
+        < cfg["bulk_oxygen_A"]
+        <= cfg["bulk_spacing_A"]
+        and cfg["hard_hydrogen_A"] < cfg["clash_review_angstrom"] < cfg["bulk_oxygen_A"]
+        and cfg["bulk_spacing_A"] >= 2.4 + cfg["bulk_hydrogen_A"]
+        and min(cfg["bulk_solute_A"], cfg["bulk_ion_A"]) > cfg["bulk_oxygen_A"]
+        and max(cfg["persistent_fraction"], cfg["occupied_fraction"]) <= 1
+        and cfg["hbond_angle_deg"] <= 180
+        and cfg["choices"] <= 20
+        and cfg["orientations"] <= 1024
+    ):
+        raise ValueError("检查 [water] 的 LJ 阈值、距离、取向数及占有率")
     return cfg
 
 

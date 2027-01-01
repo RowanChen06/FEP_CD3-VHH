@@ -10,7 +10,7 @@
 ./run_fep.sh h-NbBCII10 10 --comparison p602__to__p602_f035_rep11 --dry-run
 ```
 
-## 净电荷变化时先确认离子
+## 先确认移水，变电荷时另确认离子
 
 两支溶剂盒独立。E105H 的 Na⁺ 按各自 A 端原子编号选择。第 9 步通过后，用本支 A 端[所选版本](../../md_workflow/#可选续跑与末态确认)的全水轨迹排除稳定离子对，生成候选和确认表。
 
@@ -21,10 +21,12 @@ edge=p602__to__p602_f035_rep11
 ./run_fep.sh "$fw" 10 --comparison "$edge" --suggest
 ```
 
-对照 `ion_candidates.csv`，只编辑**本目录**的 `ion_review.csv`。K 列留空接受建议，改选填本支合格候选的 `atom`。L 列确认填 `YES`，M 列记理由。第 4 步同名表只记录初始位置。
+所有转换都先检查本目录的 `water_candidates.csv`，在 `water_review.csv` 确认每条记录，包括 `CLEAR`。只编辑 `manual_action`、`manual_site`、`confirmed` 和 `note`。受保护水需写理由。详见[移水规则](../../hybrid_topology/#先确认水分子)。
+
+变电荷时另对照 `ion_candidates.csv` 编辑本目录的 `ion_review.csv`。K 列留空接受建议，改选填本支合格候选的 `atom`。L 列确认填 `YES`，M 列记理由。第 4 步同名表只记录初始位置。
 
 ```bash
 ./run_fep.sh "$fw" 10 --comparison "$edge" --check-review
 ```
 
-验表通过后，将 `--check-review` 换为 `--run` 才构建。检查 `hybrid_build_summary*.csv`、`coions.json` 和 `validation/`，再进入[第 11 步](../11_window_eq_prod/)。
+验表通过后，将 `--check-review` 换为 `--run` 才构建。检查 `hybrid_build_summary*.csv`、`water_relocation.json`、`coions.json` 和 `validation/`，再进入[第 11 步](../11_window_eq_prod/)。

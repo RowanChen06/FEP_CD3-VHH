@@ -23,7 +23,7 @@ SYMBOLS = {
 CHARGES = {"ASP": -1, "LYS": 1}
 
 
-def molecule(sequence, offset=0.0, angle=90.0):
+def molecule(sequence, offset=0.0, angle=90.0, water_count=1):
     mol = pmd.Structure()
     xyz = []
     types = {}
@@ -98,7 +98,8 @@ def molecule(sequence, offset=0.0, angle=90.0):
                     if i != k and last_atom != j:
                         mol.dihedrals.append(
                             pmd.Dihedral(
-                                *(mol.atoms[x] for x in (i, j, k, last_atom)), type=mol.dihedral_types[0]
+                                *(mol.atoms[x] for x in (i, j, k, last_atom)),
+                                type=mol.dihedral_types[0],
                             )
                         )
     for z, resname, count, q in (
@@ -109,10 +110,12 @@ def molecule(sequence, offset=0.0, angle=90.0):
             number += 1
             atom(resname, z, (10 + 20 * m, 25 * q, 17 + 3 * m), q)
     resname = "WAT"
-    number += 1
-    oxygen = atom("O", 8, (10.0, 9.0, 10.0), -0.8)
-    for index in range(2):
-        bond(oxygen, atom(f"H{index + 1}", 1, (10.0 + index, 10.0 - index, 10.0), 0.4))
+    for water in range(water_count):
+        number += 1
+        x = 10.0 + water * 4
+        oxygen = atom("O", 8, (x, 9.0, 10.0), -0.8)
+        for index in range(2):
+            bond(oxygen, atom(f"H{index + 1}", 1, (x + index, 10.0 - index, 10.0), 0.4))
     mol.coordinates = np.array(xyz)
     mol.box = np.array([90.0, 90.0, 90.0, angle, angle, angle])
     parm = AmberParm.from_structure(mol)
@@ -127,7 +130,9 @@ def fixture(a_names, b_names, angle=90.0):
         for i, (x, y) in enumerate(zip(a_names, b_names, strict=True), 1)
         if x != y
     )
-    delta = sum(CHARGES.get(y, 0) - CHARGES.get(x, 0) for x, y in zip(a_names, b_names, strict=True))
+    delta = sum(
+        CHARGES.get(y, 0) - CHARGES.get(x, 0) for x, y in zip(a_names, b_names, strict=True)
+    )
     edge = Edge("case", "parent_vs_offspring", "a", "b", "parent_vs_offspring/a/case", "", "a", "b")
     plan = Plan(
         edge,

@@ -95,8 +95,8 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [7 · heat.py](7_heating/heat.py) | 以通过复核的 `min2.rst7` 为升温起点和约束参考。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
 | [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。可按端点[追加无约束 NPT](../md_workflow/#可选续跑与末态确认)。|
 | [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。原版 `--all --run` 另写 `endpoint_summary_<体系选项>.csv`。续跑用 `--extension` 单独检查，在 `endpoint_selection.csv` 中确认版本。|
-| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 变电荷转换先确认本支的补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
-| [11 · prepare_windows.py](11_window_eq_prod/prepare_windows.py) | 分支验收端点与补偿离子，按重复、窗口和分段保存 FEP 跨状态能量。见[本框架示例](11_window_eq_prod/README.md)。 |
+| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 每支先确认移水，变电荷时另确认补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
+| [11 · prepare_windows.py](11_window_eq_prod/prepare_windows.py) | 按需弛豫局部水，分支验收端点与补偿离子，按重复、窗口和分段保存 FEP 跨状态能量。见[本框架示例](11_window_eq_prod/README.md)。 |
 
 ### 第 10 步
 
@@ -109,7 +109,7 @@ python 10_hybrid_topology/build_hybrid.py --all --check-inputs
 
 共用 [hybrid_topology](../hybrid_topology/README.md) 和 [hybrid_config.toml](../config/hybrid_config.toml)。`--check-inputs` 需两端的第 9 步报告。`--status` 校验已发布的混合拓扑。筛选使用 NumPy、ParmEd 和 NetCDF 读取库，按 [requirements.txt](../environment/requirements.txt) 检查环境。
 
-有净电荷变化的任务先执行 `python 10_hybrid_topology/build_hybrid.py --all --suggest`。对照 `10_hybrid_topology/ion_candidates.csv` 编辑 `10_hybrid_topology/ion_review.csv` 的 `manual_atom`、`confirmed`、`note` 三列，逐行确认后填 `YES`。`python 10_hybrid_topology/build_hybrid.py --all --check-review` 只读验表。仅单独使用 `--run` 才会构建。可将 `--all` 换为 `--comparison ID`。
+所有任务先执行 `python 10_hybrid_topology/build_hybrid.py --all --suggest`。逐行确认 `10_hybrid_topology/water_review.csv`，包括无冲突的 `CLEAR`。变电荷时另对照 `10_hybrid_topology/ion_candidates.csv` 编辑 `10_hybrid_topology/ion_review.csv` 的 `manual_atom`、`confirmed`、`note` 三列，逐行确认后填 `YES`。`python 10_hybrid_topology/build_hybrid.py --all --check-review` 只读验表。仅单独使用 `--run` 才会构建。可将 `--all` 换为 `--comparison ID`。
 
 ### 第 11 步
 

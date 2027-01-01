@@ -19,7 +19,20 @@ def executable():
     return path, {"sha256": digest(path), "amber_tag": os.environ.get("FEP_AMBER_TAG", "")}
 
 
-def execute(job, binary, gpu, folder, mdin, top, start, wall, forces=None, restart="restart.rst7"):
+def execute(
+    job,
+    binary,
+    gpu,
+    folder,
+    mdin,
+    top,
+    start,
+    wall,
+    forces=None,
+    restart="restart.rst7",
+    *,
+    reference=None,
+):
     job.unchanged()
     (folder / "mdin").write_text(mdin, encoding="ascii")
     restraint = disang(job) if wall else None
@@ -40,7 +53,10 @@ def execute(job, binary, gpu, folder, mdin, top, start, wall, forces=None, resta
         "-inf",
         "mdinfo",
     ]
-    command += ["-frc", str(forces)] if forces else ["-x", "trajectory.nc"]
+    if reference is not None:
+        command += ["-ref", str(reference)]
+    else:
+        command += ["-frc", str(forces)] if forces else ["-x", "trajectory.nc"]
     with (folder / "engine.log").open("x") as log:
         process = subprocess.run(
             command,
@@ -51,7 +67,8 @@ def execute(job, binary, gpu, folder, mdin, top, start, wall, forces=None, resta
             stderr=subprocess.STDOUT,
         )
     check(
-        process.returncode == 0, f"PMEMD 退出码 {process.returncode}，查看 {folder}/engine.log 和 mdout"
+        process.returncode == 0,
+        f"PMEMD 退出码 {process.returncode}，查看 {folder}/engine.log 和 mdout",
     )
     check(
         (folder / "mdin").read_text(encoding="ascii") == mdin

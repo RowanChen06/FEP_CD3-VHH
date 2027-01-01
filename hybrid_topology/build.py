@@ -1,5 +1,5 @@
 """加载通过第 9 步检查的端点，构建两端物理投影，并对磁盘回读后的混合拓扑验收。
-离子建议只读取物理端点。仅显式 --run 才组装已确认的体系，不会写回上游或运行窗口采样。
+移水和离子建议只读取物理端点。仅显式 --run 才组装已确认的体系，不会写回上游或运行窗口采样。
 """
 
 import json
@@ -16,6 +16,7 @@ from parmed.amber import AmberParm, Rst7
 
 from md_workflow.selection import selected
 
+from . import water_apply
 from .assembly import assemble, make_masks, reference_b
 from .geometry import Box, Physical, graft
 from .ion_pairs import validated_ions
@@ -28,6 +29,7 @@ from .validation import (
     probe_input,
     verify_cross_endpoint_terms,
 )
+from .water_contacts import CONTACT_FIELDS
 
 
 def dump(path, data):
@@ -117,7 +119,7 @@ def serialize(work, parm, rows, plan):
     return loaded, masks
 
 
-def build(work, plan, a, b, cfg, *, approved=()):
+def build(work, plan, a, b, cfg, *, approved=(), water=None):
     placed = graft(a, b, plan.changes, cfg)
     delta = math.fsum(x.charge for x in b.parm.atoms[: b.solute]) - math.fsum(
         x.charge for x in a.parm.atoms[: a.solute]
@@ -125,9 +127,12 @@ def build(work, plan, a, b, cfg, *, approved=()):
     require(abs(delta - plan.delta) < cfg["charge_tolerance_e"], "实际电荷变化与转换计划不符")
     coions = validated_ions(a, b, placed, plan.delta, cfg, approved)
     require(sum(r["charge_e"] for r in coions) == plan.delta, "离子未补偿全部净电荷")
+    a, audit, before, after = water_apply.apply(a, b, placed, cfg, water)
     table = [asdict(x) | {"mutation": x.mutation} for x in plan.changes]
     write_csv(work / "mutations.csv", table)
     parm, rows = assemble(a, b, placed, coions)
+    water_apply.map_moves(rows, audit)
+    dump(work / "water_relocation.json", audit)
     mapped = {r["source_a_atom"]: r["hybrid_atom"] for r in rows if r["role"] == "a_coion"}
     for ion in coions:
         ion["hybrid_atom"] = mapped[ion["atom"]]
@@ -137,6 +142,8 @@ def build(work, plan, a, b, cfg, *, approved=()):
     checks, alerts = [], []
     flags = list(risk_flags(plan.changes, plan.delta, cfg))
     folder = work / "validation"
+    write_csv(folder / "water_before.csv", before, CONTACT_FIELDS)
+    write_csv(folder / "water_after.csv", after, CONTACT_FIELDS)
     for k in (0, 1):
         label = masks[f"lambda{k}"]
         active = {
@@ -154,6 +161,7 @@ def build(work, plan, a, b, cfg, *, approved=()):
             "lambda": k,
             "reference": label,
             "natom": len(active),
+            "water_count": sum(res.name == "WAT" for res in ref.residues),
             "net_charge_e": f"{q:.8f}",
             "topology_status": "PASS",
             "geometry_status": "REVIEW" if contacts else "PASS",
@@ -201,6 +209,9 @@ def build(work, plan, a, b, cfg, *, approved=()):
         review_codes="|".join(sorted(set(flags))),
         hybrid_natom=len(rows),
         coion_count=len(coions),
+        water_count=audit["count"],
+        moved_waters=len(audit["moves"]),
+        kept_waters=len(audit["kept"]),
         parmed=parmed.__version__,
         numerical_status=checks[0]["numerical_status"],
         pmemd_status="NOT_RUN",

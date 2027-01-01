@@ -45,10 +45,14 @@ def parse(description, argv):
     modes = parser.add_mutually_exclusive_group(required=True)
     for flag, mode, help_text in (
         ("--dry-run", "preview", "只按第 4 步元数据预览，不需要已构建的混合拓扑"),
-        ("--check-inputs", "check", "只读核验第 10 步交接记录和有效离子决定"),
+        ("--check-inputs", "check", "只读核验第 10 步交接记录、移水和离子决定"),
         ("--status", "status", "只读核对已准备的窗口、端点验收和已发布的分段"),
         ("--prepare", "prepare", "只生成第 11 步输入，不调用 PMEMD"),
-        ("--validate", "validate", "调用 PMEMD 做端点、移动和约束检查，不做正式采样"),
+        (
+            "--validate",
+            "validate",
+            "按需弛豫局部水，调用 PMEMD 核验端点、离子移动和约束，不做正式采样",
+        ),
         ("--run", "run", "仅运行通过端点验证后缺失的平衡与 FEP 生产段"),
     ):
         modes.add_argument(flag, dest="mode", action="store_const", const=mode, help=help_text)
@@ -106,7 +110,7 @@ def run(args):
     for j in jobs:
         print(
             f"已核验 {j.key} ΔQ={j.plan.delta:+d} e，补偿离子 "
-            f"{[r['hybrid_atom'] for r in j.ions]}，待复核 {j.reviews}"
+            f"{[r['hybrid_atom'] for r in j.ions]}，水冲突记录 {len(j.source['water_review']['decisions'])}，待复核 {j.reviews}"
         )
     if args.mode == "check":
         return True
@@ -118,7 +122,9 @@ def run(args):
                 print(f"PENDING {job.key} {len(batch) - len(existing)} 个窗口尚未准备")
             chosen[job.key] = existing
             if existing:
-                check((job.dest / "run_manifest.json").is_file(), f"存在窗口但缺少批次记录 {job.key}")
+                check(
+                    (job.dest / "run_manifest.json").is_file(), f"存在窗口但缺少批次记录 {job.key}"
+                )
         jobs = [j for j in jobs if (j.dest / "run_manifest.json").exists()]
     with ExitStack() as stack:
         if args.mode != "status":

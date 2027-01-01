@@ -1,5 +1,5 @@
 """只读校验当前框架的转换、第 9 步验收和第 10 步构建记录。
-沿用第 10 步的校验器，既不补建上游，也不把未确认或失效的离子带入窗口。"""
+沿用第 10 步的校验器，既不补建上游，也不把未确认或失效的移水和补偿离子决定带入窗口。"""
 
 import csv
 import json
@@ -13,9 +13,10 @@ from fep_common import ROOT, SYSTEMS, digest, read_csv
 
 from his_protonation import DETAILS, EXCEPTIONS, TABLE
 from hybrid_topology import config as hybrid
-from hybrid_topology import ion_review, records
+from hybrid_topology import ion_review, records, water_review
 from hybrid_topology.plan import HERE, MANIFEST, paired_plans, select
 from md_workflow import review as min_review
+from md_workflow import selection
 
 from .config import CONFIG, check, labels
 from .inputs import MASKS
@@ -46,7 +47,9 @@ def validate_masks(plan, masks, ions, natom):
     for key in MASKS:
         ids = groups[key]
         check(
-            ids and all(type(i) is int and 1 <= i <= natom for i in ids) and ids == sorted(set(ids)),
+            ids
+            and all(type(i) is int and 1 <= i <= natom for i in ids)
+            and ids == sorted(set(ids)),
             f"{key} 编号重复、越界或乱序",
         )
         # 只接受第 10 步生成的连续区间语法。按上限检查后再展开，避免大范围误输入。
@@ -77,9 +80,13 @@ def validate_masks(plan, masks, ions, natom):
 
 def anchors(plan, masks, cfg):
     """只取两端完全共用的蛋白 Cα。位点下限施加在其最近的未突变 VHH 序列邻居上。"""
-    residues = {int(r["amber_resseq"]): r for r in read_csv(plan.a.directory(4) / "residue_map.csv")}
+    residues = {
+        int(r["amber_resseq"]): r for r in read_csv(plan.a.directory(4) / "residue_map.csv")
+    }
     common, heavy = {}, []
-    altered = set(masks["atom_indices_1_based"]["timask1"] + masks["atom_indices_1_based"]["timask2"])
+    altered = set(
+        masks["atom_indices_1_based"]["timask1"] + masks["atom_indices_1_based"]["timask2"]
+    )
     with (plan.directory / "atom_mapping.csv").open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             if row["hybrid_resname"].upper() in SOLVENT:
@@ -101,7 +108,8 @@ def anchors(plan, masks, cfg):
         sites.update(i for i, x in vhh.items() if abs(x - c.position) == nearest)
     r = cfg["restraint"]
     return [
-        (atom, r["site_min_A"] if res in sites else r["protein_min_A"]) for res, atom in common.items()
+        (atom, r["site_min_A"] if res in sites else r["protein_min_A"])
+        for res, atom in common.items()
     ], heavy
 
 
@@ -193,6 +201,7 @@ def scripts():
         STAGE / "prepare_windows.py",
         ROOT / "local_runtime.py",
         ROOT.parent / "md_workflow/trajectory.py",
+        ROOT.parent / "md_workflow/logs.py",
     ]
     return {p: digest(p) for p in sources}
 
@@ -206,8 +215,11 @@ def verified_jobs(plans, cfg, hcfg, args):
         )
     fep_common.STRICT_VERIFY = args.verify_all
     unique = {(c.name, c.system): c for p in plans for c in (p.a, p.b)}
-    ds = records.verify_disulfides(list({c.name: c for c in unique.values()}.values()), args.verify_all)
+    ds = records.verify_disulfides(
+        list({c.name: c for c in unique.values()}.values()), args.verify_all
+    )
     book = ion_review.Review(HERE) if any(p.delta for p in plans) else None
+    waters = water_review.Review(HERE)
     code = scripts()
     static = {p: digest(p) for p in [CONFIG, hybrid.CONFIG, MANIFEST, ROOT / "design_manifest.csv"]}
     approvals = {}
@@ -218,14 +230,16 @@ def verified_jobs(plans, cfg, hcfg, args):
     for p in plans:
         base = p.directory
         expected = records.identity(p, hcfg)
-        if p.delta:
-            expected["ion_review"] = book.approved(p, ion_review.source_id(expected))
+        records.approvals(p, expected, book, waters)
         receipt = base / records.MANIFEST_NAME
         sha = digest(receipt)
         result = records.verify_result(base, expected)
         outputs = read(receipt)["outputs"]
         check(sha == digest(receipt), "读取时第 10 步记录发生变化")
-        check(read(base / "validation/cross_endpoint_14.json")["status"] == "PASS", "跨端点 1–4 未通过")
+        check(
+            read(base / "validation/cross_endpoint_14.json")["status"] == "PASS",
+            "跨端点 1–4 未通过",
+        )
         for row in read_csv(base / "validation/endpoint_validation.csv"):
             check(abs(float(row["net_charge_e"])) <= hcfg["charge_tolerance_e"], "物理端点未电中性")
         masks = read(base / "masks.json")
@@ -255,6 +269,8 @@ def verified_jobs(plans, cfg, hcfg, args):
             **{base / k: v for k, v in outputs.items()},
             **{ROOT.parent / k: v for k, v in expected["inputs"].items()},
         }
+        if "water_trajectory_sha256" in expected:
+            watch[selection.selected(p.a).file("nc")] = expected["water_trajectory_sha256"]
         # 离子选择已由当前 YES 决定逐项核对。其他需要查看的风险单独列出。
         reviews = sorted(set(result["review_codes"].split("|")) - {"", "COION"})
         source = {
@@ -264,9 +280,10 @@ def verified_jobs(plans, cfg, hcfg, args):
             "files": {k: v for k, v in outputs.items() if k in records.REQUIRED},
             "scripts": {k.relative_to(ROOT.parent).as_posix(): v for k, v in code.items()},
             "coions": ions,
+            "water_review": expected["water_review"],
             "reviews": reviews,
         }
-        tables = (ds, book) if ions else (ds,)
+        tables = (ds, waters, book) if ions else (ds, waters)
         tables += tuple(approvals[c.name, c.system] for c in (p.a, p.b))
         job = Job(p, cfg, dest, natom, masks, ions, refs, heavy, reviews, source, watch, tables)
         job.unchanged()
