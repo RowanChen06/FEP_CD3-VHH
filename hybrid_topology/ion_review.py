@@ -86,6 +86,7 @@ def source_id(expected):
             expected["inputs"],
             settings,
             expected["sidechain_review"],
+            expected.get("solvent_ion_review"),
         ]
     )
 
@@ -303,7 +304,7 @@ class Tables:
         save_together((self, updates))
 
 
-def save_together(*batches):
+def save_together(*batches, guards=()):
     """同一目录加锁，先核验全部表，再逐文件原子替换。写入错误时恢复原字节。"""
     root = batches[0][0].root
     new, original = {}, {}
@@ -311,9 +312,15 @@ def save_together(*batches):
         require(book.root == root and not original.keys() & book.raw.keys(), "复核表目录或文件冲突")
         new.update(book.merged(updates))
         original.update(book.raw)
-    lock = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    locks = []
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        # 子目录写水表时同时持有上层批次锁。各进程一律按上层到下层的顺序加锁。
+        for folder in sorted({root, *(guard.root for guard in guards)}):
+            lock = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            locks.append(lock)
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        for guard in guards:
+            guard.check_unchanged()
         for book, _ in batches:
             book.check_unchanged()
         written = []
@@ -330,7 +337,8 @@ def save_together(*batches):
                     _atomic(root / name, original[name])
             raise
     finally:
-        os.close(lock)
+        for lock in reversed(locks):
+            os.close(lock)
 
 
 class Review(Tables):

@@ -24,12 +24,12 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 
 **以下两步分别占用 GPU，须分开执行。**
 
-1. 验证用 `./run_fep.sh "$fw" 11 --comparison "$edge" --validate --jobs 1`。如第 10 步有 `MULTI_SITE`、`PROTEIN_CONTACT`、`SOFTCORE_CONTACT` 等复核码，先查看原记录。接受后仅在验证命令中逐项加 `--accept-review CODE`。
+1. 验证用 `./run_fep.sh "$fw" 11 --comparison "$edge" --validate --jobs 1`。如第 10 步有 `MULTI_SITE`、`PROTEIN_CONTACT`、`SOLVENT_ION_CONTACT`、`SOFTCORE_CONTACT` 等复核码，先查看原记录。接受后仅在验证命令中逐项加 `--accept-review CODE`。
 2. 查看两支的 `validation/attempts/*/report.json` 和 `validation/complete.json`。通过后用 `./run_fep.sh "$fw" 11 --comparison "$edge" --run` 逐窗最小化、平衡和生产。
 
 ### 局部弛豫与共同起点
 
-所有支路均执行，包括 `CLEAR`。先回放侧链、移水和离子选择，核对第 10 步两端坐标。在 λ=0.5 定容最速下降最多 1000 步，释放突变区两端重原子 6 Å 内的可动侧链及水，主链、外层蛋白和离子用 10 kcal/(mol·Å²) 位置约束。变电荷时保留单侧平底约束。
+所有支路均执行，包括 `CLEAR`。依次回放侧链、普通离子和移水决定，复核水合壳及两端共享坐标。普通离子不加补偿离子专用的单侧距离约束。在 λ=0.5 定容最速下降最多 1000 步，释放突变区两端重原子 6 Å 内的可动侧链及水，主链、外层蛋白和离子用 10 kcal/(mol·Å²) 位置约束。变电荷时保留单侧平底约束。
 
 试算后对齐原骨架，仅保留局部侧链和相关位置 6 Å 内整颗水的调整。复查键长、手性、两端蛋白与水接触、边界、配对坐标和水数。水氧或侧链重原子位移超过 2 Å 即停。检查 `validation/attempts/*/relaxation.json`。随后对实际写出的 `relaxed.rst7` 做端点及离子测试。
 

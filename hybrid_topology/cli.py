@@ -1,5 +1,5 @@
 """第 10 步命令行。按转换选择复合物和游离态，按 A 端分组复用拓扑。
-先确认联合侧链构象，再生成水分子和离子建议。整批所选支路通过后才可构建。
+先确认联合侧链，再确认普通离子，最后生成移水和补偿离子建议。整批所选支路通过后才可构建。
 """
 
 import argparse
@@ -17,7 +17,7 @@ from fep_common import SYSTEMS, digest, require
 from leap_build.report import _write_reports
 from md_workflow import segments, selection
 
-from . import ion_review, sidechain_review, water_review
+from . import ion_review, sidechain_review, solvent_ion_review, water_review
 from .config import load
 from .plan import (
     DEFAULT_BATCH,
@@ -32,6 +32,7 @@ from .records import (
     MANIFEST_NAME,
     approvals,
     approve_sidechain,
+    approve_solvent,
     check_destination,
     endpoint_paths,
     identity,
@@ -41,6 +42,10 @@ from .records import (
     verify_endpoint,
     verify_result,
 )
+
+SALT_MODES = ("salt-suggest", "salt-review")
+LATER_MODES = ("suggest", "review", "run", "status")
+SUGGESTIONS = ("side-suggest", "salt-suggest", "suggest")
 
 FIELDS = (
     "comparison_id",
@@ -57,6 +62,7 @@ FIELDS = (
     "coion_count",
     "water_count",
     "moved_waters",
+    "moved_solvent_ions",
     "kept_waters",
     "parmed",
     "numerical_status",
@@ -83,6 +89,7 @@ class Source:
         self.disulfides = disulfides
         self.choice = self.seen = self.original = self.stats = None
         self.ids = self.cavities = self.history = None
+        self.salt_history = self.bulk = self.monitor = None
 
     def verify(self):
         files = endpoint_paths(self.case)
@@ -106,7 +113,7 @@ class Source:
         from .build import load_physical
         from .sidechains import candidates
 
-        sid = sidechain_review.source_id(expected)
+        sid = sides.source(plan, expected)
         previous = sides.existing(plan, sid)
         if mode == "side-review":
             approve_sidechain(plan, expected, sides)
@@ -120,12 +127,58 @@ class Source:
             require(rows == previous, "轨迹重新取样与侧链明细不一致")
         return rows
 
+    def collect_salt(self, plan, expected, salts, deep):
+        """只回放已选侧链，记录普通离子与蛋白的接触，不提前生成移水证据。"""
+        from .build import load_physical
+        from .sidechains import replay
+        from .solvent_ions import contacts
+        from .solvent_sites import solutes
+
+        sid = solvent_ion_review.source_id(expected)
+        prior = None if deep else salts.existing(plan, sid)
+        if prior:
+            if prior[0]["atom"] and not plan.delta:
+                trajectory_digest(plan.a)
+            return dict(sid=sid, prior=prior)
+        a = self.physical()
+        b = load_physical(plan.b, metadata(plan.b), self.cfg)
+        a, placed = replay(plan, a, b, self.cfg, expected["sidechain_review"])
+        groups = contacts(a, b, placed, self.cfg)
+        return dict(sid=sid, salt_groups=groups, solute=solutes(a, b, placed) if groups else None)
+
+    def finish_salt(self, plan, draft, row, salts, mode):
+        from .solvent_sites import Bulk
+
+        details = draft.get("prior")
+        if not details:
+            groups = draft["salt_groups"]
+            stats = {n: self.salt_history.result(n, self.stats[n]) for n in groups}
+            sites = {}
+            if any(not stat["protected"] for stat in stats.values()):
+                if self.bulk is None:
+                    self.bulk = Bulk(self.physical(), self.cfg)
+                sites = self.bulk.choices(groups, draft["solute"], stats)
+            details = solvent_ion_review.evidence(plan, draft["sid"], groups, sites, stats)
+        if mode == "salt-review":
+            require(details == salts.existing(plan, draft["sid"]), "普通离子复算与明细不符")
+            row.update(status="APPROVED")
+            return
+        proposed = solvent_ion_review.suggestions(details)
+        blocked = any(r["severity"] == "BLOCK" and not int(r["site_count"]) for r in proposed)
+        row.update(
+            status="NO_VALID_SET" if blocked else "SUGGESTED",
+            salt_proposal=details,
+            ions=" ".join(f"{r['species']}{r['atom']} {r['suggested_action']}" for r in proposed),
+        )
+
     def collect(self, plan, expected, book, waters, deep):
         """先做逐转换几何检查，只保留小型明细，及时释放每个 B 端。"""
+        from . import solvent_sites
         from .build import load_physical
         from .ion_pairs import _distances
         from .sidechains import replay
         from .water_contacts import by_oxygen, contacts, inventory
+        from .water_history import History
         from .water_sites import Cavities
 
         draft = dict(wid=water_review.source_id(expected))
@@ -140,13 +193,25 @@ class Source:
         a = self.physical()
         b = load_physical(plan.b, metadata(plan.b), self.cfg)
         a, placed = replay(plan, a, b, self.cfg, expected["sidechain_review"])
+        salt = expected["solvent_ion_review"]
+        a, audit = solvent_sites.apply(a, b, placed, self.cfg, salt)
+        draft["reserved"] = {d["atom"] for d in salt["decisions"]}
         if not draft.get("water"):
             if self.ids is None:
                 self.ids = inventory(a)
             groups = by_oxygen(contacts(a, b, placed, self.cfg, self.ids))
             draft.update(groups=groups, sites={})
             if groups:
-                if placed.neighbor_a:
+                if placed.neighbor_a or audit["moves"]:
+                    # 对照本支应用后的坐标判断末态配位，历史占有率仍来自原始 A 轨迹。
+                    if self.monitor is None:
+                        self.monitor = History(
+                            self.physical(), self.ids, (), metadata(self.case)[0], self.cfg
+                        )
+                    draft["last"] = {
+                        o: self.monitor.network(a.xyz, a.box, self.monitor.lookup[o])
+                        for o in groups
+                    }
                     cavities = Cavities(a, self.ids, self.cfg)
                 else:
                     if self.cavities is None:
@@ -163,12 +228,21 @@ class Source:
         from .water_history import History
 
         requested = {o for draft in drafts for o in draft.get("groups", {})}
-        if not requested and not any("pool" in d for d in drafts):
+        ordinary = {n for draft in drafts for n in draft.get("salt_groups", {})}
+        if not requested and not ordinary and not any("pool" in d for d in drafts):
             return
         a = self.physical()
-        if requested:
+        observer = None
+        if ordinary:
+            from .solvent_ions import History as SaltHistory
+
+            trajectory_digest(self.case)
+            self.salt_history = SaltHistory(a, ordinary, self.cfg)
+            observer = self.salt_history.observe
+        elif requested:
             trajectory_digest(self.case)
             self.history = History(a, self.ids, requested, metadata(self.case)[0], self.cfg)
+            observer = self.history.observe
         target = selection.selected(self.case)
         params = None
         if target.version != segments.BASE:
@@ -178,14 +252,21 @@ class Source:
             target.file("nc"),
             self.cfg,
             params=params,
-            observer=self.history.observe if self.history else None,
+            observer=observer,
+            protein_and_ions=bool(ordinary),
         )
 
     def finish(self, plan, draft, row, book, waters, mode):
         from .ion_pairs import rank
 
         wd = draft.get("water") or water_review.evidence(
-            plan, draft["wid"], len(self.ids), draft["groups"], draft["sites"], self.history
+            plan,
+            draft["wid"],
+            len(self.ids),
+            draft["groups"],
+            draft["sites"],
+            self.history,
+            draft.get("last"),
         )
         proposed = water_review.suggestions(wd)
         blocked = any(r["severity"] == "BLOCK" and r["site_count"] == "0" for r in proposed)
@@ -196,7 +277,14 @@ class Source:
         if plan.delta:
             details = draft.get("ion")
             if not details:
-                pool = rank(self.physical(), plan.delta, self.cfg, self.stats, draft["pool"])
+                pool = rank(
+                    self.physical(),
+                    plan.delta,
+                    self.cfg,
+                    self.stats,
+                    draft["pool"],
+                    draft["reserved"],
+                )
                 details = ion_review.evidence(plan, draft["iid"], pool)
             if mode == "review":
                 require(
@@ -222,16 +310,18 @@ def _failed(row, exc):
     row.update(status="FAIL", quality="FAIL", error=f"{type(exc).__name__} {exc}")
 
 
-def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None, sides=None):
+def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None, sides=None, salts=None):
     """同组复用一个 A 端、候选空隙和末段扫描。建议由主进程统一合并。"""
     fep_common.STRICT_VERIFY = deep
     source = Source(plans[0].a, cfg, disulfides)
     rows, drafts = [], []
-    if waters is None and mode in ("suggest", "review", "run", "status"):
-        waters = water_review.Review(plans[0].workspace)
+    if waters is None and mode in LATER_MODES:
+        waters = water_review.Review(plans[0].after_ions)
+    if salts is None and mode in SALT_MODES + LATER_MODES:
+        salts = solvent_ion_review.Review(plans[0].workspace)
     if sides is None and mode != "check":
         sides = sidechain_review.Review(plans[0].workspace)
-    tables = (disulfides, book, waters, sides)
+    tables = (disulfides, book, waters, sides, salts)
     for plan in plans:
         row = result(plan)
         rows.append(row)
@@ -272,10 +362,18 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None, sides
                         side_proposal=details,
                     )
                 continue
+            if mode in SALT_MODES:
+                if mode == "salt-review":
+                    approve_solvent(plan, expected, sides, salts)
+                else:
+                    approve_sidechain(plan, expected, sides)
+                draft = source.collect_salt(plan, expected, salts, deep)
+                drafts.append((plan, row, draft, choice))
+                continue
             if mode == "suggest":
-                approve_sidechain(plan, expected, sides)
+                approve_solvent(plan, expected, sides, salts)
             else:
-                approvals(plan, expected, book, waters, sides)
+                approvals(plan, expected, book, waters, sides, salts)
             if mode == "suggest" or (mode == "review" and deep):
                 draft = source.collect(plan, expected, book, waters, deep)
                 drafts.append((plan, row, draft, choice))
@@ -308,6 +406,7 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None, sides
                             approved=expected.get("ion_review", ()),
                             water=expected["water_review"],
                             sidechain=expected["sidechain_review"],
+                            solvent=expected["solvent_ion_review"],
                         )
                     )
                 finally:
@@ -322,7 +421,10 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None, waters=None, sides
             for plan, row, draft, choice in drafts:
                 try:
                     choice.check_unchanged()
-                    source.finish(plan, draft, row, book, waters, mode)
+                    if mode in SALT_MODES:
+                        source.finish_salt(plan, draft, row, salts, mode)
+                    else:
+                        source.finish(plan, draft, row, book, waters, mode)
                 except Exception as exc:
                     _failed(row, exc)
         except Exception as exc:
@@ -354,21 +456,22 @@ def run_groups(plans, args, cfg):
     require(all(p.workspace == root for p in plans), "不允许混用第 10 步批次")
     charged = [plan for plan in plans if plan.delta]
     sides = sidechain_review.Review(root) if args.mode != "check" else None
-    waters = (
-        water_review.Review(root) if args.mode in ("suggest", "review", "run", "status") else None
-    )
+    salts = solvent_ion_review.Review(root) if args.mode in SALT_MODES + LATER_MODES else None
+    waters = water_review.Review(plans[0].after_ions) if args.mode in LATER_MODES else None
     fep_common.STRICT_VERIFY = args.verify_all
     book = None
     if charged and (
         args.mode in ("suggest", "review", "run")
         or (args.mode == "status" and any((p.directory / MANIFEST_NAME).is_file() for p in charged))
     ):
-        book = ion_review.Review(root)
-    if args.mode in ("suggest", "run"):
+        book = ion_review.Review(plans[0].after_ions)
+    if args.mode in ("salt-suggest", "suggest", "run"):
         # 在整个批次开始前检查所有需要人工决定的支路，防止已有部分产物才发现缺行。
         for p in plans:
             if args.mode == "run":
-                approvals(p, identity(p, cfg), book, waters, sides)
+                approvals(p, identity(p, cfg), book, waters, sides, salts)
+            elif args.mode == "suggest":
+                approve_solvent(p, identity(p, cfg), sides, salts)
             else:
                 approve_sidechain(p, identity(p, cfg), sides)
 
@@ -386,7 +489,7 @@ def run_groups(plans, args, cfg):
         verify_disulfides(list(candidates.values()), args.verify_all) if candidates else None
     )
     tasks = [
-        (items, cfg, args.mode, args.verify_all, disulfides, book, waters, sides)
+        (items, cfg, args.mode, args.verify_all, disulfides, book, waters, sides, salts)
         for items in grouped.values()
     ]
     count = min(args.jobs, len(tasks))
@@ -397,13 +500,15 @@ def run_groups(plans, args, cfg):
         with ProcessPoolExecutor(max_workers=count) as pool:
             futures = [pool.submit(group, *task) for task in tasks]
             rows = [row for future in futures for row in future.result()]
-    _check_tables(disulfides, book, waters, sides)
-    if args.mode in ("side-suggest", "suggest"):
+    _check_tables(disulfides, book, waters, sides, salts)
+    if args.mode in SUGGESTIONS:
         if any(row["status"] in ("FAIL", "WAITING") for row in rows):
             print("本批未全部就绪，保留原表。可用 --comparison 或 --system 缩小选择。")
         else:
             if args.mode == "side-suggest":
                 batches = [(sides, sidechain_review, [row.pop("side_proposal") for row in rows])]
+            elif args.mode == "salt-suggest":
+                batches = [(salts, solvent_ion_review, [row.pop("salt_proposal") for row in rows])]
             else:
                 batches = [(waters, water_review, [row.pop("water_proposal") for row in rows])]
                 if book is not None:
@@ -420,23 +525,31 @@ def run_groups(plans, args, cfg):
                 for details in proposals:
                     task = tuple(details[0][k] for k in ion_review.KEY)
                     plan = lookup[task]
-                    if module is water_review and details[0]["oxygen"] and not plan.delta:
+                    if not plan.delta and (
+                        (module is water_review and details[0]["oxygen"])
+                        or (module is solvent_ion_review and details[0]["atom"])
+                    ):
                         trajectory_digest(plan.a)
                     expected = identity(plan, cfg)
-                    if module is not sidechain_review:
-                        approve_sidechain(plan, expected, sides)
+                    if module is sidechain_review:
+                        sid = sides.source(plan, expected)
+                    else:
+                        if module is solvent_ion_review:
+                            approve_sidechain(plan, expected, sides)
+                        else:
+                            approve_solvent(plan, expected, sides, salts)
+                        sid = module.source_id(expected)
                     require(
-                        details[0]["source_id"] == module.source_id(expected),
+                        details[0]["source_id"] == sid,
                         f"{task} 生成建议期间输入发生变化",
                     )
-            root.mkdir(parents=True, exist_ok=True)
+            target = plans[0].after_ions if args.mode == "suggest" else root
+            target.mkdir(parents=True, exist_ok=True)
             updates = [(table, proposals) for table, _, proposals in batches]
-            if args.mode == "suggest":
-                # 与水和离子两张表共用目录锁，提交瞬间再核对侧链没有被改动。
-                updates.append((sides, []))
-            ion_review.save_together(*updates)
+            guards = {"side-suggest": (), "salt-suggest": (sides,), "suggest": (sides, salts)}
+            ion_review.save_together(*updates, guards=guards[args.mode])
             for table, _ in updates:
-                print(f"人工确认 {root / table.table}，只读明细 {root / table.detail}")
+                print(f"人工确认 {target / table.table}，只读明细 {target / table.detail}")
     return rows
 
 
@@ -466,6 +579,16 @@ def main(description):
         ("--check-inputs", "check", "只读核验第 9 步末态及全部交接记录"),
         ("--suggest-sidechains", "side-suggest", "生成蛋白冲突明细和侧链确认表，不选水或离子"),
         ("--check-sidechains", "side-review", "只读核验已选侧链，--verify-all 重新取样"),
+        (
+            "--suggest-solvent-ions",
+            "salt-suggest",
+            "检查普通 Na⁺/Cl⁻，生成稳定性证据和体相建议，暂不检查移水",
+        ),
+        (
+            "--check-solvent-ions",
+            "salt-review",
+            "只读核验普通离子确认，--verify-all 重扫接触和轨迹",
+        ),
         ("--suggest", "suggest", "检查水重叠并生成移水和补偿离子建议，保留人工决定，不构建"),
         ("--check-review", "review", "只读核验所选支路的水和补偿离子确认，不构建"),
         ("--status", "status", "只读核验已经发布的混合拓扑"),
@@ -528,7 +651,7 @@ def main(description):
                         error=str(exc),
                     )
                 )
-    if rows and args.mode in ("side-suggest", "suggest", "run"):
+    if rows and args.mode in (*SUGGESTIONS, "run"):
         print("所选转换存在计划错误，未写入建议或构建混合拓扑。")
         return 1
     if args.mode != "preview":
@@ -542,19 +665,19 @@ def main(description):
     fail = statuses["FAIL"]
     review = sum(row.get("quality") == "REVIEW" for row in rows)
     waiting = statuses["WAITING"]
-    counts = f"{len(selection)} 个转换，{len(selection) * len(systems)} 个体系，其中 {sum(p.delta != 0 for p in plans)} 个改变净电荷，需确认 {sum(abs(p.delta) for p in plans)} 个离子"
+    counts = f"{len(selection)} 个转换，{len(selection) * len(systems)} 个体系，其中 {sum(p.delta != 0 for p in plans)} 个改变净电荷，需确认 {sum(abs(p.delta) for p in plans)} 个补偿离子"
     if args.mode == "preview":
         print(
             f"{counts}，{sum(bool(p.flags) for p in plans)} 个有预先复核提示，{fail} 个计划错误。只读预览。"
         )
     elif args.mode == "check":
         print(f"{counts}，{statuses['READY']} 个输入就绪，{waiting} 个等待上游，{fail} 个失败")
-    elif args.mode in ("side-suggest", "suggest"):
+    elif args.mode in SUGGESTIONS:
         print(
             f"{counts}，{statuses['SUGGESTED']} 个有建议，{statuses['NO_VALID_SET']} 个无合格组合，"
             f"{waiting} 个等待上游，{fail} 个失败。仅生成建议，未构建。"
         )
-    elif args.mode in ("side-review", "review"):
+    elif args.mode in ("side-review", "salt-review", "review"):
         print(
             f"{counts}，{statuses['APPROVED']} 个已确认，{waiting} 个等待上游，{fail} 个失败。只读验表。"
         )

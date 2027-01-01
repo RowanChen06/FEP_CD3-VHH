@@ -17,12 +17,12 @@ from fep_common import ROOT, digest, disulfide_review, read_csv, require
 from md_workflow import endpoints as endpoints
 from md_workflow import selection
 
-from . import ion_review, sidechain_review, water_review
+from . import ion_review, sidechain_review, solvent_ion_review, water_review
 from .config import load, runtime
 from .ion_review import fingerprint
 from .plan import HERE, MANIFEST, edges
 
-VERSION = 4
+VERSION = 5
 MANIFEST_NAME = "build_manifest.json"
 REQUIRED = {
     "hybrid.prmtop",
@@ -32,6 +32,7 @@ REQUIRED = {
     "mutations.csv",
     "coions.json",
     "sidechain_selection.json",
+    "solvent_ion_relocation.json",
     "water_relocation.json",
     "validation/water_before.csv",
     "validation/water_after.csv",
@@ -128,18 +129,33 @@ def identity(plan, cfg):
 
 def approve_sidechain(plan, expected, sides):
     require(sides is not None, "请先 --suggest-sidechains 并确认侧链")
-    expected["sidechain_review"] = sides.approved(plan, sidechain_review.source_id(expected))
+    expected["sidechain_review"] = sides.approved(plan, sides.source(plan, expected))
 
 
-def approvals(plan, expected, book, waters, sides):
-    """第 10、11 步只认当前支路的同一套人工决定。中性冲突也要核对全水轨迹。"""
+def approve_solvent(plan, expected, sides, salts):
+    """普通离子复核是水表和补偿离子表的共同前置条件，包括 ΔQ=0 和 CLEAR。"""
     approve_sidechain(plan, expected, sides)
+    require(salts is not None, "缺少普通离子确认表")
+    salt = salts.approved(plan, solvent_ion_review.source_id(expected))
+    expected["solvent_ion_review"] = salt
+    if not plan.delta and salt["decisions"]:
+        expected["solvent_trajectory_sha256"] = trajectory_digest(plan.a)
+
+
+def approvals(plan, expected, book, waters, sides, salts):
+    """第 10、11 步只认当前支路的同一套人工决定。中性冲突也要核对全水轨迹。"""
+    approve_solvent(plan, expected, sides, salts)
     water = waters.approved(plan, water_review.source_id(expected))
     expected["water_review"] = water
     if plan.delta:
         require(book is not None, "缺少离子确认表，请先 --suggest")
         expected["ion_review"] = book.approved(plan, ion_review.source_id(expected))
-    elif water["decisions"]:
+        reserved = {d["atom"] for d in expected["solvent_ion_review"]["decisions"]}
+        require(
+            not reserved.intersection(r["atom"] for r in expected["ion_review"]),
+            "普通离子不能兼作补偿离子",
+        )
+    elif water["decisions"] and "solvent_trajectory_sha256" not in expected:
         # 常规中性转换无冲突时不需要原始轨迹。必须做水位判断时单独绑定，
         # 保持现有建议的 source_id 不受其他转换或手工列影响。
         expected["water_trajectory_sha256"] = trajectory_digest(plan.a)
@@ -170,6 +186,10 @@ def verify_quality(dest, expected, result):
     codes = set(expected["required_reviews"]).union(*issues.values())
     if expected["sidechain_review"]["selection"]["status"] == "REVIEW":
         codes.add("PROTEIN_CONTACT")
+    if any(
+        d["action"] == "KEEP" for d in expected.get("solvent_ion_review", {}).get("decisions", ())
+    ):
+        codes.add("SOLVENT_ION_CONTACT")
     require(
         "|".join(sorted(codes)) == result["review_codes"]
         and result["quality"] == ("REVIEW" if codes else "PASS"),
@@ -182,9 +202,59 @@ def verify_sidechain(dest, expected):
     require(
         selection == expected["sidechain_review"]
         and selection["selection"]["status"] in ("PASS", "REVIEW")
-        and selection["source_id"] == sidechain_review.source_id(expected),
+        and selection["source_id"] == sidechain_review.source_id(expected, selection["source_id"]),
         "侧链确认、构象来源或蛋白冲突复核不一致",
     )
+
+
+def verify_solvent(dest, expected, result):
+    """回读普通离子审计，核对原子编号、两端共享、目标位置及与全部炼金掩码的隔离。"""
+    approval = expected["solvent_ion_review"]
+    audit = json.loads((dest / "solvent_ion_relocation.json").read_text(encoding="utf-8"))
+    items = {d["atom"]: d for d in approval["decisions"]}
+    moves = [n for n, d in items.items() if d["action"] == "MOVE"]
+    require(
+        approval["source_id"] == solvent_ion_review.source_id(expected)
+        and audit["review_id"] == fingerprint(approval)
+        and audit["kept"] == [n for n, d in items.items() if d["action"] == "KEEP"]
+        and moves == [m["atom"] for m in audit["moves"]]
+        and len(moves) == result["moved_solvent_ions"]
+        and not set(items).intersection(d["atom"] for d in expected.get("ion_review", [])),
+        "普通离子确认、移位记录或补偿离子选择不一致",
+    )
+    if not items:
+        return
+    masks = json.loads((dest / "masks.json").read_text(encoding="utf-8"))["atom_indices_1_based"]
+    excluded = {i for name in ("timask1", "timask2", "scmask1", "scmask2") for i in masks[name]}
+    mapping = {}
+    with (dest / "atom_mapping.csv").open(encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            n = int(r["source_a_atom"] or 0)
+            relocated = r["coordinate_source"] == "A_solvent_ion_relocated"
+            require(relocated == (n in moves), "普通离子坐标来源标记错误")
+            if n not in items:
+                continue
+            h = int(r["hybrid_atom"])
+            require(
+                n not in mapping
+                and r["role"] == "shared"
+                and int(r["lambda0_atom"]) == n
+                and int(r["lambda1_atom"]) > 0
+                and h not in excluded
+                and r["hybrid_resname"].upper() == items[n]["species"].upper(),
+                "普通离子必须两端共享且不参与炼金变化",
+            )
+            mapping[n] = h
+    require(mapping.keys() == items.keys(), "已复核普通离子映射不完整")
+    for move in audit["moves"]:
+        d = items[move["atom"]]
+        require(
+            move["hybrid_atom"] == mapping[d["atom"]]
+            and move["site"] == d["site"]
+            and move["species"] == d["species"]
+            and move["new"] == d["destination"]["xyz_A"],
+            "普通离子目标或编号与确认不符",
+        )
 
 
 def verify_ions(dest, expected, result):
@@ -315,6 +385,7 @@ def verify_result(dest, expected):
     result = manifest["result"]
     verify_quality(dest, expected, result)
     verify_ions(dest, expected, result)
+    verify_solvent(dest, expected, result)
     verify_water(dest, expected, result)
     verify_sidechain(dest, expected)
     require(
@@ -344,6 +415,7 @@ def publication(plan, expected, *, reviews=()):
             require(result.get("quality") in {"PASS", "REVIEW"}, "验收未完成")
             verify_quality(work, expected, result)
             verify_ions(work, expected, result)
+            verify_solvent(work, expected, result)
             verify_water(work, expected, result)
             verify_sidechain(work, expected)
             require(
@@ -352,11 +424,11 @@ def publication(plan, expected, *, reviews=()):
                 and fingerprints(plan) == expected["inputs"],
                 "构建期间输入、参数、代码或转换清单发生变化",
             )
-            if "water_trajectory_sha256" in expected:
-                require(
-                    trajectory_digest(plan.a) == expected["water_trajectory_sha256"],
-                    "构建期间移水轨迹发生变化",
-                )
+            for name in ("water_trajectory_sha256", "solvent_trajectory_sha256"):
+                if name in expected:
+                    require(
+                        trajectory_digest(plan.a) == expected[name], "构建期间 A 端轨迹发生变化"
+                    )
             files = {
                 p.relative_to(work).as_posix(): digest(p)
                 for p in work.rglob("*")

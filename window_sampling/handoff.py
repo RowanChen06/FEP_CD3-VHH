@@ -13,7 +13,13 @@ from fep_common import ROOT, SYSTEMS, digest, read_csv
 
 from his_protonation import DETAILS, EXCEPTIONS, TABLE
 from hybrid_topology import config as hybrid
-from hybrid_topology import ion_review, records, sidechain_review, water_review
+from hybrid_topology import (
+    ion_review,
+    records,
+    sidechain_review,
+    solvent_ion_review,
+    water_review,
+)
 from hybrid_topology.plan import HERE, MANIFEST, paired_plans, select
 from md_workflow import review as min_review
 from md_workflow import selection
@@ -259,8 +265,10 @@ def verified_jobs(plans, cfg, hcfg, args):
     )
     root = plans[0].workspace
     check(all(p.workspace == root for p in plans), "不能混用不同构建批次")
-    book = ion_review.Review(root) if any(p.delta for p in plans) else None
-    waters = water_review.Review(root)
+    after = plans[0].after_ions
+    salts = solvent_ion_review.Review(root)
+    book = ion_review.Review(after) if any(p.delta for p in plans) else None
+    waters = water_review.Review(after)
     sides = sidechain_review.Review(root)
     code = scripts()
     static = {p: digest(p) for p in [CONFIG, hybrid.CONFIG, MANIFEST, ROOT / "design_manifest.csv"]}
@@ -272,7 +280,7 @@ def verified_jobs(plans, cfg, hcfg, args):
     for p in plans:
         base = p.directory
         expected = records.identity(p, hcfg)
-        records.approvals(p, expected, book, waters, sides)
+        records.approvals(p, expected, book, waters, sides, salts)
         receipt = base / records.MANIFEST_NAME
         sha = digest(receipt)
         result = records.verify_result(base, expected)
@@ -311,8 +319,9 @@ def verified_jobs(plans, cfg, hcfg, args):
             **{base / k: v for k, v in outputs.items()},
             **{ROOT.parent / k: v for k, v in expected["inputs"].items()},
         }
-        if "water_trajectory_sha256" in expected:
-            watch[selection.selected(p.a).file("nc")] = expected["water_trajectory_sha256"]
+        for name in ("water_trajectory_sha256", "solvent_trajectory_sha256"):
+            if name in expected:
+                watch[selection.selected(p.a).file("nc")] = expected[name]
         # 离子选择已由当前 YES 决定逐项核对。其他需要查看的风险单独列出。
         reviews = sorted(set(result["review_codes"].split("|")) - {"", "COION"})
         source = {
@@ -331,10 +340,11 @@ def verified_jobs(plans, cfg, hcfg, args):
                 cfg["relaxation"]["shell_A"],
                 expected["sidechain_review"]["selection"]["neighbors"],
             ),
+            "solvent_ion_review": expected["solvent_ion_review"],
             "water_review": expected["water_review"],
             "reviews": reviews,
         }
-        tables = (ds, sides, waters, book) if ions else (ds, sides, waters)
+        tables = (ds, sides, salts, waters, book) if ions else (ds, sides, salts, waters)
         tables += tuple(approvals[c.name, c.system] for c in (p.a, p.b))
         job = Job(p, cfg, dest, natom, masks, ions, refs, heavy, reviews, source, watch, tables)
         job.unchanged()

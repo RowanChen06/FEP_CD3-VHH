@@ -102,10 +102,12 @@ class History:
                         count["site_bridge"] += 1
                         break
 
-    def result(self, oxygen):
+    def result(self, oxygen, last=None):
         require(self.frames >= self.cfg["min_frames"], "水位分析帧数不足")
         count = self.counts[oxygen]
-        last = self.last_flags[oxygen]
+        # 历史分数来自原始 NPT。末态标签按本支已确认的离子位置单独计算。
+        if last is None:
+            last = self.last_flags[oxygen]
         keys = (
             "resident",
             "occupied",

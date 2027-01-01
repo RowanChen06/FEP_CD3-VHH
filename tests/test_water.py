@@ -19,7 +19,8 @@ from hybrid_topology import cli, config, ion_review, plan, records, water_review
 try:
     import numpy as np
     from hybrid_toy import (
-        confirm_sidechains,
+        clear_solvent,
+        confirm_clear,
         confirmed_end,
         fixture,
         molecule,
@@ -278,7 +279,7 @@ class Water(unittest.TestCase):
             patch.object(ion_pairs, "scan_pairs", wraps=ion_pairs.scan_pairs) as scan,
             patch.object(cli, "publication", side_effect=AssertionError),
         ):
-            dest = confirm_sidechains(pair, self.cfg)
+            dest = confirm_clear(pair, self.cfg)
             rows = cli.run_groups(pair, args, self.cfg)
             self.assertEqual([r["status"] for r in rows], ["SUGGESTED"] * 2, rows)
             self.assertEqual(scan.call_count, 1)
@@ -332,6 +333,7 @@ class Water(unittest.TestCase):
                 self.cfg,
                 approved=approved,
                 water=choice,
+                solvent=clear_solvent(),
                 sidechain=side,
             )
         self.assertEqual((result["water_count"], result["moved_waters"]), (1, 1))
@@ -344,6 +346,7 @@ class Water(unittest.TestCase):
 
         job = example(self.root, self.p.delta)
         job.source["water_review"] = choice
+        job.source["solvent_ion_review"] = clear_solvent()
         job.source["sidechain_review"] = side
         job.source["local_residues"] = [2, 4]
         job.plan.changes, job.plan.a, job.plan.b = self.p.changes, self.p.a, self.p.b

@@ -18,7 +18,13 @@ from hybrid_topology import cli, config, plan, records, water_review
 from hybrid_topology import ion_review as review
 
 try:
-    from hybrid_toy import confirm_sidechains, confirmed_end, fixture, write_bath
+    from hybrid_toy import (
+        clear_solvent,
+        confirm_clear,
+        confirmed_end,
+        fixture,
+        write_bath,
+    )
 except ImportError:
     HAVE_PARMED = False
 else:
@@ -350,6 +356,7 @@ class Trajectory(unittest.TestCase):
                 self.b,
                 self.cfg,
                 sidechain=confirmed_end(self.task, self.a, self.b, self.cfg),
+                solvent=clear_solvent(),
             )
         self.assertEqual(list(self.root.iterdir()), [])
         placed = geometry.graft(self.a, self.b, self.task.changes, self.cfg)
@@ -413,7 +420,16 @@ class Trajectory(unittest.TestCase):
             patch.object(ion_pairs, "scan_pairs", wraps=ion_pairs.scan_pairs) as scan,
             patch.object(cli, "publication", side_effect=AssertionError) as publishing,
         ):
-            dest = confirm_sidechains(pair, self.cfg)
+            dest = confirm_clear(pair, self.cfg)
+            self.assertEqual(
+                {p.name for p in dest.parent.iterdir()},
+                {
+                    "sidechain_candidates.csv",
+                    "sidechain_review.csv",
+                    "solvent_ion_candidates.csv",
+                    "solvent_ion_review.csv",
+                },
+            )
             table = dest / review.TABLE
             load.reset_mock()
             self.assertEqual(run("suggest"), ["SUGGESTED"] * 2)
@@ -424,8 +440,6 @@ class Trajectory(unittest.TestCase):
                 {
                     table,
                     dest / review.DETAILS,
-                    dest / "sidechain_candidates.csv",
-                    dest / "sidechain_review.csv",
                     dest / water_review.TABLE,
                     dest / water_review.DETAILS,
                 },
@@ -466,21 +480,19 @@ class Trajectory(unittest.TestCase):
             patch.object(cli, "verify_endpoint"),
             patch.object(cli, "metadata"),
             patch.object(records, "fingerprints", return_value={}),
-            patch.object(build, "load_physical", side_effect=[a, b, a, b]),
+            patch.object(build, "load_physical", side_effect=[a, b, a, b, a, b]),
             patch.object(review, "Review", side_effect=AssertionError),
             patch.object(ion_pairs, "scan_pairs", side_effect=AssertionError),
         ):
             args = SimpleNamespace(mode="suggest", verify_all=False, jobs=1)
             write_bath(neutral.b.directory(8) / "npt3.nc", b)
-            dest = confirm_sidechains([neutral], self.cfg)
+            dest = confirm_clear([neutral], self.cfg)
             self.assertEqual(cli.run_groups([neutral], args, self.cfg)[0]["status"], "SUGGESTED")
             self.assertEqual(
                 set(dest.iterdir()),
                 {
                     dest / water_review.TABLE,
                     dest / water_review.DETAILS,
-                    dest / "sidechain_candidates.csv",
-                    dest / "sidechain_review.csv",
                 },
             )
             args.mode = "review"

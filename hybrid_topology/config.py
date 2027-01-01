@@ -21,6 +21,15 @@ FIELDS = {
         "chi1_offsets_deg protein_lj_review_kcal protein_lj_block_kcal".split()
     ),
     "ion_pair": {"tail_ps", "min_frames", "contact_angstrom", "stable_fraction", "stable_span_ps"},
+    "solvent_ion": set(
+        "salt_hard_h_A salt_review_h_A salt_na_heavy_A salt_cl_heavy_A "
+        "salt_lj_review_kcal salt_lj_block_kcal salt_site_radius_A salt_protein_A "
+        "salt_na_ligand_A salt_cl_ligand_A salt_ligands "
+        "salt_solute_A salt_ion_A salt_spacing_A salt_na_min_o_A salt_na_min_h_A "
+        "salt_na_nearest_o_A salt_na_shell_A salt_cl_min_o_A salt_cl_min_h_A "
+        "salt_cl_nearest_o_A salt_cl_shell_A salt_min_waters salt_max_waters "
+        "salt_oriented_waters salt_search_points salt_choices salt_seed".split()
+    ),
     "water": set(
         "lj_review_kcal lj_block_kcal hard_hydrogen_A bulk_solute_A bulk_ion_A bulk_oxygen_A bulk_spacing_A "
         "bulk_hydrogen_A search_points orientations choices water_seed site_radius_A "
@@ -61,6 +70,13 @@ def load(path=CONFIG):
                 and value == sorted(set(value))
             )
         elif key in (
+            "salt_ligands",
+            "salt_min_waters",
+            "salt_max_waters",
+            "salt_oriented_waters",
+            "salt_search_points",
+            "salt_choices",
+            "salt_seed",
             "search_points",
             "orientations",
             "choices",
@@ -101,6 +117,27 @@ def load(path=CONFIG):
         and cfg["orientations"] <= 1024
     ):
         raise ValueError("检查 [water] 的 LJ 阈值、距离、取向数及占有率")
+    if not (
+        cfg["salt_hard_h_A"]
+        < cfg["salt_review_h_A"]
+        <= min(cfg["salt_na_heavy_A"], cfg["salt_cl_heavy_A"])
+        and cfg["salt_lj_review_kcal"] < cfg["salt_lj_block_kcal"]
+        and cfg["salt_site_radius_A"] < cfg["salt_protein_A"] < cfg["salt_solute_A"]
+        and cfg["salt_oriented_waters"] <= cfg["salt_min_waters"] <= cfg["salt_max_waters"]
+        and cfg["salt_choices"] <= min(20, cfg["salt_search_points"])
+        and max(cfg["salt_na_shell_A"], cfg["salt_cl_shell_A"])
+        < min(cfg["salt_ion_A"], cfg["bulk_ion_A"], cfg["salt_solute_A"])
+        and cfg["salt_ion_A"] <= cfg["salt_spacing_A"]
+        and all(
+            cfg[f"salt_{sp}_heavy_A"] < cfg[f"salt_{sp}_ligand_A"] <= cfg["salt_protein_A"]
+            and cfg[f"salt_{sp}_min_o_A"]
+            < cfg[f"salt_{sp}_nearest_o_A"]
+            < cfg[f"salt_{sp}_shell_A"]
+            and cfg[f"salt_{sp}_min_h_A"] <= cfg[f"salt_{sp}_min_o_A"] + 1.2
+            for sp in ("na", "cl")
+        )
+    ):
+        raise ValueError("检查 [solvent_ion] 的接触、配位、体相距离、水合数及搜索参数")
     return cfg
 
 

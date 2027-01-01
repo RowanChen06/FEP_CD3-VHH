@@ -34,6 +34,8 @@ usage() {
   ./run_fep.sh <Framework目录名> 10 --comparison ID --check-inputs
   ./run_fep.sh <Framework目录名> 10 --all --suggest-sidechains
   ./run_fep.sh <Framework目录名> 10 --all --check-sidechains
+  ./run_fep.sh <Framework目录名> 10 --all --suggest-solvent-ions
+  ./run_fep.sh <Framework目录名> 10 --all --check-solvent-ions [--verify-all]
   ./run_fep.sh <Framework目录名> 10 --all --suggest
   ./run_fep.sh <Framework目录名> 10 --all --check-review
   ./run_fep.sh <Framework目录名> 10 --comparison ID --run
@@ -128,7 +130,7 @@ else
         if [[ $arg == --suggest && $stage == 3 ]]; then mode=suggest; fi
         if [[ ( $stage == 8 || $stage == 9 ) && $arg == --suggest ]]; then mode=inspect; fi
         if [[ ( $stage == 2 || $stage == 10 ) && ( $arg == --suggest || $arg == --check-review ) ]]; then mode=execute; fi
-        if [[ $stage == 10 && ( $arg == --suggest-sidechains || $arg == --check-sidechains ) ]]; then mode=execute; fi
+        if [[ $stage == 10 && ( $arg == --suggest-sidechains || $arg == --check-sidechains || $arg == --suggest-solvent-ions || $arg == --check-solvent-ions ) ]]; then mode=execute; fi
         if [[ $stage == 11 && $arg == --validate ]]; then mode=execute; fi
     done
 fi

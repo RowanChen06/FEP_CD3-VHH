@@ -67,6 +67,13 @@ class Plan:
         return batch_root(self.batch)
 
     @property
+    def after_ions(self):
+        """旧批次根目录的水和补偿离子表保留，只读取离子复核后独立生成的版本。"""
+        path = self.workspace / "after_ions"
+        require(path.resolve() == path.absolute(), "溶剂复核目录不能经过符号链接")
+        return path
+
+    @property
     def directory(self):
         return self.edge.destination(self.a.system, batch=self.batch)
 

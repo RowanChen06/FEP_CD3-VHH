@@ -24,7 +24,7 @@
 | 文件 | 用途 |
 |---|---|
 | [simulation_config.toml](config/simulation_config.toml) | 第 4–9 步建模、最小化、升温、NPT 和端点复核 |
-| [hybrid_config.toml](config/hybrid_config.toml) | 第 10 步侧链与蛋白冲突检查、移水、补偿离子和混合拓扑 |
+| [hybrid_config.toml](config/hybrid_config.toml) | 第 10 步侧链、普通离子、移水、补偿离子和混合拓扑 |
 | [window_config.toml](config/window_config.toml) | 第 11 步 λ 窗口、局部弛豫、端点验证、采样和能量输出 |
 | [environment/server.env](environment/server.env) | Pro 6000 硬件、Amber 程序路径、选卡和并发 |
 
@@ -79,9 +79,9 @@ fw=ADI-98218_seed_10086            # 示例，换成上面列出的目标目录�
 | 3 [HIS](his_protonation/) | pH 7.35 下逐份 PDB 结合 PROPKA 和 Reduce 判断。CD3 按位点确认，VHH 分两支复核。 |
 | 4 [显式溶剂建模](leap_build/) | ff14SB、TIP3P、14 Å 水盒缓冲，先中和再加 0.154 mol/L NaCl。 |
 | 5–9 [物理端点](md_workflow/) | 两轮主链约束最小化、复核、升温、NPT、末态检查。第 6 步复核 `min2.rst7`，只有 `PASS` 或 `APPROVED` 可升温。可按端点[追加 NPT 并确认末态](md_workflow/#可选续跑与末态确认)，第 9 步须通过。 |
-| 10 [混合拓扑](hybrid_topology/) | 先在 `sidechain_review.csv` 选联合构象，再确认水和补偿离子。两端共享 A 的水盒，水数不变。 |
+| 10 [混合拓扑](hybrid_topology/) | 依次确认侧链、普通离子、水和必要的补偿离子。两端共享 A 的水盒，水数不变。 |
 | 11 [FEP 窗口](window_sampling/) | `--prepare` 写输入，`--validate` 联合弛豫局部侧链与水并验证端点和离子。`--run` 对各 λ 独立最小化、平衡和采样。保存全 λ 势能供后续 MBAR 分析。 |
 
-第 1 步用 `./run_fep.sh "$fw" 1 --all --select-only` 只更新筛选表，改用 `--run` 才生成两支 CIF。第 2、3 步已有确认表，可直接用 `--check-review` 核对。第 10 步依次执行 `--suggest-sidechains`、人工确认、`--check-sidechains`、`--suggest`、人工确认、`--check-review`，通过后再 `--run`。第 10、11 步使用相同 `--batch`，默认写入各阶段的 `batches/sidechain_v1/`。旧批次的确认和拓扑不能直接用于新批次。
+第 1 步用 `./run_fep.sh "$fw" 1 --all --select-only` 只更新筛选表，改用 `--run` 才生成两支 CIF。第 2、3 步已有确认表，可直接用 `--check-review` 核对。第 10 步依次执行 `--suggest-sidechains`、人工确认、`--check-sidechains`、`--suggest-solvent-ions`、人工确认、`--check-solvent-ions`、`--suggest`、人工确认、`--check-review`，通过后再 `--run`。第 10、11 步使用相同 `--batch`，默认写入各阶段的 `batches/sidechain_v1/`。旧批次的确认和拓扑不能直接用于新批次。
 
 [文献与代码](window_sampling/REFERENCES.md)

@@ -95,7 +95,7 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [7 · heat.py](7_heating/heat.py) | 以通过复核的 `min2.rst7` 为升温起点和约束参考。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
 | [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。可按端点[追加无约束 NPT](../md_workflow/#可选续跑与末态确认)。|
 | [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。原版 `--all --run` 另写 `endpoint_summary_<体系选项>.csv`。续跑用 `--extension` 单独检查，在 `endpoint_selection.csv` 中确认版本。|
-| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 每支先确认移水，变电荷时另确认补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
+| [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 每支依次确认侧链、普通离子和移水，变电荷时另确认补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
 | [11 · prepare_windows.py](11_window_eq_prod/prepare_windows.py) | 按需弛豫局部水，分支验收端点与补偿离子，按重复、窗口和分段保存 FEP 跨状态能量。见[本框架示例](11_window_eq_prod/README.md)。 |
 
 ### 第 10 步
@@ -112,8 +112,9 @@ python 10_hybrid_topology/build_hybrid.py --comparison p602__to__p602_f035_rep11
 按 `--comparison ID` 选择已完成第 9 步的比较。表格在 `10_hybrid_topology/batches/<批次>/`，默认批次为 `sidechain_v1`。
 
 1. `--suggest-sidechains` 生成构象候选。人工确认 `sidechain_review.csv`，执行 `--check-sidechains --verify-all`。遇到 `NO_VALID_SET` 先排查冲突。
-2. `--suggest` 生成水和离子建议。确认 `water_review.csv`，包括 `CLEAR`。变电荷时另确认 `ion_review.csv`。
-3. `--check-review` 验表通过后，单独用 `--run` 构建混合拓扑。详见[第 10 步](10_hybrid_topology/README.md)。
+2. `--suggest-solvent-ions` 生成普通离子建议。人工确认 `solvent_ion_review.csv`，含 `CLEAR`，再用 `--check-solvent-ions --verify-all` 核对。
+3. `--suggest` 按确认后的位置生成移水和补偿离子建议。确认 `after_ions/water_review.csv`，包括 `CLEAR`。变电荷时另确认 `after_ions/ion_review.csv`。
+4. `--check-review` 验表通过后，单独用 `--run` 构建混合拓扑。详见[第 10 步](10_hybrid_topology/README.md)。
 
 ### 第 11 步
 

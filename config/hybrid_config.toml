@@ -35,12 +35,45 @@ stable_fraction = 0.30           # 同一伙伴的占比 ≥ 此值，或
 stable_span_ps = 50.0            # 连续接触首末观测帧时间差 ≥ 此值，即排除
 
 # 两端共用本支 A 的完整 TIP3P 水盒。以下为项目筛查初值，均需在目标平台验证。
+[solvent_ion]
+# 普通 Na+/Cl- 单独确认，ΔQ=0 也检查。以下是几何初筛值，不是结合能或占有率定论。
+# 与 [ion_pair] 共用末段、最少帧数、稳定占比与连续跨度，所有子代按同一规则。
+salt_hard_h_A = 1.6              # 含氢短接触，包含阳离子靠近酰胺氢
+salt_review_h_A = 1.9
+salt_na_heavy_A = 2.0
+salt_cl_heavy_A = 2.5
+salt_lj_review_kcal = 5.0
+salt_lj_block_kcal = 10.0
+salt_site_radius_A = 1.5        # 按最近残基的骨架配准，统计同种离子轮替
+salt_protein_A = 3.5            # 同一离子与单个蛋白重原子的接触
+salt_na_ligand_A = 2.8
+salt_cl_ligand_A = 3.5
+salt_ligands = 2                # 末态多配位时保守保护
+# 仅选已有水合环境的空隙，不交换、不删除水。以下距离均按 A 盒最短周期像。
+salt_solute_A = 10.0            # 到 A 和投影 B 重原子
+salt_ion_A = 6.0                # 到原有离子
+salt_spacing_A = 8.0            # 多颗待移离子的体相位置彼此兼容
+salt_na_min_o_A = 2.25
+salt_na_min_h_A = 2.30
+salt_na_nearest_o_A = 2.85
+salt_na_shell_A = 3.40
+salt_cl_min_o_A = 3.05
+salt_cl_min_h_A = 1.90
+salt_cl_nearest_o_A = 3.65
+salt_cl_shell_A = 3.95
+salt_min_waters = 4
+salt_max_waters = 9
+salt_oriented_waters = 2        # 至少两颗水朝向合理，Na+ 氧朝内，Cl- 氢朝内
+salt_search_points = 262144
+salt_choices = 3
+salt_seed = 10086
+
 [water]
 lj_review_kcal = 5.0           # 移植区含氢在内与水氧的单对 12–6 势，不含静电
 lj_block_kcal = 10.0           # 达到此值或短于 clash_review_angstrom 禁止保留
 hard_hydrogen_A = 1.2          # 突变区与水的任一含氢原子对过近
 bulk_solute_A = 8.0            # A 和 B 两端蛋白重原子
-bulk_ion_A = 6.0               # 包括补偿离子，不允许移动离子
+bulk_ion_A = 6.0               # 按普通离子确认后的坐标，移水不得再移动离子
 bulk_oxygen_A = 3.0            # 新位置到其他水氧
 bulk_spacing_A = 7.0           # 不同目标位置之间
 bulk_hydrogen_A = 1.45         # 新水氢到邻水原子及新水氧到邻水氢

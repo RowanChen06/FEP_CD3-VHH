@@ -28,7 +28,7 @@ from window_sampling import (
 
 try:
     import numpy as np
-    from hybrid_toy import confirmed_end, fixture
+    from hybrid_toy import clear_solvent, confirmed_end, fixture
     from netCDF4 import Dataset
     from synthetic_nc import make_trajectory
 
@@ -568,6 +568,11 @@ class Synthetic(unittest.TestCase):
         state.write(str(j.initial), netcdf=False)
         write_csv(self.root / "atom_mapping.csv", rows)
         j.source["sidechain_review"] = confirmed_end(p, a, b, hconfig.load())
+        j.source["solvent_ion_review"] = clear_solvent()
+        _, salt_audit = validation.solvent_sites.apply(
+            a, b, placed, hconfig.load(), j.source["solvent_ion_review"]
+        )
+        (self.root / "solvent_ion_relocation.json").write_text(json.dumps(salt_audit))
         j.source["local_residues"] = handoff.local_residues(
             self.root / "atom_mapping.csv",
             validation.read_restart(j.initial),

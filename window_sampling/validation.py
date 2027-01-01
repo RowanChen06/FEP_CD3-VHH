@@ -12,7 +12,7 @@ from fep_common import digest
 from parmed.amber import AmberParm, Rst7
 
 from hybrid_topology import config as hybrid
-from hybrid_topology import sidechains, water_apply
+from hybrid_topology import sidechains, solvent_sites, water_apply
 from hybrid_topology.assembly import combine, reference_b, slice_structure
 from hybrid_topology.build import load_physical
 from hybrid_topology.geometry import Box
@@ -185,9 +185,13 @@ class Probes:
         original, placed = sidechains.replay(
             p, original, mutant, cfg, self.job.source["sidechain_review"], materialize=True
         )
+        original, salt_audit = solvent_sites.apply(
+            original, mutant, placed, cfg, self.job.source["solvent_ion_review"], materialize=True
+        )
         original, audit, _, _ = water_apply.apply(
             original, mutant, placed, cfg, self.job.source["water_review"]
         )
+        solvent_sites.check_after_water(original, self.job.source["solvent_ion_review"], cfg)
         maps = [{}, {}]
         with (p.directory / "atom_mapping.csv").open(encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
@@ -196,6 +200,12 @@ class Probes:
                     if value := row[f"lambda{k}_atom"]:
                         maps[k][index] = int(value) - 1
         inverse = {v: k for k, v in maps[0].items()}
+        for move in salt_audit["moves"]:
+            move["hybrid_atom"] = inverse[move["atom"] - 1] + 1
+        check(
+            salt_audit == read(p.directory / "solvent_ion_relocation.json"),
+            "普通离子移位记录与独立回放不一致",
+        )
         for move in audit["moves"]:
             move["hybrid_atoms"] = [inverse[i - 1] + 1 for i in move["source_atoms"]]
         check(audit == read(p.directory / "water_relocation.json"), "移水记录与独立回放不一致")

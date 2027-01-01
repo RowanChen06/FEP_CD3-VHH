@@ -93,7 +93,7 @@ def _squared_distances(box, vectors, threshold):
     return np.einsum("...i,...i->...", nearest, nearest)
 
 
-def scan_pairs(a, path, cfg, *, params=None, observer=None):
+def scan_pairs(a, path, cfg, *, params=None, observer=None, protein_and_ions=False):
     """在 (终点时间−tail_ps, 终点时间] 上逐帧统计，绝不按每帧最近的任意异号离子累加。"""
     if params is None:
         params = dynamics()["npt3"]
@@ -105,7 +105,9 @@ def scan_pairs(a, path, cfg, *, params=None, observer=None):
         require(indices.size, "A 端没有 Na+ 或 Cl-")
         start, stop = int(indices.min()), int(indices.max()) + 1
     else:
-        start, stop = 0, len(a.xyz)
+        # 普通离子分析的原子编号保持不变，只读至最后一颗离子。水桥分析才需全水坐标。
+        start = 0
+        stop = max(a.solute, int(indices.max(initial=-1)) + 1) if protein_and_ions else len(a.xyz)
     counts = np.zeros((len(na), len(cl)), dtype=np.int64)
     current = np.zeros_like(counts)
     longest = np.zeros_like(counts)
@@ -154,7 +156,7 @@ def scan_pairs(a, path, cfg, *, params=None, observer=None):
             if observer is None:
                 displacement = xyz[indices - start] - a.xyz[indices]
             else:
-                displacement = xyz - a.xyz
+                displacement = xyz - a.xyz[:stop]
             require(
                 np.allclose(box.values, a.box.values, rtol=1e-5, atol=1e-4)
                 and _squared_distances(a.box, displacement, 0.01).max() <= 0.01**2,
@@ -208,11 +210,13 @@ def candidates(a, b, placement, delta, cfg, stats):
     return rank(a, delta, cfg, stats, _distances(a, b, placement, delta, cfg))
 
 
-def rank(a, delta, cfg, stats, distances):
+def rank(a, delta, cfg, stats, distances, reserved=()):
     pool = []
     for ion in distances:
         ion.update(stats[ion["atom"]])
         flags = []
+        if ion["atom"] in reserved:
+            flags.append("SOLVENT_ION")
         if ion["solute_A"] < cfg["min_solute_angstrom"]:
             flags.append("NEAR_SOLUTE")
         if ion["site_A"] < cfg["min_site_angstrom"]:

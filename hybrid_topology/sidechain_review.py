@@ -47,22 +47,74 @@ CANDIDATE_FIELDS = (
 )
 
 
-def source_id(expected):
+# 旧版把整个第 10 步脚本目录混入侧链指纹。仅复现 271d6df 的旧格式，
+# 不信任 CSV 自报的来源，不读取 Git，不替换端点、轨迹、参数或构象筛选算法的摘要。
+_V1 = {
+    "build.py": "34febe4ced29fa109b01d396b244907dcba408b2ab12dff8b2940d072c8efe57",
+    "cli.py": "101daee008843a525a95be5339ad11e37c05eb445f8a941c906a47f505ce76de",
+    "config.py": "068149636fcf0e0add4b124b8531133f1cd2e0b3cf8674ed6e8bca29817e889b",
+    "ion_pairs.py": "3f3731e2653cda40f1de7433818fcef5c29f0f155c95d5464c3d4d0264990205",
+    "ion_review.py": "56e02ebeab6d39acd092b565b023f97772de47c719a70347316110ddd9d68ebf",
+    "plan.py": "b94489877f20f7cabff5060911ebd0827627a9626b91b1f611b45314f2549f72",
+    "records.py": "322bb9ac650b4bc144aef89719632426ad0daf97b990219677d65275c6e1460a",
+    "sidechain_review.py": "3c5bac33005ad13ac2b7507564d14e861f0a9306d57e202ae2c71e25bbff9060",
+    "water_history.py": "dfc6bf56cb98ff8432ef3e6db13f89baf80e88a5921fa40113dda1ce4ee4e73b",
+    "water_review.py": "4266557167a361cb4fde96374f211cf7f813251d2ff771502fe7212afecd8289",
+    "build_hybrid.py": "17d7186ea45039794a62ec306af74c82897b1c3bdd68ef5c25417e84a78eb561",
+}
+_NON_SIDE = {
+    "assembly.py",
+    "cli.py",
+    "config.py",
+    "ion_review.py",
+    "records.py",
+    "single_point.py",
+    "water_contacts.py",
+    "water_history.py",
+    "water_review.py",
+    "water_sites.py",
+}
+
+
+def _inputs(inputs, legacy):
+    out = {}
+    for path, digest in inputs.items():
+        name = path.rsplit("/", 1)[-1]
+        module = path.startswith("hybrid_topology/")
+        launcher = path.endswith("/10_hybrid_topology/build_hybrid.py")
+        if module and name.startswith("solvent_"):
+            continue
+        if legacy and (module or launcher):
+            digest = _V1.get(name, digest)
+        elif not legacy and (launcher or (module and name in _NON_SIDE)):
+            continue
+        out[path] = digest
+    return out
+
+
+def source_id(expected, previous=None):
     fields = CONFIG["sidechain"] | {
         "pair_beta_carbon",
         "bond_review_angstrom",
         "hard_hydrogen_A",
         "clash_review_angstrom",
     }
-    return fingerprint(
-        [
-            expected["batch"],
-            expected["edge"],
-            expected["task"],
-            expected["inputs"],
-            {k: expected["settings"][k] for k in fields},
-        ]
-    )
+
+    def make(legacy):
+        return fingerprint(
+            [
+                expected["batch"],
+                expected["edge"],
+                expected["task"],
+                _inputs(expected["inputs"], legacy),
+                {k: expected["settings"][k] for k in fields},
+            ]
+        )
+
+    current = make(False)
+    if previous and previous != current and previous == make(True):
+        return previous
+    return current
 
 
 def evidence(plan, source, items):
@@ -158,6 +210,10 @@ class Review(Tables):
     fields, candidate_fields, editable = FIELDS, CANDIDATE_FIELDS, EDITABLE
     numbers = frozenset({"delta_charge_e", "frame", "support", "max_lj_kcal", "candidates"})
     suggest, context = staticmethod(suggestions), staticmethod(context)
+
+    def source(self, plan, expected):
+        previous = self.details.get(key(plan))
+        return source_id(expected, previous[0]["source_id"] if previous else None)
 
     def approved(self, plan, source_id):
         task = key(plan)

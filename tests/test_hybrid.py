@@ -22,7 +22,13 @@ from hybrid_topology import cli, config, ion_review, plan, records, water_review
 
 try:
     import numpy as np
-    from hybrid_toy import confirm_sidechains, confirmed_end, fixture, write_bath
+    from hybrid_toy import (
+        clear_solvent,
+        confirm_clear,
+        confirmed_end,
+        fixture,
+        write_bath,
+    )
     from parmed.amber import AmberParm, Rst7
 except ImportError:
     HAVE_PARMED = False
@@ -80,7 +86,7 @@ class Planning(unittest.TestCase):
             self.assertIn(f"{label}(:295", run.stdout)
             self.assertIn(f"{label}(:105", run.stdout)
             self.assertEqual(run.stdout.count("COION"), charged)
-            self.assertIn(f"需确认 {ions} 个离子", run.stdout)
+            self.assertIn(f"需确认 {ions} 个补偿离子", run.stdout)
 
     def test_direction_and_inactive_edges(self):
         self.assertEqual(plan.edges([edge("", "")])[0].a, "A")
@@ -235,6 +241,7 @@ class Planning(unittest.TestCase):
             patch.object(records, "fingerprints", return_value={"source": "hash"}),
             patch.object(records, "runtime", return_value={}),
             patch.object(records, "verify_water"),
+            patch.object(records, "verify_solvent"),
             patch.object(records, "verify_sidechain"),
         ):
             expected = records.identity(task, cfg)
@@ -375,7 +382,7 @@ class HybridTopology(unittest.TestCase):
             ):
                 dest.mkdir()
                 with patch.object(cli, "verify_disulfides"):
-                    dest = confirm_sidechains([first, second], cfg)
+                    dest = confirm_clear([first, second], cfg)
                     args = SimpleNamespace(mode="suggest", jobs=1, verify_all=False)
                     suggested = cli.run_groups([first, second], args, cfg)
                     self.assertEqual(
@@ -412,7 +419,7 @@ class HybridTopology(unittest.TestCase):
                 self.assertEqual([r["atom"] for r in saved], [int(selected)])
                 self.assertGreater(saved[0]["hybrid_atom"], saved[0]["atom"])
                 cli.summary(rows, SimpleNamespace(all=True, system="both", batch=first.batch))
-                self.assertEqual(len(common.read_csv(dest / "hybrid_build_summary.csv")), 2)
+                self.assertEqual(len(common.read_csv(dest.parent / "hybrid_build_summary.csv")), 2)
                 self.assertEqual(cli.group([first], cfg, "run", False)[0]["status"], "SKIP")
                 self.assertEqual(
                     cli.group([second], cfg, "status", True, book=book)[0]["status"], "VERIFIED"
@@ -494,6 +501,7 @@ class HybridTopology(unittest.TestCase):
                     cfg,
                     approved=chosen(task, a),
                     water=water,
+                    solvent=clear_solvent(),
                     sidechain=confirmed_end(task, a, b, cfg),
                 )
                 self.assertEqual(outcome["coion_count"], nions)

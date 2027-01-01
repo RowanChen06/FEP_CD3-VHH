@@ -242,7 +242,7 @@ class Extension(unittest.TestCase):
                 patch.object(hybrid_cli, "endpoint_paths", return_value=(self.target.report,)),
                 patch.object(hybrid_cli, "verify_endpoint", side_effect=approvals),
                 patch.object(hybrid_cli, "identity", return_value={}),
-                patch.object(hybrid_cli, "approve_sidechain"),
+                patch.object(hybrid_cli, "approve_solvent"),
                 patch.object(hybrid_cli.Source, "collect", return_value={}),
                 patch.object(
                     hybrid_cli.Source, "scan", side_effect=lambda _: self.edit(9, decision="HOLD")

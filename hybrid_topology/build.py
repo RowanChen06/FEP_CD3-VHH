@@ -16,7 +16,7 @@ from parmed.amber import AmberParm, Rst7
 
 from md_workflow.selection import selected
 
-from . import sidechains, water_apply
+from . import sidechains, solvent_sites, water_apply
 from .assembly import assemble, make_masks, reference_b
 from .geometry import Box, Physical
 from .ion_pairs import validated_ions
@@ -119,19 +119,27 @@ def serialize(work, parm, rows, plan):
     return loaded, masks
 
 
-def build(work, plan, a, b, cfg, *, approved=(), water=None, sidechain=None):
+def build(work, plan, a, b, cfg, *, approved=(), water=None, sidechain=None, solvent=None):
     a, placed = sidechains.replay(plan, a, b, cfg, sidechain, materialize=True)
     delta = math.fsum(x.charge for x in b.parm.atoms[: b.solute]) - math.fsum(
         x.charge for x in a.parm.atoms[: a.solute]
     )
     require(abs(delta - plan.delta) < cfg["charge_tolerance_e"], "实际电荷变化与转换计划不符")
+    a, salt_audit = solvent_sites.apply(a, b, placed, cfg, solvent, materialize=True)
+    require(
+        not {r["atom"] for r in approved}.intersection(d["atom"] for d in solvent["decisions"]),
+        "已复核的普通离子不得参与补偿",
+    )
     coions = validated_ions(a, b, placed, plan.delta, cfg, approved)
     require(sum(r["charge_e"] for r in coions) == plan.delta, "离子未补偿全部净电荷")
     a, audit, before, after = water_apply.apply(a, b, placed, cfg, water)
+    solvent_sites.check_after_water(a, solvent, cfg)
     dump(work / "sidechain_selection.json", sidechain)
     table = [asdict(x) | {"mutation": x.mutation} for x in plan.changes]
     write_csv(work / "mutations.csv", table)
     parm, rows = assemble(a, b, placed, coions)
+    solvent_sites.map_moves(rows, salt_audit)
+    dump(work / "solvent_ion_relocation.json", salt_audit)
     water_apply.map_moves(rows, audit)
     dump(work / "water_relocation.json", audit)
     mapped = {r["source_a_atom"]: r["hybrid_atom"] for r in rows if r["role"] == "a_coion"}
@@ -144,6 +152,8 @@ def build(work, plan, a, b, cfg, *, approved=(), water=None, sidechain=None):
     flags = list(risk_flags(plan.changes, plan.delta, cfg))
     if sidechain["selection"]["status"] == "REVIEW":
         flags.append("PROTEIN_CONTACT")
+    if salt_audit["kept"]:
+        flags.append("SOLVENT_ION_CONTACT")
     folder = work / "validation"
     write_csv(folder / "water_before.csv", before, CONTACT_FIELDS)
     write_csv(folder / "water_after.csv", after, CONTACT_FIELDS)
@@ -214,6 +224,7 @@ def build(work, plan, a, b, cfg, *, approved=(), water=None, sidechain=None):
         coion_count=len(coions),
         water_count=audit["count"],
         moved_waters=len(audit["moves"]),
+        moved_solvent_ions=len(salt_audit["moves"]),
         kept_waters=len(audit["kept"]),
         parmed=parmed.__version__,
         numerical_status=checks[0]["numerical_status"],

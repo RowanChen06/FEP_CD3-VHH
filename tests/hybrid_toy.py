@@ -213,3 +213,29 @@ def confirm_sidechains(plans, cfg):
         raise AssertionError("unexpected approval")
     write_csv(table, [dict(r, confirmed="YES", note="synthetic") for r in rows])
     return dest
+
+
+def clear_solvent():
+    """为已知没有盐离子冲突的小体系提供手工 CLEAR，构建仍要实际复核接触。"""
+    return dict(source_id="synthetic", clearance="confirmed", decisions=[])
+
+
+def confirm_clear(plans, cfg):
+    """合成测试先模拟侧链审批，再逐项检查本支 CLEAR 确认并返回后续表目录。"""
+    from fep_common import read_csv, write_csv
+
+    from hybrid_topology import cli, solvent_ion_review
+
+    root = confirm_sidechains(plans, cfg)
+    args = SimpleNamespace(mode="salt-suggest", jobs=1, verify_all=False)
+    results = cli.run_groups(plans, args, cfg)
+    if not all(r["status"] == "SUGGESTED" for r in results):
+        raise AssertionError(results)
+    table = root / solvent_ion_review.TABLE
+    rows = read_csv(table)
+    if len(rows) != len(plans) or not all(
+        r["severity"] == "CLEAR" and r["confirmed"] == "PENDING" for r in rows
+    ):
+        raise AssertionError(rows)
+    write_csv(table, [dict(r, confirmed="YES") for r in rows])
+    return plans[0].after_ions

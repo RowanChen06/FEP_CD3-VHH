@@ -6,18 +6,18 @@
 
 ## 构建前进度
 
-截至 [d39cb05](https://github.com/RowanChen06/FEP_CD3-VHH/commit/d39cb05af14d902470623cb514d61443d5750642)，**3/13 条父子比较具备两支的第 9 步末态，当前批次可直接构建的比较为 0/13**。父代的两支各计算一次，供所有转换复用。下表按最后完成的阶段或待处理事项排列，点击状态查看原始记录。
+截至 [271d6df](https://github.com/RowanChen06/FEP_CD3-VHH/commit/271d6dfeec9553369b8da6c4624bf0b45e0b9b9f)，**3/13 条父子比较具备两支的第 9 步末态，当前批次可直接构建的比较为 0/13**。父代的两支各计算一次，供所有转换复用。下表按最后完成的阶段或待处理事项排列，点击状态查看原始记录。
 
 - **第 0–6 步**　28 个体系均完成两轮最小化和检查。8 个直接通过，4 个经人工批准，16 个仍需在[第 6 步确认表](6_min_check/min2/min_review.csv)复核。待复核项均有 RMS 提示，表中另标其他原因。
 - **第 7–9 步**　12 个体系已升温，其中 4 个待做 NPT。另 8 个已完成三段 NPT 并通过末态检查。3 份追加报告属于同一批体系，按[有效选择记录](9_endpoint_check/endpoint_selection.csv)取末态。
-- **第 10 步**　[侧链确认表](10_hybrid_topology/batches/sidechain_v1/sidechain_review.csv)共 6 行，全部待处理。表中的编号是[建议构象](10_hybrid_topology/batches/sidechain_v1/sidechain_candidates.csv)。先确认侧链，再检查水和补偿离子，通过验表后才能构建。
+- **第 10 步**　[侧链确认表](10_hybrid_topology/batches/sidechain_v1/sidechain_review.csv)共 6 行，f015_rep3 两支已确认，其余 4 行待处理。f015_rep3 先做[普通离子复核](../hybrid_topology/#普通离子复核)，随后重新检查移水。批次根目录原有水表仅供追溯。
 
 子代名称省略 `p246_` 前缀。突变用 H 链编号，[Δq](4_build/stage4_handoff.csv) 为子代减父代的溶质电荷差。第 1 步的两支结构见[复合物](1_ecto_CIF/CD3-VHH/p246/)和[游离态](1_ecto_CIF/VHH/p246/)。
 
 | 设计 | H 链突变 | Δq (e) | CD3–VHH 复合物 | 游离 VHH | 第 10 步侧链（复合物 / 游离态） |
 |---|---|---:|---|---|---|
 | [p246](0_initial_CIF/p246/parent/) | 父代 | — | [9 通过 · ext01_2ns](9_endpoint_check/CD3-VHH/p246/parent/extensions/ext01_2ns/endpoint_check.csv) | [9 通过 · npt3](9_endpoint_check/VHH/p246/parent/endpoint_check.csv) | 共用父代 |
-| [f015_rep3](0_initial_CIF/p246/offspring/f015_rep3/) | S27N S28N | 0 | [9 通过 · npt3](9_endpoint_check/CD3-VHH/p246/offspring/f015_rep3/endpoint_check.csv) | [9 通过 · npt3](9_endpoint_check/VHH/p246/offspring/f015_rep3/endpoint_check.csv) | 待确认 C001 / C000 |
+| [f015_rep3](0_initial_CIF/p246/offspring/f015_rep3/) | S27N S28N | 0 | [9 通过 · npt3](9_endpoint_check/CD3-VHH/p246/offspring/f015_rep3/endpoint_check.csv) | [9 通过 · npt3](9_endpoint_check/VHH/p246/offspring/f015_rep3/endpoint_check.csv) | 已确认 C001 / C000 |
 | [f025_rep11](0_initial_CIF/p246/offspring/f025_rep11/) | S56T S105H | 0 | [9 通过 · npt3](9_endpoint_check/CD3-VHH/p246/offspring/f025_rep11/endpoint_check.csv) | [9 通过 · npt3](9_endpoint_check/VHH/p246/offspring/f025_rep11/endpoint_check.csv) | 待确认 C005 / **无合格构象** |
 | [f035_rep8](0_initial_CIF/p246/offspring/f035_rep8/) | S27D S28T | -1 | [9 通过 · ext02_2ns](9_endpoint_check/CD3-VHH/p246/offspring/f035_rep8/extensions/ext02_2ns/endpoint_check.csv) | [9 通过 · npt3](9_endpoint_check/VHH/p246/offspring/f035_rep8/endpoint_check.csv) | 待确认 C000 / C016 |
 | [f025_rep1](0_initial_CIF/p246/offspring/f025_rep1/) | I51V D58N | +1 | [7 完成 → 8](7_heating/CD3-VHH/p246/offspring/f025_rep1/heat.complete.json) | [6 待复核](6_min_check/min2/VHH/p246/offspring/f025_rep1/check_summary.json) | 等两支通过第 9 步 |

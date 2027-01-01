@@ -76,12 +76,13 @@ def source_id(expected):
             expected["task"],
             expected["inputs"],
             expected["sidechain_review"],
+            expected.get("solvent_ion_review"),
             {k: expected["settings"][k] for k in keys},
         ]
     )
 
 
-def evidence(plan, source, count, groups, sites, history):
+def evidence(plan, source, count, groups, sites, history, last=None):
     rows = []
     for oxygen, contacts in groups.items() if groups else [(None, [])]:
         row = dict(context(plan), water_count=count, source_id=source, severity="CLEAR")
@@ -97,7 +98,7 @@ def evidence(plan, source, count, groups, sites, history):
                 ),
                 distance_A=hit["distance_A"],
                 max_lj_kcal=max((r["lj_kcal"] for r in contacts if r["lj_kcal"] != ""), default=""),
-                **history.result(oxygen),
+                **(history.result(oxygen, last[oxygen]) if last else history.result(oxygen)),
             )
         for field, data in (("contacts", contacts), ("sites_O_H1_H2_A", sites.get(oxygen, []))):
             row[field] = json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
