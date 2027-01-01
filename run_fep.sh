@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # setup 为其他机器生成本地配置。setup --his 检查依赖，只有加 --install 才补缺。doctor 只读体检。
-# 第 2、3、10 步用 --suggest 生成建议，--check-review 只读验表。--run 执行对应阶段。
+# 第 8 步 --extend 为可选续跑。第 2、3、9、10 步用 --check-review 只读验表。
 # 第 11 步把写输入、Amber 端点验证和 FEP 生产分开。--prepare 不启动模拟。
 set -eo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -26,6 +26,10 @@ usage() {
   ./run_fep.sh <Framework目录名> 4 --all --dry-run  # 读取 config/simulation_config.toml
   ./run_fep.sh <Framework目录名> <1-9> --all --status --verify-all
   ./run_fep.sh <Framework目录名> <5|7|8> --all --gpus 0,2 --jobs 2 --dry-run
+  ./run_fep.sh <Framework目录名> 8 --extend --design ID --system CD3-VHH --suggest
+  ./run_fep.sh <Framework目录名> 8 --extend --help   # 确认计划后按端点续跑或仅导出
+  ./run_fep.sh <Framework目录名> 9 --design ID --system CD3-VHH --extension ext01_2ns --run
+  ./run_fep.sh <Framework目录名> 9 --design ID --system CD3-VHH --check-review
   ./run_fep.sh <Framework目录名> 10 --all --dry-run
   ./run_fep.sh <Framework目录名> 10 --comparison ID --check-inputs
   ./run_fep.sh <Framework目录名> 10 --all --suggest
@@ -116,8 +120,9 @@ else
     for arg in "$@"; do
         if [[ $arg == --status || $arg == --check-review || $arg == --check-inputs ]]; then mode=inspect; fi
         if [[ $arg == --prepare ]]; then mode=prepare; fi
-        if [[ $arg == --run || $arg == --check-only || $arg == --select-only ]]; then mode=execute; fi
+        if [[ $arg == --run || $arg == --export || $arg == --check-only || $arg == --select-only ]]; then mode=execute; fi
         if [[ $arg == --suggest && $stage == 3 ]]; then mode=suggest; fi
+        if [[ ( $stage == 8 || $stage == 9 ) && $arg == --suggest ]]; then mode=inspect; fi
         if [[ ( $stage == 2 || $stage == 10 ) && ( $arg == --suggest || $arg == --check-review ) ]]; then mode=execute; fi
         if [[ $stage == 11 && $arg == --validate ]]; then mode=execute; fi
     done

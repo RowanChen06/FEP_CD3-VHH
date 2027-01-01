@@ -264,6 +264,20 @@ def already_done(case, stage):
 def main(
     stage, action, description, summarize=None, *, selector=None, prepare_batch=None, report_batch=None
 ):
+    # 标准 NPT 仍走原有三段与完成记录。续跑另行选择、锁定和发布，不改 LABELS。
+    if stage == 8:
+        if "--extend" in sys.argv[1:]:
+            from md_workflow.extension import main as extend
+
+            return extend()
+        description += " 可选续跑见 --extend --help。"
+    if stage == 9:
+        if any(arg.split("=", 1)[0] in {"--extension", "--suggest", "--check-review"}
+               for arg in sys.argv[1:]):
+            from md_workflow.selection import main as select_endpoint
+
+            return select_endpoint()
+        description += " 续跑复核及末态确认见 --suggest --help。"
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--design", action="append", metavar="ID", help="按清单编号指定，可多次使用")
@@ -502,8 +516,9 @@ BUILD_COMPAT = {
         {
             "d41049bc57931f4b368bbd345830acc06601b1b4b3db9a0e7cc51b2d7f0d1ed2",
             "9c40f6b3f2cc31495efc2cf4a896830d693f2cf5f45e9f6c5c48f38a686e2166",
+            "c8cd39a2a8e6239895197fbe20a3eb033429733b449094304d99c2a5eef35aa3",
         },
-        "c8cd39a2a8e6239895197fbe20a3eb033429733b449094304d99c2a5eef35aa3",
+        "1d7fcd4d5d91b8e157cc69c976ec72b5ed1ba03f497a59a4ce2402d15e696a7b",
     ),
     "leap_build/report.py": (
         {"0765b715f8a8de6b368b0605b89894441e93f98ae7cc995b12f43de23388d243"},

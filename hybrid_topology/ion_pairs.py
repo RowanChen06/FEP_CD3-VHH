@@ -47,7 +47,7 @@ def _values(dataset, key, selection):
 def _window(params, cfg):
     dt = params["dt_ps"] * params["ntwx"]
     duration = params["nstlim"] * params["dt_ps"]
-    require(cfg["tail_ps"] <= duration + 1e-8, "npt3 时长不足，请核对 ion_pair.tail_ps")
+    require(cfg["tail_ps"] <= duration + 1e-8, "所选 NPT 段时长不足，请核对 ion_pair.tail_ps")
     first = math.floor((duration - cfg["tail_ps"]) / dt + 1e-8)
     count = params["frames"] - first
     require(
@@ -91,9 +91,10 @@ def _squared_distances(box, vectors, threshold):
     return np.einsum("...i,...i->...", nearest, nearest)
 
 
-def scan_pairs(a, path, cfg):
+def scan_pairs(a, path, cfg, *, params=None):
     """在 (终点时间−tail_ps, 终点时间] 上逐帧统计，绝不按每帧最近的任意异号离子累加。"""
-    params = dynamics()["npt3"]
+    if params is None:
+        params = dynamics()["npt3"]
     first, count, dt = _window(params, cfg)
     check_trajectory(path, params, len(a.parm.atoms))
     na, cl = ions(a, cfg)
@@ -118,7 +119,7 @@ def scan_pairs(a, path, cfg):
                 not units
                 or units.strip().lower().rstrip("s") == unit
                 or (key == "time" and units == "ps"),
-                f"npt3.nc 的 {key} 单位不符合 Amber 约定",
+                f"{path.name} 的 {key} 单位不符合 Amber 约定",
             )
         for key in ("cell_lengths", "cell_angles"):
             require(dataset.variables[key].shape == (params["frames"], 3), f"NPT 轨迹 {key} 维度无效")
@@ -145,7 +146,7 @@ def scan_pairs(a, path, cfg):
             require(
                 np.allclose(box.values, a.box.values, rtol=1e-5, atol=1e-4)
                 and np.linalg.norm(displacement, axis=1).max() <= 0.01,
-                "同一时刻的 npt3.nc 与 npt3.rst7 盒参数或离子坐标不一致",
+                "同一时刻的 NPT 轨迹与重启文件的盒参数或离子坐标不一致",
             )
     stats = dict(_summarize(na, cl, counts, longest, times, dt, cfg))
     stats.update(_summarize(cl, na, counts.T, longest.T, times, dt, cfg))

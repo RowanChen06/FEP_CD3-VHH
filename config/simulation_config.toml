@@ -95,6 +95,12 @@ ntpr = 500
 ntwx = 2500
 ntwr = 25000
 
+# 第 8 步可选续跑。仅在 --extend 时读取，标准 NPT1–3 的参数与完成记录不变。
+[npt_extension]
+duration_ps = 2000                 # 新计划的默认时长，已登记的任务使用表内时长
+inherit_npt3 = true                # 强制继承本端点 NPT3 的积分、温压、输出和无约束设置
+analysis_block_ps = 500            # 在完成记录中标记后续分析的分块范围
+
 # 第 9 步。复合物按周期性边界检查界面，两种体系均检查重原子键偏差。
 [endpoint_check]
 interface_cutoff_angstrom = 4.0

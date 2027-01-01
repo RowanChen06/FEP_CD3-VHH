@@ -65,8 +65,49 @@ id=p246
 | 7 · heat | 以已复核的 `min2.rst7` 为初始坐标和约束参考，150 ps 从 10 升至 300 K，再保持 50 ps | 2 | 40 |
 | 8 · npt1 → npt2 → npt3 | 300 K、1 bar 下依次运行 500、500、1000 ps，接续上段坐标和速度 | 2 → 0.5 → 0 | 100 / 100 / 200 |
 
-前两段 NPT 继续参考 `min2.rst7`，第三段解除约束。各段检查日志、重启时间、周期盒和轨迹，汇总到 `heat_summary.csv` 和 `npt_summary.csv`。保留 `npt3.rst7` 及 `npt3.nc`，后者用于[补偿离子筛选](../hybrid_topology/)。
+前两段 NPT 继续参考 `min2.rst7`，第三段解除约束。各段检查日志、重启时间、周期盒和轨迹，汇总到 `heat_summary.csv` 和 `npt_summary.csv`。保留 `npt3.rst7` 及全水 `npt3.nc`，供复核和可选续跑使用。
 
 第 9 步 `--status` 只读检查末态，`--run` 写 `endpoint_check.csv`。全批双支汇总为 `endpoint_summary_both.csv`。第 10 步要求两端的报告均为 `PASS`，这仅说明文件和几何检查通过。
 
-**续算**　中断后重用原命令，`SKIP` 表示已核验并跳过。换机后用 `--status --verify-all` 复核。若脚本、输入或参数与 `*.complete.json` 不符，保留旧记录并先核对受影响的阶段。
+**标准段续算**　中断后重用原命令，`SKIP` 表示已核验并跳过。换机后用 `--status --verify-all` 复核。若脚本、输入或参数与 `*.complete.json` 不符，保留旧记录并先核对受影响的阶段。
+
+## 可选续跑与末态确认
+
+只给需要进一步观察的端点追加无位置约束 NPT。复合物与游离态独立处理，未续跑且未登记选版的端点继续使用原版 `npt3`。
+
+**1. 登记计划。** 以一个复合物为例，可重复传入 `--design`。时长以 ps 计，默认读取 `[npt_extension]`。下列命令在同一 Bash 终端执行。
+
+```bash
+leg=(--design "$id" --system CD3-VHH)
+ext=(8 --extend "${leg[@]}" --source npt3)
+./run_fep.sh "$fw" "${ext[@]}" --suggest --duration-ps 2000
+```
+
+在 `8_npt_equilibration/extension_plan.csv` 核对设计、体系、来源版本及完成记录摘要。只编辑尚未运行行的 `duration_ps`、`decision` 和 `reason`。填 `EXTEND` 和非空原因才会执行，`PENDING` 和 `HOLD` 留待处理。
+
+**2. 续跑与导出。** 继承 NPT3 的温压、时间步、输出间隔和无约束设置，接续上一段坐标、速度和晶胞。预览正确后执行。
+
+```bash
+./run_fep.sh "$fw" "${ext[@]}" --dry-run
+./run_fep.sh "$fw" "${ext[@]}" --run --verify-all
+./run_fep.sh "$fw" "${ext[@]}" --status --verify-all
+./run_fep.sh "$fw" "${ext[@]}" --export
+```
+
+首段 2 ns 写入本端点的 `extensions/ext01_2ns/`。完成记录 `manifest.json` 绑定来源、重启、拓扑、参数及输出摘要，按 500 ps 标明分块帧号。`DONE` 只表示完成并核对文件。全水 `ext01.nc` 留在计算端。`--export` 只调用 CPPTRAJ 去水，逐帧核对 `ext01_solute_ions.nc` 及配套拓扑，可单独重试。
+
+重复原命令会复用已核验的结果。目录残缺、来源变化或同一轮时长冲突时停止并保留现场。若需再续一段，以上命令改用 `--source ext01_2ns` 另行登记，得到 `ext02_…`。禁止改名或覆盖旧段。
+
+**3. 单独检查并选版。** 需要进入第 9 步时执行下列命令。原版报告和汇总保持不变。
+
+```bash
+./run_fep.sh "$fw" 9 "${leg[@]}" --extension ext01_2ns --run --verify-all
+```
+
+查看第 9 步对应端点下的 `extensions/ext01_2ns/endpoint_check.csv`。对照轨迹、界面与局部构象，在阶段根目录 `endpoint_selection.csv` 的当前记录填写 `selected`（如 `npt3` 或 `ext01_2ns`）、`decision=APPROVE` 和 `reason`。仅可选择 `PASS`，不能用人工批准跳过缺失的续跑检查。需等待时保持 `PENDING`。
+
+```bash
+./run_fep.sh "$fw" 9 "${leg[@]}" --check-review --verify-all
+```
+
+第 9 步 `--suggest` 可从已有报告补表。新证据另起一行，保留旧决定。第 10 步只读取确认版本的重启、报告和对应的全水轨迹，未完成续跑、未确认或证据过期时暂停该端点。

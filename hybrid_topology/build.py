@@ -14,6 +14,8 @@ from amber_io import base_name
 from fep_common import require, write_csv
 from parmed.amber import AmberParm, Rst7
 
+from md_workflow.selection import selected
+
 from .assembly import assemble, make_masks, reference_b
 from .geometry import Box, Physical, graft
 from .ion_pairs import validated_ions
@@ -46,7 +48,7 @@ def load_physical(case, meta, cfg):
         ),
         "目前只支持不含 CMAP、NBFIX 或特殊非键项的标准 Amber 拓扑",
     )
-    restart = Rst7.open(str(case.directory(8) / "npt3.rst7"))
+    restart = Rst7.open(str(selected(case).file("rst7")))
     xyz = np.asarray(restart.coordinates, dtype=float).reshape(-1, 3)
     require(
         len(xyz) == len(parm.atoms) == metrics["total_atoms"] and np.isfinite(xyz).all(),

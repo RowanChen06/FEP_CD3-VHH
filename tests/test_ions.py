@@ -221,6 +221,34 @@ class Trajectory(unittest.TestCase):
     def scan(self, **settings):
         return ion_pairs.scan_pairs(self.a, self.path, dict(self.cfg, **settings))
 
+    def test_selected_extension_supplies_its_own_trajectory_and_times(self):
+        from md_workflow import config as md
+
+        params = cli.segments.parameters(md.dynamics()["npt3"], 2000)
+        target = cli.segments.Segment("ext01_2ns", self.root, self.root / "report.csv")
+        # 前 1000 ps 的离子接触全部排除在尾窗之外，不得继续读原 npt3.nc。
+        def contact(data):
+            data["coordinates"][:200, self.cl[0]] = self.a.xyz[self.na[0]] + [3.4, 0, 0]
+
+        with patch.object(md, "dynamics", return_value={"npt3": params}):
+            write_bath(target.file("nc"), self.a, contact)
+        source = cli.Source(self.task.a, self.cfg, None)
+        source.original = self.a
+        with (
+            patch.object(cli.selection, "selected", return_value=target),
+            patch.object(cli.segments, "checked", return_value=(target, params)) as check,
+            patch.object(cli, "metadata"),
+            patch.object(build, "load_physical", return_value=self.b),
+        ):
+            source.propose(self.task, "extended")
+            check.assert_called_once_with(self.task.a, "ext01_2ns")
+        row = source.stats[self.na[0] + 1]
+        self.assertEqual((row["frames"], row["first_ps"], row["last_ps"]), (200, 3205, 4200))
+        self.assertEqual(row["stable_partners"], "")
+        short = cli.segments.parameters(params, 500)
+        with self.assertRaisesRegex(ValueError, "时长不足"):
+            ion_pairs.scan_pairs(self.a, target.file("nc"), self.cfg, params=short)
+
     def test_fraction_span_and_separate_partners(self):
         # 同一 Na 的第一个伙伴在不连续的 60 帧接触，第二个伙伴接触 11 帧。另一个 Na 只有短暂接触。
         na, cl = self.na, self.cl

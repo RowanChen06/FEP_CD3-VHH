@@ -6,7 +6,7 @@
 
 ## 从一条比较开始
 
-在仓库根目录预览。`--dry-run` 使用第 4 步映射与摘要，`--check-inputs` 要求 A、B 的第 9 步报告通过且与当前末态一致。`WAITING` 表示缺少上游报告。
+在仓库根目录预览。`--dry-run` 使用第 4 步映射与摘要，`--check-inputs` 要求 A、B 的第 9 步报告通过且与当前末态一致。`WAITING` 表示缺少上游报告。续跑过的端点须先完成[第 9 步选版](../md_workflow/#可选续跑与末态确认)。按各自确认的版本加载 A、B 的重启和检查报告。
 
 ```bash
 fw=h-NbBCII10                      # 示例，目录名见 ./run_fep.sh --list-frameworks
@@ -25,7 +25,7 @@ edge=p602__to__p602_f035_rep11     # 取该目录 transformation_manifest.csv �
 ./run_fep.sh "$fw" 10 --comparison "$edge" --suggest
 ```
 
-[筛选程序](ion_pairs.py)读取本支 A 端第 8 步的 `npt3.nc`。下表列出默认条件。
+[筛选程序](ion_pairs.py)读取本支 A 端所选版本的全水轨迹（`npt3.nc` 或对应的 `extNN.nc`）。所选单段不足尾窗长度时停止，不拼接其他版本。切换末态后须重新核对离子建议。
 
 | 检查 | 处理 |
 |---|---|

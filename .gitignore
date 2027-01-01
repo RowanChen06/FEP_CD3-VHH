@@ -5,5 +5,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+# 第 8 步仅提交去水副本，原始全水续跑轨迹保留在计算端。
+/*/8_npt_equilibration/**/extensions/ext*/ext*[0-9].nc
 # 第 11 步新生成的输入、探针和采样数据只保存在运行机器
 /*/11_window_eq_prod/**/runs/

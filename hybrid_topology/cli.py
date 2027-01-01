@@ -3,6 +3,7 @@
 """
 
 import argparse
+import csv
 import json
 import os
 from collections import Counter, defaultdict
@@ -13,6 +14,7 @@ import fep_common
 from fep_common import SYSTEMS, digest, require
 
 from leap_build.report import _write_reports
+from md_workflow import segments, selection
 
 from . import ion_review
 from .config import load
@@ -71,9 +73,9 @@ class Source:
         files = endpoint_paths(self.case)
         if self.seen is None:
             verify_endpoint(self.case, self.disulfides)
-            self.seen = [digest(path) for path in files]
+            self.seen = [(path, digest(path)) for path in files]
         else:
-            require([digest(path) for path in files] == self.seen, "A 端输入变化，不能继续复用")
+            require([(path, digest(path)) for path in files] == self.seen, "A 端输入变化，不能继续复用")
 
     def physical(self):
         if self.original is None:
@@ -89,7 +91,11 @@ class Source:
 
         a = self.physical()
         if self.stats is None:
-            self.stats = scan_pairs(a, self.case.directory(8) / "npt3.nc", self.cfg)
+            target = selection.selected(self.case)
+            params = None
+            if target.version != segments.BASE:
+                _, params = segments.checked(self.case, target.version)
+            self.stats = scan_pairs(a, target.file("nc"), self.cfg, params=params)
         b = load_physical(plan.b, metadata(plan.b), self.cfg)
         placed = graft(a, b, plan.changes, self.cfg)
         pool = candidates(a, b, placed, plan.delta, self.cfg, self.stats)
@@ -196,6 +202,14 @@ def group(plans, cfg, mode, deep, disulfides=None, book=None):
     return rows
 
 
+def _reports_present(plan):
+    # 一条支路尚未确认时，交由 group 单独报错，仍检查其他就绪的端点。
+    try:
+        return all(endpoint_paths(c)[-1].is_file() for c in (plan.a, plan.b))
+    except (*fep_common.ERRORS, csv.Error, TypeError):
+        return False
+
+
 def run_groups(plans, args, cfg):
     charged = [plan for plan in plans if plan.delta]
     if args.mode in ("suggest", "review"):
@@ -223,7 +237,7 @@ def run_groups(plans, args, cfg):
         case.name: case
         for p in plans
         if (p.directory / MANIFEST_NAME).is_file()
-        or (args.mode != "status" and all(endpoint_paths(c)[-1].is_file() for c in (p.a, p.b)))
+        or (args.mode != "status" and _reports_present(p))
         for case in (p.a, p.b)
     }
     disulfides = verify_disulfides(list(candidates.values()), args.verify_all) if candidates else None

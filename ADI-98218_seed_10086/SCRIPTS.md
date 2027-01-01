@@ -93,8 +93,8 @@ python 1_ecto_CIF/prepare_ecto.py --all --status --verify-all
 | [5 · minimize.py](5_constrained_minimization/minimize.py) | 主链约束 10 → 2，每轮最多 5000 步。两轮均参考 `system.inpcrd`，分别输出 `min1.*`、`min2.*`。查看 `min_summary_min2*.csv`。 |
 | [6 · check_min.py](6_min_check/check_min.py) | 在 `6_min_check/min2/` 查看 `min_check_summary*.csv`。逐支核对三帧结构、末态键长、短接触、离子和梯度。复合物另查界面接触保留率。 |
 | [7 · heat.py](7_heating/heat.py) | 以通过复核的 `min2.rst7` 为升温起点和约束参考。检查 `heat.out`、`heat.rst7`、`heat.nc` 和 `heat.mdinfo`。|
-| [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。每段分别核验后再继续。|
-| [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。`--all --run` 另在阶段根目录写 `endpoint_summary_<体系选项>.csv`，按本次检查覆盖同名报告。单独复查某个设计后，如需最新总表应重新汇总。|
+| [8 · equilibrate.py](8_npt_equilibration/equilibrate.py) | 顺序读取 `heat.rst7` → `npt1.rst7` → `npt2.rst7`，得到 `npt3.rst7`。可按端点[追加无约束 NPT](../md_workflow/#可选续跑与末态确认)。|
+| [9 · check_endpoint.py](9_endpoint_check/check_endpoint.py) | 每个端点有 `endpoint_check.csv`。原版 `--all --run` 另写 `endpoint_summary_<体系选项>.csv`。续跑用 `--extension` 单独检查，在 `endpoint_selection.csv` 中确认版本。|
 | [10 · build_hybrid.py](10_hybrid_topology/build_hybrid.py) | 变电荷转换先确认本支的补偿离子，再按比较建立两支混合拓扑。确认 `hybrid_build_summary*.csv`、端点投影和几何复核结果。详见[本框架示例](10_hybrid_topology/README.md)。|
 | [11 · prepare_windows.py](11_window_eq_prod/prepare_windows.py) | 分支验收端点与补偿离子，按重复、窗口和分段保存 FEP 跨状态能量。见[本框架示例](11_window_eq_prod/README.md)。 |
 

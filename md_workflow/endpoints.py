@@ -8,12 +8,13 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from amber_io import load_build
-from fep_common import ROOT, STAGES, digest, verify, write_csv
+from fep_common import ROOT, STAGES, digest, require, write_csv
 from residues import AA, check_sequence
 
 from .config import dynamics, endpoint
 from .engine import completed
 from .geometry import atom_map, hydrogen, neighbors
+from .segments import BASE, checked, locked, segment
 
 FIELDS = (
     "framework",
@@ -77,33 +78,46 @@ def interface(top, rows, cell, xyz, cutoff=4.0):
 def prepare(args):
     args.endpoint = endpoint()
     args.last = dynamics()["npt3"]
-    if args.dry_run:
+    if args.dry_run and not getattr(args, "version", None):
         print(
             f"检查末态 {args.last['end_ps']:g} ps，界面半径 {args.endpoint['interface_cutoff_angstrom']:g} Å"
         )
 
 
-def report(path, rows):
+def fields(version):
+    if version == BASE:
+        return FIELDS
+    return ("npt_version", *(key.replace("npt3_", "segment_") for key in FIELDS))
+
+
+def report(path, rows, columns=FIELDS, *, preserve=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, delete=False) as handle:
         pending = Path(handle.name)
     try:
-        write_csv(pending, rows, FIELDS)
-        os.replace(pending, path)
+        write_csv(pending, rows, columns)
+        with locked(path.parent):
+            if os.path.lexists(path):
+                require(path.is_file() and not path.is_symlink(), f"非法报告路径 {path}")
+                if pending.read_bytes() == path.read_bytes():
+                    return
+                require(not preserve, f"已有不同的末态报告，保留原件 {path}")
+            os.replace(pending, path)
     finally:
         pending.unlink(missing_ok=True)
 
 
 def check(case, args):
+    name = getattr(args, "version", BASE)
+    target = segment(case, name)
     if args.dry_run:
         print(
-            f"  npt3.rst7 + npt3.out + topology/map -> endpoint_check.csv, "
+            f"  {target.file('rst7')} + {target.stem}.out + topology/map -> {target.report}, "
             f"H changes: {case.row['mutations'] or 'parent'}"
         )
         return
     cfg = args.endpoint
     build = case.directory(4)
-    npt = case.directory(8)
     row = dict(
         framework=ROOT.name,
         design_id=case.name,
@@ -112,18 +126,19 @@ def check(case, args):
         mutations=case.row["mutations"],
         generated_sha256=case.source["sha256"],
         topology_path=(build / "system.prmtop").relative_to(ROOT),
-        restart_path=(npt / "npt3.rst7").relative_to(ROOT),
+        restart_path=target.file("rst7").relative_to(ROOT),
         mapping_path=(build / "residue_map.csv").relative_to(ROOT),
-        npt3_expected_step=args.last["nstlim"],
+        npt3_expected_step=args.last["nstlim"] if name == BASE else "",
         **cfg,
     )
     notes = []
     try:
-        record = verify(case, 8, "npt3")
-        row["npt3_receipt_sha256"] = digest(record)
+        target, params = checked(case, name)
+        row["npt3_expected_step"] = params["nstlim"]
+        row["npt3_receipt_sha256"] = digest(target.record)
         top, rows, _ = load_build(case)
         row.update(topology_natom=len(top.atom_names), solute_nres=top.solute_nres)
-        state, cell, final_step = completed(npt, "npt3", top, args.last)
+        state, cell, final_step = completed(target.directory, target.stem, top, params)
         row.update(
             npt3_last_step=final_step,
             restart_natom=state.natom,
@@ -171,8 +186,13 @@ def check(case, args):
         notes.append(str(error))
         row["status"] = "FAIL"
     row["notes"] = " | ".join(notes)
+    if name != BASE:
+        row = {k.replace("npt3_", "segment_"): v for k, v in row.items()}
+        row["npt_version"] = name
     if not args.status:
-        report(case.directory(9) / "endpoint_check.csv", [row])
+        preserve = name != BASE or (case.directory(8) / "extensions").exists()
+        require(target.report.resolve() == target.report, f"报告路径重定向 {target.report}")
+        report(target.report, [row], fields(name), preserve=preserve)
     print(f"  {row['status']} {row['notes']}")
     return row
 

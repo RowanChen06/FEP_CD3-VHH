@@ -14,7 +14,8 @@ from types import SimpleNamespace
 
 from fep_common import ROOT, digest, disulfide_review, read_csv, require
 
-from md_workflow import endpoints
+from md_workflow import endpoints as endpoints
+from md_workflow import selection
 
 from .config import load, runtime
 from .plan import HERE, MANIFEST, edges
@@ -44,15 +45,15 @@ def check_destination(dest):
 
 def endpoint_paths(case):
     build = case.directory(4)
-    npt = case.directory(8)
+    target = selection.selected(case)
     return (
         build / "build.complete.json",
         build / "system.prmtop",
         build / "residue_map.csv",
         build / "build_metrics.json",
-        npt / "npt3.complete.json",
-        npt / "npt3.rst7",
-        case.directory(9) / "endpoint_check.csv",
+        target.record,
+        target.file("rst7"),
+        target.report,
     )
 
 
@@ -63,31 +64,18 @@ def verify_disulfides(cases, deep=False):
 
 def verify_endpoint(case, disulfides=None):
     """第 9 步表需与当前重启、参数及拓扑相符。只读复核不改写原表。"""
-    report = endpoint_paths(case)[-1]
-    require(report.is_file(), f"缺少第 9 步末态报告 {report.relative_to(ROOT)}")
-    rows = read_csv(report)
-    require(
-        len(rows) == 1 and rows[0]["status"] == "PASS", f"第 9 步尚未通过 {report.relative_to(ROOT)}"
-    )
+    target = selection.selected(case)
     if disulfides is None:
         disulfides = verify_disulfides([case])
     disulfides.check_unchanged()
-    args = SimpleNamespace(status=True, dry_run=False)
-    endpoints.prepare(args)
-    current = endpoints.check(case, args)
-    require(current["status"] == "PASS", f"当前端点检查未通过 {case.name} {current['notes']}")
-    for field in endpoints.FIELDS:
-        require(
-            str(current.get(field, "")) == rows[0][field],
-            f"第 9 步 {case.name} {case.system} 的 {field} 已失效，请核对末态报告",
-        )
+    selection.verify_report(case, target)
 
 
 def trajectory_digest(case):
-    """补偿离子需要逐帧证据，显式核对 A 端轨迹和第 8 步原始完成记录。"""
-    npt = case.directory(8)
-    path = npt / "npt3.nc"
-    receipt = json.loads((npt / "npt3.complete.json").read_text(encoding="utf-8"))
+    """绑定 A 端正式选择的全水轨迹与同一段完成记录，去水副本不能代替原件。"""
+    target = selection.selected(case)
+    path = target.file("nc")
+    receipt = json.loads(target.record.read_text(encoding="utf-8"))
     value = digest(path)
     require(receipt["outputs"].get(path.name) == value, f"第 8 步轨迹与完成记录不符 {path}")
     return value
@@ -103,6 +91,8 @@ def fingerprints(plan):
         ROOT / "residues.py",
         ROOT / "fep_common.py",
         repo / "md_workflow/endpoints.py",
+        repo / "md_workflow/segments.py",
+        repo / "md_workflow/selection.py",
         *endpoint_paths(plan.a),
         *endpoint_paths(plan.b),
     ]
@@ -110,7 +100,7 @@ def fingerprints(plan):
         paths.extend([repo / "md_workflow/config.py", repo / "md_workflow/trajectory.py"])
     result = {p.relative_to(repo).as_posix(): digest(p) for p in paths}
     if plan.delta:
-        path = plan.a.directory(8) / "npt3.nc"
+        path = selection.selected(plan.a).file("nc")
         result[path.relative_to(repo).as_posix()] = trajectory_digest(plan.a)
     return result
 

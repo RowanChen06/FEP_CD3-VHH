@@ -57,7 +57,7 @@ def load_config(path=CONFIG):
             raise ValueError(f"simulation_config.toml 中 {name} 必须恰好包含 {', '.join(wanted)}")
 
     # 下游参数由第 5–9 步单独校验，早期建模快照也可以没有这些节。
-    for section in ("minimization", "min_check", "dynamics", "endpoint_check"):
+    for section in ("minimization", "min_check", "dynamics", "npt_extension", "endpoint_check"):
         if not isinstance(data.pop(section, {}), dict):
             raise ValueError(f"{section} 应为 TOML 表")
     keys(data, ("model", "ions", "checks"), "根目录")
