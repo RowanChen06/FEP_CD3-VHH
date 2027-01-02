@@ -1,0 +1,4 @@
+design_id,system,parent_id,mutations,segment,status,steps,time_ps,frames,restraint_wt,endpoint,error
+p246_f015_rep11,CD3-VHH,p246,S27T,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/offspring/f015_rep11,
+p246_f035_rep9,CD3-VHH,p246,S27D D31S,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/offspring/f035_rep9,
+p246_f035_rep10,CD3-VHH,p246,S27N T52D G54A S56W Y99L T102N,heat,DONE,200000,200.0,40,2.0,CD3-VHH/p246/offspring/f035_rep10,
