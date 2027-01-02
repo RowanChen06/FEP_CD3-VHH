@@ -2,20 +2,20 @@ design_id,system,check_sha256,review_codes,decision,reason
 p246,CD3-VHH,4e7bc631150871844f7bb807b54e443aea2302841bf2f9d3f72e74ca407fd640,min2_LINMIN_FAILURE|min2_RMS_ABOVE_LIMIT|INTERFACE_IONS,APPROVE,min2 线搜索重启一次后完成 5000 步，势能继续下降，GMAX 3.7989 达标，结构和界面几何检查通过。接受 RMS 0.060850 高于复核线 0.05 且未达 drms，保留界面 Na⁺ #4726，后续监测其位置和 D 链 Glu83 与 H 链 Thr102 的氢键。
 p246,VHH,815339155dc707d36e35ecc22e02634d1bc123f4dca37cd828eb23970ebdaae4,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，无异常中止，GMAX 2.4607 达标，H 链 Glu46 局部键长和整体结构检查通过。接受 RMS 0.062494 高于复核线 0.05 且未达 drms，批准受约束升温验证。
 p246_f015_rep3,VHH,19d8c0e520b452be5252d64d5683c6e698ae20b49fc7d1fbaf2eb0a303f3af9e,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，未出现线搜索失败。RMS 0.064767 超过 0.05，未达 drms。第 4600 步 Asp31.CG 的 GMAX 峰值为 20.779，末步降至 4.7829（Lys43.CD）。末态键长、二硫键及溶剂接触检查通过，批准第 7 步受限升温，重点监测 H 链 26–32 环区、Asp31、Lys43 和 Glu46。
-p246_f015_rep11,CD3-VHH,59c95de4650716b856e924d2af150b28211abbcdf789226b1f741a33e8e5318e,min2_RMS_ABOVE_LIMIT|GMAX,PENDING,
+p246_f015_rep11,CD3-VHH,59c95de4650716b856e924d2af150b28211abbcdf789226b1f741a33e8e5318e,min2_RMS_ABOVE_LIMIT|GMAX,APPROVE,min2 完成 5000 步，未达 drms。RMS 0.064582，GMAX 7.2471 位于 H 链末端 Ser118.C，邻接键长偏差小于 0.004 Å。初始界面接触保留 80.9%。批准第 7 步受限升温，监测 Ser118 末端水化、H 链 Thr27 附近构象和界面接触。
 p246_f015_rep11,VHH,d2fb64a8cc735407969b5954e66813add33647421823cfaaf8f61ba6ad5b0565,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，未达 drms。末三点 RMS 从 0.072921 降至 0.056407，仍高于 0.05，GMAX 从 3.8116 降至 2.5541。末态键长、二硫键和水接触检查通过。批准第 7 步受限升温，关注 H 链 26–32 环区和 Asp31 附近的接触。
 p246_f025_rep1,VHH,cc44c8a0e8d2a5c71167e1f7e43f725de79734805fde97a0c5ca596d0b9a0fb1,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，RMS 0.064062 高于 0.05，未达 drms。第 4700 步水 #7569 的 H2 出现 GMAX 峰值 63.42，末步全体系 GMAX 已降至 2.0681。末态该水距最近水氧 2.676 Å，未见持续重叠。批准第 7 步受限升温，关注起始水几何和 H 链 Glu46。
 p246_f025_rep2,CD3-VHH,bf7a443f4a6906a2117d82ff7abac8a3178e6098c4e4aa7ff96e43e4f66ec35b,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，RMS 0.061256 高于 0.05，未达 drms。末三点 GMAX 均低于 5，末值 4.8960。界面 RMSD 0.1555 Å，原有接触保留 78.1%，未见几何异常。批准第 7 步受限升温，关注 H 链 Asp27、Asp56 的水化和界面接触。
 p246_f025_rep2,VHH,7e66383cd389b31fd69c08331a3767d99533e6de7b02972046a2fe493af74e7d,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，未达 drms。末 10 点 RMS 均高于 0.05，末三点从 0.081577 降至 0.051316，末步 GMAX 4.6249。末态键长、二硫键和离子接触检查通过。批准第 7 步受限升温，关注 H 链 Glu1 和 Asp61 附近 Na⁺ #1769 的配位。
 p246_f025_rep5,CD3-VHH,989413288595eff702f0c6729a53183b92d96643682e6a27348eeb256af31af6,min2_RMS_ABOVE_LIMIT|GMAX|SS_FLAGS,PENDING,
-p246_f025_rep5,VHH,d6c290d392f5255689b1949263ba9c308e273c9f2eb5e9ff0b403d38c7c55bb1,min2_RMS_ABOVE_LIMIT,PENDING,
+p246_f025_rep5,VHH,d6c290d392f5255689b1949263ba9c308e273c9f2eb5e9ff0b403d38c7c55bb1,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，未达 drms。末步 RMS 0.081364，末三点 GMAX 均低于 5，末值 3.3609（H 链 Asp61.CG）。局部键长和水接触正常。批准第 7 步受限升温，监测 Asp61 水化及 H 链 Asp30–Ser31 附近构象。
 p246_f025_rep7,CD3-VHH,4cc6e82461844f9e8672c2c46d50b955732aa95bb396223908e7513313aec8db,min2_RMS_ABOVE_LIMIT|GMAX,PENDING,
 p246_f025_rep7,VHH,602f14e30762b85909d5e2a4fdc056c6ed05c0cae8c23d71c954cd7172866586,min2_RMS_ABOVE_LIMIT,PENDING,
-p246_f025_rep8,VHH,a7cf2d07212d8f0848630a39624f25608b14b89f5da78e9d9e2f6d85452a0696,min2_RMS_ABOVE_LIMIT|GMAX,PENDING,
+p246_f025_rep8,VHH,a7cf2d07212d8f0848630a39624f25608b14b89f5da78e9d9e2f6d85452a0696,min2_RMS_ABOVE_LIMIT|GMAX,APPROVE,min2 完成 5000 步，未达 drms。末步 RMS 0.063790，GMAX 6.4721（H 链 Glu46.CD）。末 10 个输出点中 5 个同时达到两条复核线，Glu46 邻近键长和重原子接触正常。批准第 7 步受限升温，监测 H 链 Arg38–Glu46 盐桥及 Ser102 所在的 H100–106 环区。
 p246_f035_rep5,CD3-VHH,949250af5181a526d5ab3c466d4d43484fe8c2ebb722c8f61e8ed1046d1a4df5,min2_RMS_ABOVE_LIMIT|GMAX,PENDING,
 p246_f035_rep5,VHH,b7b10a761beabe65bcf8d024175d4a22f2ba63e31389e80a3ca4d3a0f075dccd,min2_RMS_ABOVE_LIMIT|GMAX,PENDING,
 p246_f035_rep8,VHH,b571890f801344022d39440c971df515ac7d76a5729506dca7e188aca2402917,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，未出现线搜索失败。RMS 0.077827 超过 0.05，未达 drms。末步 GMAX 4.3610（Asp27.CG）。该原子在末 10 个输出点中 4 次对应 GMAX，均低于 5.0。原有短接触已消除，突变位点键长和离子接触正常，批准第 7 步受限升温，重点监测 Asp27 水化与 H 链 26–32 环区。
-p246_f035_rep9,CD3-VHH,1958e66d9fed84b2255ff3509d8e03bc7f5642b96ce1ed8dfdfa7bedbbcc7dc8,min2_RMS_ABOVE_LIMIT,PENDING,
-p246_f035_rep10,CD3-VHH,78abb481b66b1ed834a62ebde2cde8f468dfede73f24b5eb14a42c95dd9fa831,min2_RMS_ABOVE_LIMIT|INTERFACE_IONS,PENDING,
+p246_f035_rep9,CD3-VHH,1958e66d9fed84b2255ff3509d8e03bc7f5642b96ce1ed8dfdfa7bedbbcc7dc8,min2_RMS_ABOVE_LIMIT,APPROVE,min2 完成 5000 步，未达 drms。末 10 个输出点均未同时达到两条复核线，末步 RMS 0.071897，GMAX 回落至 3.8193（E 链 Asp126.CG）。初始界面接触保留 81.5%，局部键长正常。批准第 7 步受限升温，重点监测初段温度与势能、E 链两端及 H100–106 环区。
+p246_f035_rep10,CD3-VHH,78abb481b66b1ed834a62ebde2cde8f468dfede73f24b5eb14a42c95dd9fa831,min2_RMS_ABOVE_LIMIT|INTERFACE_IONS,APPROVE,min2 完成 5000 步，未达 drms。末 10 个输出点有 8 次 GMAX 超过 5，末步 RMS 0.071157，GMAX 4.9149。界面 Na⁺ #4768 距 E 链 Asp69.OD1 和 H 链 Asp61.OD1 分别为 2.256 和 2.277 Å，无过短接触。批准第 7 步受限升温，保留该离子，重点监测两侧配位距离、E 链 Asp80 及界面接触。
 p246_f035_rep10,VHH,f193774d5eed67dded024d36198c8892c78165fce9391c319e36be6c059ce8f2,min2_RMS_ABOVE_LIMIT,PENDING,
-p246_f035_rep11,VHH,525a97c4bbba2dd66b11e55323aef92b36c1b1d32a74536ea908a747f9cbd814,min2_RMS_ABOVE_LIMIT|GMAX,PENDING,
+p246_f035_rep11,VHH,525a97c4bbba2dd66b11e55323aef92b36c1b1d32a74536ea908a747f9cbd814,min2_RMS_ABOVE_LIMIT|GMAX,APPROVE,min2 完成 5000 步，未达 drms。第 4100 步 H 链 Glu46.CD 的 GMAX 为 61.132，第 4800 步同一原子为 2.5422。末步 RMS 0.069419，GMAX 5.2016（H 链 Asp89.CG），局部键长正常。批准第 7 步受限升温，重点监测初段温度与势能、Glu46 和 Asp89 的盐桥。
