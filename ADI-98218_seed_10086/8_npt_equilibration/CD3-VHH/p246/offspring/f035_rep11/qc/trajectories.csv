@@ -1,0 +1,5 @@
+repo_path,bytes,sha256,frames,atoms,scope
+ADI-98218_seed_10086/8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/npt1.nc,85377616,efb21eabbe97b0d5683758f9bc28457034be1c3c590b3f8df8fd9b58b484446f,100,71143,server_full
+ADI-98218_seed_10086/8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/npt2.nc,85377616,8431e687d6f7c1f0eb9896c457bd958413b892707cc571349e2d93ad22488818,100,71143,server_full
+ADI-98218_seed_10086/8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/npt3.nc,170754416,5b3d080a79457140c87bed2d51df2bd511063fe9b7d45593b9df5db9bd7ba708,200,71143,server_full
+ADI-98218_seed_10086/8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/qc/npt_solute_ions.nc,23080828,b6ad73ea5a8a80b344b1b90ef8671e24f651b5417d686cd05d4bf464e94e67b5,400,4804,github_no_water

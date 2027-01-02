@@ -1,0 +1,4 @@
+design_id,system,parent_id,mutations,segment,status,steps,time_ps,frames,restraint_wt,endpoint,error
+p246_f035_rep9,VHH,p246,S27D D31S,npt1,DONE,250000,700.0,100,2.0,VHH/p246/offspring/f035_rep9,
+p246_f035_rep9,VHH,p246,S27D D31S,npt2,DONE,250000,1200.0,100,0.5,VHH/p246/offspring/f035_rep9,
+p246_f035_rep9,VHH,p246,S27D D31S,npt3,DONE,500000,2200.0,200,0.0,VHH/p246/offspring/f035_rep9,

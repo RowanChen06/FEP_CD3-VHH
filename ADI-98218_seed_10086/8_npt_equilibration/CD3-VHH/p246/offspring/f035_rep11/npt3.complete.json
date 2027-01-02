@@ -1,0 +1,85 @@
+{
+  "identity": {
+    "design_id": "p246_f035_rep11",
+    "endpoint_subdir": "p246/offspring/f035_rep11",
+    "generated_sha256": "090e467b043e615f811b88c082e8bbeeb0905704333c99a8baa73dd7b8f1994c",
+    "h_sequence_sha256": "22852bc42ab2eacbbe76a5031e9d178448b4a7e0133ccc8fbc71a827b83c3da8",
+    "mutations": "S27D D31S A103S S105D",
+    "parent_sha256": "2d60b655aed1f7a034b371419bbf0571d253dde3dda973dc55e345549b6a1c89",
+    "system": "CD3-VHH"
+  },
+  "inputs": {
+    "3_leap_pdb/review_his.py": "fa420bba19be19206304fa4052740fdd00ee69aabe3036c7c0816ba0b2c2cc9e",
+    "4_build/CD3-VHH/p246/offspring/f035_rep11/build.complete.json": "9515d3ed05ca677af4479617d32028f4e4c96b5bac721ea3f271b2ab78bc9139",
+    "4_build/CD3-VHH/p246/offspring/f035_rep11/system.prmtop": "79437a17801304d62765197061537b3a9a47e19eb28fb0494e6af8e3f1dc74d2",
+    "8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/npt2.complete.json": "de57fd34b4cf71d8bc7e6f2a022501a53677b963a0699bd26c5ec8712f2342cc",
+    "8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/npt2.rst7": "001c54c539f36b4bd8c501ce91d885421fc1c602004eb6aa00caf9daab0f8ea4",
+    "8_npt_equilibration/equilibrate.py": "6fd6c81d79f9875b118fc89cc6eabd8fcf5b6718916c1ffaae21ec9d51de35a2",
+    "8_npt_equilibration/npt3.in": "ec08b0fc4e498ddbd034804e9d700c4c023a9b8d515718f21dfc127a0434d9eb",
+    "amber_io.py": "84bdb8dab634f0016d886e9f0356de7a37ff527ffaefd4c7fa44510cf0629a93",
+    "md_protocol.py": "9364ad3242de17345f6f391106aa6810db77d659ec20e442b3a9c4ffa1a5624d",
+    "residues.py": "dcae469cdc1a1a93394f8e07348d226a379f4e7ab400e4c195d64864f29cd344"
+  },
+  "label": "npt3",
+  "large_files": {
+    "inputs": {
+      "4_build/CD3-VHH/p246/offspring/f035_rep11/system.prmtop": [
+        12631405,
+        1798436457605856721
+      ],
+      "8_npt_equilibration/CD3-VHH/p246/offspring/f035_rep11/npt2.rst7": [
+        5193615,
+        1798870686019692930
+      ]
+    },
+    "outputs": {
+      "npt3.nc": [
+        170754416,
+        1798870883206237372
+      ],
+      "npt3.rst7": [
+        5193615,
+        1798870883204237529
+      ]
+    }
+  },
+  "outputs": {
+    "npt3.engine.log": "cde5e7d17e64813704a51a756095eaf585d28601c664fa68a1f27038b6399fcc",
+    "npt3.in": "dd7314a253a8619b56fdbb8ba1c2369b972b58dc4fa62a86c18c1d3e2e992272",
+    "npt3.mdinfo": "997f636e00683ac8281d15f03d6d8bb2d76fcc7d686ce8f391b30b564602592d",
+    "npt3.nc": "5b3d080a79457140c87bed2d51df2bd511063fe9b7d45593b9df5db9bd7ba708",
+    "npt3.out": "5df9fd8b971b983f1073bbb5e3c68e8fd47d51d85dbee2aabad724cc6f01b896",
+    "npt3.rst7": "74bcccc6df4e704657cdfb7c09c78b3227bc60f4a482fadd3fd48a17b1039ece"
+  },
+  "project_inputs": {
+    "code": {
+      "md_workflow/__init__.py": "c99efe608569a94595e8c3c6a2fb0173aa8405540bbeee7df09640a34a7009e5",
+      "md_workflow/config.py": "f7597183b1f12b1f364b15a2079509dcb47517b8db64785a00ad75678bcfabe8",
+      "md_workflow/engine.py": "bf8741c2ecf86e66e783078f9b19165da6e8c9d16f84f0a5c72740a39ccbaee5",
+      "md_workflow/logs.py": "87db0804a1beebc153584df18fae3173176eb9aa28cb15d92ed862575fe7799c",
+      "md_workflow/trajectory.py": "4af5eec0c5778ced67aa8067fa6e68017c6db0961e7f1231960351ed48a77526"
+    },
+    "parameters": {
+      "cutoff_angstrom": 10.0,
+      "dt_ps": 0.002,
+      "end_ps": 2200.0,
+      "frames": 200,
+      "gamma_ln": 1.0,
+      "nstlim": 500000,
+      "ntpr": 500,
+      "ntwr": 25000,
+      "ntwx": 2500,
+      "pressure_bar": 1.0,
+      "restraint_atoms": [
+        "N",
+        "CA",
+        "C",
+        "O",
+        "OXT"
+      ],
+      "restraint_wt": 0.0,
+      "temperature_K": 300.0
+    }
+  },
+  "stage": 8
+}
