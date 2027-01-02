@@ -1,0 +1,25 @@
+
+ NSTEP =      500   TIME(PS) =     201.000  TEMP(K) =   301.10  PRESS =     0.0
+ Etot   =    -81570.7362  EKtot   =     18726.1250  EPtot      =   -100296.8612
+ BOND   =       318.8860  ANGLE   =       781.2689  DIHED      =      1393.1380
+ 1-4 NB =       400.6090  1-4 EEL =      4346.2907  VDWAALS    =     12778.7148
+ EELEC  =   -120373.7018  EHBOND  =         0.0000  RESTRAINT  =        57.9331
+ EAMBER (non-restraint)  =   -100354.7943
+ EKCMT  =         0.0000  VIRIAL  =         0.0000  VOLUME     =    345695.2453
+                                                    Density    =         0.9067
+ ------------------------------------------------------------------------------
+| Current Timing Info
+| -------------------
+| Total steps:    250000 | Completed:       500 (  0.2%) | Remaining:    249500
+|
+| Average timings for last     500 steps:
+|     Elapsed(s) =       0.12 Per Step(ms) =       0.25
+|         ns/day =     700.21   seconds/ns =     123.39
+|
+| Average timings for all steps:
+|     Elapsed(s) =       0.12 Per Step(ms) =       0.25
+|         ns/day =     700.21   seconds/ns =     123.39
+|
+|
+| Estimated time remaining:       1.0 minutes.
+ ------------------------------------------------------------------------------
