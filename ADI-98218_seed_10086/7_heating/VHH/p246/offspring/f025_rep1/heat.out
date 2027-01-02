@@ -1,0 +1,2559 @@
+
+          -------------------------------------------------------
+          Amber 26 PMEMD                              2026
+          -------------------------------------------------------
+
+| PMEMD implementation of SANDER, Release 26
+
+|  Compiled date/time: Sun Apr 19 23:01:55 2026
+| Run on 01/02/2027 at 15:01:53
+
+|   Executable path: /data1/lxg/amber26/amber26/bin/pmemd.cuda
+| Working directory: /data1/cyx/FEP_CD3-VHH/ADI-98218_seed_10086/7_heating/VHH/p246/offspring/f025_rep1/.heat-zk3b1qcr
+|          Hostname: Unknown
+  [-O]verwriting output
+
+File Assignments:
+|   MDIN: heat.in                                                               
+|  MDOUT: heat.out                                                              
+| INPCRD: min2.rst7                                                             
+|   PARM: system.prmtop                                                         
+| RESTRT: heat.rst7                                                             
+|   REFC: min2.rst7                                                             
+|  MDVEL: mdvel                                                                 
+|   MDEN: mden                                                                  
+|  MDCRD: heat.nc                                                               
+| MDINFO: heat.mdinfo                                                           
+|  MDFRC: mdfrc                                                                 
+
+
+ Here is the input file:
+
+VHH NVT heating from 10.0 to 300.0 K                                           
+&cntrl                                                                         
+  imin = 0, irest = 0, ntx = 1, ntxo = 1,                                      
+  nstlim = 200000, dt = 0.001,                                                 
+  ntb = 1, ntp = 0, igb = 0, cut = 10.0,                                       
+  tempi = 10.0, temp0 = 300.0, ntt = 3, gamma_ln = 1.0, ig = -1,               
+  ntc = 2, ntf = 2, tol = 0.00001, nscm = 0,                                   
+  ntr = 1, restraint_wt = 2.0,                                                 
+  restraintmask = ':1-118@N,CA,C,O,OXT',                                       
+  nmropt = 1,                                                                  
+  ntpr = 1000, ntwx = 5000, ntwr = 50000, ntwe = 0, ioutfm = 1,                
+/                                                                              
+&wt TYPE='TEMP0', istep1=0, istep2=150000, value1=10.0, value2=300.0, /        
+&wt TYPE='TEMP0', istep1=150001, istep2=200000, value1=300.0, value2=300.0, /  
+&wt TYPE='END', /                                                              
+
+
+Note: ig = -1. Setting random seed to   523194 based on wallclock time in 
+      microseconds.
+| irandom = 1, using AMBER's internal random number generator (default).
+ 
+|--------------------- INFORMATION ----------------------
+| GPU (CUDA) Version of PMEMD in use: NVIDIA GPU IN USE.
+|                    Version 18.0.0
+| 
+|                      03/25/2018
+| 
+| Implementation by:
+|                    Ross C. Walker     (SDSC)
+|                    Scott Le Grand     (nVIDIA)
+| 
+| Version 18 performance extensions by:
+|                    David Cerutti     (Rutgers)
+| 
+| Precision model in use:
+|      [SPFP] - Single Precision Forces, 64-bit Fixed Point
+|               Accumulation. (Default)
+| 
+|--------------------------------------------------------
+ 
+|----------------- CITATION INFORMATION -----------------
+|
+|    When publishing work that utilized the CUDA version
+|    of AMBER, please cite the following in addition to
+|    the regular AMBER citations:
+|
+|  - Romelia Salomon-Ferrer; Andreas W. Goetz; Duncan
+|    Poole; Scott Le Grand; Ross C. Walker "Routine
+|    microsecond molecular dynamics simulations with
+|    AMBER - Part II: Particle Mesh Ewald", J. Chem.
+|    Theory Comput., 2013, 9 (9), pp3878-3888,
+|    DOI: 10.1021/ct400314y.
+|
+|  - Andreas W. Goetz; Mark J. Williamson; Dong Xu;
+|    Duncan Poole; Scott Le Grand; Ross C. Walker
+|    "Routine microsecond molecular dynamics simulations
+|    with AMBER - Part I: Generalized Born", J. Chem.
+|    Theory Comput., 2012, 8 (5), pp1542-1555.
+|
+|  - Scott Le Grand; Andreas W. Goetz; Ross C. Walker
+|    "SPFP: Speed without compromise - a mixed precision
+|    model for GPU accelerated molecular dynamics
+|    simulations.", Comp. Phys. Comm., 2013, 184
+|    pp374-380, DOI: 10.1016/j.cpc.2012.09.022
+|
+|--------------------------------------------------------
+ 
+|------------------- GPU DEVICE INFO --------------------
+|
+|            CUDA_VISIBLE_DEVICES: GPU-87b58372-8b15-e472-48b6-2f12b87e042b
+|   CUDA Capable Devices Detected:      1
+|           CUDA Device ID in use:      0
+|                CUDA Device Name: NVIDIA RTX PRO 6000 Blackwell Server Edition
+|     CUDA Device Global Mem Size:  97290 MB
+| CUDA Device Num Multiprocessors:    188
+|           CUDA Device Core Freq:   2.43 GHz
+|
+|--------------------------------------------------------
+ 
+ 
+| Conditional Compilation Defines Used:
+| PUBFFT
+| BINTRAJ
+| CUDA
+| EMIL
+
+| Largest sphere to fit in unit cell has radius =    31.164
+
+| New format PARM file being parsed.
+| Version =    1.000 Date = 12/28/26 Time = 01:44:55
+
+| Note: 1-4 EEL scale factors are being read from the topology file.
+
+| Note: 1-4 VDW scale factors are being read from the topology file.
+| Duplicated    0 dihedrals
+
+| Duplicated    0 dihedrals
+
+--------------------------------------------------------------------------------
+   1.  RESOURCE   USE: 
+--------------------------------------------------------------------------------
+
+ getting new box info from bottom of inpcrd
+ NATOM  =   30225 NTYPES =      16 NBONH =   29282 MBONA  =     895
+ NTHETH =    1896 MTHETA =    1215 NPHIH =    4008 MPHIA  =    3840
+ NHPARM =       0 NPARM  =       0 NNB   =   47405 NRES   =    9662
+ NBONA  =     895 NTHETA =    1215 NPHIA =    3840 NUMBND =      60
+ NUMANG =     138 NPTRA  =     181 NATYP =      31 NPHB   =       0
+ IFBOX  =       2 NMXRS  =      24 IFCAP =       0 NEXTRA =       0
+ NCOPY  =       0
+
+| Coordinate Index Table dimensions:    12   12   12
+| Direct force subcell size =     6.3614    6.3614    6.3614
+
+     BOX TYPE: TRUNCATED OCTAHEDRON
+
+--------------------------------------------------------------------------------
+   2.  CONTROL  DATA  FOR  THE  RUN
+--------------------------------------------------------------------------------
+
+default_name                                                                    
+
+General flags:
+     imin    =       0, nmropt  =       1
+
+Nature and format of input:
+     ntx     =       1, irest   =       0, ntrx    =       1
+
+Nature and format of output:
+     ntxo    =       1, ntpr    =    1000, ntrx    =       1, ntwr    =   50000
+     iwrap   =       0, ntwx    =    5000, ntwv    =       0, ntwe    =       0
+     ioutfm  =       1, ntwprt  =       0, idecomp =       0, rbornstat=      0
+
+Potential function:
+     ntf     =       2, ntb     =       1, igb     =       0, nsnb    =      25
+     ipol    =       0, gbsa    =       0, iesp    =       0
+     dielc   =   1.00000, cut     =  10.00000, intdiel =   1.00000
+
+Frozen or restrained atoms:
+     ibelly  =       0, ntr     =       1
+     restraint_wt =   2.00000
+
+Molecular dynamics:
+     nstlim  =    200000, nscm    =         0, nrespa  =         1
+     t       =   0.00000, dt      =   0.00100, vlimit  =  -1.00000
+
+Langevin dynamics temperature regulation:
+     ig      =  523194
+     temp0   = 300.00000, tempi   =  10.00000, gamma_ln=   1.00000
+
+SHAKE:
+     ntc     =       2, jfastw  =       0
+     tol     =   0.00001
+
+NMR refinement options:
+     iscale  =       0, noeskp  =       1, ipnlty  =       1, mxsub   =       1
+     scalm   = 100.00000, pencut  =   0.10000, tausw   =   0.10000
+
+| Intermolecular bonds treatment:
+|     no_intermolecular_bonds =       1
+
+| Energy averages sample interval:
+|     ene_avg_sampling =    1000
+
+Ewald parameters:
+     verbose =       0, ew_type =       0, nbflag  =       1, use_pme =       1
+     vdwmeth =       1, eedmeth =       1, netfrc  =       0
+     Box X =   76.336   Box Y =   76.336   Box Z =   76.336
+     Alpha =  109.471   Beta  =  109.471   Gamma =  109.471
+     NFFT1 =   80       NFFT2 =   80       NFFT3 =   80
+     Cutoff=   10.000   Tol   =0.100E-04
+     Ewald Coefficient =  0.27511
+     Interpolation order =    4
+
+    LOADING THE CONSTRAINED ATOMS AS GROUPS
+
+
+   5.  REFERENCE ATOM COORDINATES
+
+  default_name                                                                    
+     Mask :1-118@N,CA,C,O,OXT; matches   473 atoms
+
+--------------------------------------------------------------------------------
+   3.  ATOMIC COORDINATES AND VELOCITIES
+--------------------------------------------------------------------------------
+
+default_name                                                                    
+ begin time read from input coords =     0.000 ps
+
+
+
+           Begin reading energy term weight changes/NMR restraints
+ WEIGHT CHANGES:
+ TEMP0         0 150000   10.000000  300.000000      0      0
+ TEMP0    150001 200000  300.000000  300.000000      0      0
+
+ RESTRAINTS:
+                          ** No restraint defined **
+
+                  Done reading weight changes/NMR restraints
+
+
+ 
+ Number of triangulated 3-point waters found:     9479
+
+     Sum of charges from parm topology file =  -0.00000011
+     Forcing neutrality...
+
+| Dynamic Memory, Types Used:
+| Reals             1083784
+| Integers          1039402
+
+| Nonbonded Pairs Initial Allocation:     9142306
+
+| GPU memory information (estimate):
+| KB of GPU memory in use:    313188
+| KB of CPU memory in use:     91218
+
+--------------------------------------------------------------------------------
+   4.  RESULTS
+--------------------------------------------------------------------------------
+
+
+ NSTEP =        0   TIME(PS) =       0.000  TEMP(K) =    14.75  PRESS =     0.0
+ Etot   =   -139609.8431  EKtot   =       899.8911  EPtot      =   -140509.7341
+ BOND   =        49.4374  ANGLE   =       147.5736  DIHED      =      1235.8407
+ 1-4 NB =       353.9812  1-4 EEL =      4271.5823  VDWAALS    =     25346.7584
+ EELEC  =   -171914.9076  EHBOND  =         0.0000  RESTRAINT  =         0.0000
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     1000   TIME(PS) =       1.000  TEMP(K) =    13.55  PRESS =     0.0
+ Etot   =   -120279.9284  EKtot   =       826.6625  EPtot      =   -121106.5910
+ BOND   =        59.5375  ANGLE   =       170.5570  DIHED      =      1239.7118
+ 1-4 NB =       352.0980  1-4 EEL =      4250.4259  VDWAALS    =     20154.6212
+ EELEC  =   -147344.3284  EHBOND  =         0.0000  RESTRAINT  =        10.7860
+ EAMBER (non-restraint)  =   -121117.3770
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     2000   TIME(PS) =       2.000  TEMP(K) =    14.72  PRESS =     0.0
+ Etot   =   -120436.3639  EKtot   =       897.9032  EPtot      =   -121334.2671
+ BOND   =        61.0693  ANGLE   =       171.8604  DIHED      =      1237.7898
+ 1-4 NB =       355.5348  1-4 EEL =      4257.1594  VDWAALS    =     20228.5601
+ EELEC  =   -147657.0480  EHBOND  =         0.0000  RESTRAINT  =        10.8071
+ EAMBER (non-restraint)  =   -121345.0741
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     3000   TIME(PS) =       3.000  TEMP(K) =    15.91  PRESS =     0.0
+ Etot   =   -120484.4985  EKtot   =       970.5154  EPtot      =   -121455.0139
+ BOND   =        66.8333  ANGLE   =       178.5230  DIHED      =      1242.9224
+ 1-4 NB =       354.0066  1-4 EEL =      4252.3922  VDWAALS    =     20207.3043
+ EELEC  =   -147768.4063  EHBOND  =         0.0000  RESTRAINT  =        11.4105
+ EAMBER (non-restraint)  =   -121466.4244
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     4000   TIME(PS) =       4.000  TEMP(K) =    17.29  PRESS =     0.0
+ Etot   =   -120460.4316  EKtot   =      1054.4583  EPtot      =   -121514.8898
+ BOND   =        62.9645  ANGLE   =       183.8307  DIHED      =      1243.4103
+ 1-4 NB =       354.2532  1-4 EEL =      4257.6975  VDWAALS    =     20217.6327
+ EELEC  =   -147846.5988  EHBOND  =         0.0000  RESTRAINT  =        11.9201
+ EAMBER (non-restraint)  =   -121526.8100
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     5000   TIME(PS) =       5.000  TEMP(K) =    18.78  PRESS =     0.0
+ Etot   =   -120379.3106  EKtot   =      1145.2932  EPtot      =   -121524.6038
+ BOND   =        66.2188  ANGLE   =       183.5177  DIHED      =      1244.8918
+ 1-4 NB =       353.7042  1-4 EEL =      4251.9150  VDWAALS    =     20144.1281
+ EELEC  =   -147780.2094  EHBOND  =         0.0000  RESTRAINT  =        11.2302
+ EAMBER (non-restraint)  =   -121535.8339
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     6000   TIME(PS) =       6.000  TEMP(K) =    20.43  PRESS =     0.0
+ Etot   =   -120274.2221  EKtot   =      1246.1945  EPtot      =   -121520.4166
+ BOND   =        66.2772  ANGLE   =       192.8084  DIHED      =      1248.3711
+ 1-4 NB =       357.7850  1-4 EEL =      4244.3119  VDWAALS    =     20192.5915
+ EELEC  =   -147837.1682  EHBOND  =         0.0000  RESTRAINT  =        14.6065
+ EAMBER (non-restraint)  =   -121535.0231
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     7000   TIME(PS) =       7.000  TEMP(K) =    22.17  PRESS =     0.0
+ Etot   =   -120116.3251  EKtot   =      1352.3857  EPtot      =   -121468.7108
+ BOND   =        68.6499  ANGLE   =       194.5416  DIHED      =      1248.1239
+ 1-4 NB =       354.4866  1-4 EEL =      4250.2751  VDWAALS    =     20168.0699
+ EELEC  =   -147769.3011  EHBOND  =         0.0000  RESTRAINT  =        16.4432
+ EAMBER (non-restraint)  =   -121485.1540
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     8000   TIME(PS) =       8.000  TEMP(K) =    23.95  PRESS =     0.0
+ Etot   =   -119906.9527  EKtot   =      1460.7036  EPtot      =   -121367.6563
+ BOND   =        72.0226  ANGLE   =       201.8690  DIHED      =      1249.2764
+ 1-4 NB =       351.6950  1-4 EEL =      4253.6672  VDWAALS    =     20109.8457
+ EELEC  =   -147620.4676  EHBOND  =         0.0000  RESTRAINT  =        14.4354
+ EAMBER (non-restraint)  =   -121382.0916
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =     9000   TIME(PS) =       9.000  TEMP(K) =    25.63  PRESS =     0.0
+ Etot   =   -119735.5181  EKtot   =      1563.4822  EPtot      =   -121299.0003
+ BOND   =        75.2424  ANGLE   =       198.0926  DIHED      =      1251.9522
+ 1-4 NB =       358.3872  1-4 EEL =      4248.9508  VDWAALS    =     20062.7575
+ EELEC  =   -147509.8887  EHBOND  =         0.0000  RESTRAINT  =        15.5058
+ EAMBER (non-restraint)  =   -121314.5060
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    10000   TIME(PS) =      10.000  TEMP(K) =    27.70  PRESS =     0.0
+ Etot   =   -119548.4138  EKtot   =      1689.6492  EPtot      =   -121238.0630
+ BOND   =        78.2924  ANGLE   =       206.7683  DIHED      =      1249.8608
+ 1-4 NB =       356.8618  1-4 EEL =      4241.1966  VDWAALS    =     20109.4573
+ EELEC  =   -147496.9700  EHBOND  =         0.0000  RESTRAINT  =        16.4697
+ EAMBER (non-restraint)  =   -121254.5327
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    11000   TIME(PS) =      11.000  TEMP(K) =    29.65  PRESS =     0.0
+ Etot   =   -119360.1350  EKtot   =      1808.8846  EPtot      =   -121169.0197
+ BOND   =        77.2366  ANGLE   =       209.4545  DIHED      =      1257.4658
+ 1-4 NB =       354.9029  1-4 EEL =      4246.0357  VDWAALS    =     20093.3531
+ EELEC  =   -147423.3091  EHBOND  =         0.0000  RESTRAINT  =        15.8408
+ EAMBER (non-restraint)  =   -121184.8605
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    12000   TIME(PS) =      12.000  TEMP(K) =    31.61  PRESS =     0.0
+ Etot   =   -119140.8352  EKtot   =      1928.1616  EPtot      =   -121068.9968
+ BOND   =        77.3052  ANGLE   =       214.7797  DIHED      =      1252.4915
+ 1-4 NB =       358.9362  1-4 EEL =      4254.1962  VDWAALS    =     20146.5439
+ EELEC  =   -147389.7433  EHBOND  =         0.0000  RESTRAINT  =        16.4938
+ EAMBER (non-restraint)  =   -121085.4906
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    13000   TIME(PS) =      13.000  TEMP(K) =    33.44  PRESS =     0.0
+ Etot   =   -118972.6892  EKtot   =      2039.9672  EPtot      =   -121012.6564
+ BOND   =        82.6501  ANGLE   =       208.5402  DIHED      =      1256.2128
+ 1-4 NB =       361.8645  1-4 EEL =      4260.9999  VDWAALS    =     20103.3902
+ EELEC  =   -147302.5228  EHBOND  =         0.0000  RESTRAINT  =        16.2087
+ EAMBER (non-restraint)  =   -121028.8650
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    14000   TIME(PS) =      14.000  TEMP(K) =    35.27  PRESS =     0.0
+ Etot   =   -118815.5321  EKtot   =      2151.1863  EPtot      =   -120966.7184
+ BOND   =        84.1000  ANGLE   =       220.9485  DIHED      =      1256.1418
+ 1-4 NB =       350.5659  1-4 EEL =      4255.8644  VDWAALS    =     20089.0493
+ EELEC  =   -147239.1792  EHBOND  =         0.0000  RESTRAINT  =        15.7907
+ EAMBER (non-restraint)  =   -120982.5091
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    15000   TIME(PS) =      15.000  TEMP(K) =    36.98  PRESS =     0.0
+ Etot   =   -118608.1698  EKtot   =      2255.7415  EPtot      =   -120863.9113
+ BOND   =        83.7033  ANGLE   =       225.9850  DIHED      =      1256.0538
+ 1-4 NB =       355.6985  1-4 EEL =      4244.7191  VDWAALS    =     20003.7737
+ EELEC  =   -147050.8387  EHBOND  =         0.0000  RESTRAINT  =        16.9939
+ EAMBER (non-restraint)  =   -120880.9052
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    16000   TIME(PS) =      16.000  TEMP(K) =    39.22  PRESS =     0.0
+ Etot   =   -118413.4417  EKtot   =      2392.4717  EPtot      =   -120805.9134
+ BOND   =        88.2881  ANGLE   =       230.3192  DIHED      =      1262.8463
+ 1-4 NB =       356.1037  1-4 EEL =      4231.4778  VDWAALS    =     19984.6493
+ EELEC  =   -146976.3923  EHBOND  =         0.0000  RESTRAINT  =        16.7946
+ EAMBER (non-restraint)  =   -120822.7080
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    17000   TIME(PS) =      17.000  TEMP(K) =    41.08  PRESS =     0.0
+ Etot   =   -118206.3362  EKtot   =      2506.1108  EPtot      =   -120712.4470
+ BOND   =        87.0678  ANGLE   =       239.1493  DIHED      =      1255.8789
+ 1-4 NB =       352.3639  1-4 EEL =      4237.1657  VDWAALS    =     19946.7476
+ EELEC  =   -146846.1740  EHBOND  =         0.0000  RESTRAINT  =        15.3536
+ EAMBER (non-restraint)  =   -120727.8007
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    18000   TIME(PS) =      18.000  TEMP(K) =    42.77  PRESS =     0.0
+ Etot   =   -118030.3575  EKtot   =      2609.1941  EPtot      =   -120639.5516
+ BOND   =        90.1637  ANGLE   =       233.2862  DIHED      =      1266.0169
+ 1-4 NB =       354.3970  1-4 EEL =      4240.4309  VDWAALS    =     20012.3764
+ EELEC  =   -146853.4551  EHBOND  =         0.0000  RESTRAINT  =        17.2324
+ EAMBER (non-restraint)  =   -120656.7840
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    19000   TIME(PS) =      19.000  TEMP(K) =    44.77  PRESS =     0.0
+ Etot   =   -117863.6761  EKtot   =      2730.8450  EPtot      =   -120594.5210
+ BOND   =        90.6711  ANGLE   =       247.5500  DIHED      =      1259.6324
+ 1-4 NB =       358.2255  1-4 EEL =      4239.5171  VDWAALS    =     20032.2696
+ EELEC  =   -146841.0938  EHBOND  =         0.0000  RESTRAINT  =        18.7072
+ EAMBER (non-restraint)  =   -120613.2283
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    20000   TIME(PS) =      20.000  TEMP(K) =    47.37  PRESS =     0.0
+ Etot   =   -117622.7805  EKtot   =      2889.6743  EPtot      =   -120512.4548
+ BOND   =        95.2095  ANGLE   =       257.0670  DIHED      =      1267.2624
+ 1-4 NB =       356.1327  1-4 EEL =      4244.0804  VDWAALS    =     20009.1117
+ EELEC  =   -146758.7696  EHBOND  =         0.0000  RESTRAINT  =        17.4510
+ EAMBER (non-restraint)  =   -120529.9059
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    21000   TIME(PS) =      21.000  TEMP(K) =    49.17  PRESS =     0.0
+ Etot   =   -117421.1368  EKtot   =      2999.0750  EPtot      =   -120420.2117
+ BOND   =        97.7861  ANGLE   =       254.6118  DIHED      =      1271.7948
+ 1-4 NB =       353.5078  1-4 EEL =      4224.2418  VDWAALS    =     19985.0134
+ EELEC  =   -146626.4288  EHBOND  =         0.0000  RESTRAINT  =        19.2614
+ EAMBER (non-restraint)  =   -120439.4731
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    22000   TIME(PS) =      22.000  TEMP(K) =    50.99  PRESS =     0.0
+ Etot   =   -117268.7970  EKtot   =      3110.1614  EPtot      =   -120378.9584
+ BOND   =        98.3190  ANGLE   =       260.4271  DIHED      =      1274.5237
+ 1-4 NB =       355.7465  1-4 EEL =      4242.1202  VDWAALS    =     19961.6747
+ EELEC  =   -146590.5553  EHBOND  =         0.0000  RESTRAINT  =        18.7858
+ EAMBER (non-restraint)  =   -120397.7442
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    23000   TIME(PS) =      23.000  TEMP(K) =    53.37  PRESS =     0.0
+ Etot   =   -117075.8977  EKtot   =      3255.3484  EPtot      =   -120331.2460
+ BOND   =        94.1012  ANGLE   =       262.2558  DIHED      =      1263.7476
+ 1-4 NB =       356.9618  1-4 EEL =      4248.9992  VDWAALS    =     19923.4701
+ EELEC  =   -146501.4383  EHBOND  =         0.0000  RESTRAINT  =        20.6566
+ EAMBER (non-restraint)  =   -120351.9027
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    24000   TIME(PS) =      24.000  TEMP(K) =    55.21  PRESS =     0.0
+ Etot   =   -116912.5201  EKtot   =      3367.8062  EPtot      =   -120280.3263
+ BOND   =       104.9459  ANGLE   =       259.5167  DIHED      =      1267.9717
+ 1-4 NB =       364.0836  1-4 EEL =      4247.5694  VDWAALS    =     19953.6542
+ EELEC  =   -146496.1017  EHBOND  =         0.0000  RESTRAINT  =        18.0340
+ EAMBER (non-restraint)  =   -120298.3602
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    25000   TIME(PS) =      25.000  TEMP(K) =    56.58  PRESS =     0.0
+ Etot   =   -116743.0457  EKtot   =      3451.5522  EPtot      =   -120194.5979
+ BOND   =        99.7068  ANGLE   =       264.6789  DIHED      =      1277.2098
+ 1-4 NB =       360.0192  1-4 EEL =      4247.4940  VDWAALS    =     19901.9552
+ EELEC  =   -146364.6002  EHBOND  =         0.0000  RESTRAINT  =        18.9385
+ EAMBER (non-restraint)  =   -120213.5364
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    26000   TIME(PS) =      26.000  TEMP(K) =    59.44  PRESS =     0.0
+ Etot   =   -116546.9887  EKtot   =      3626.0134  EPtot      =   -120173.0021
+ BOND   =       103.7482  ANGLE   =       275.9900  DIHED      =      1278.5754
+ 1-4 NB =       361.8118  1-4 EEL =      4246.8726  VDWAALS    =     19930.8908
+ EELEC  =   -146391.5047  EHBOND  =         0.0000  RESTRAINT  =        20.6138
+ EAMBER (non-restraint)  =   -120193.6159
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    27000   TIME(PS) =      27.000  TEMP(K) =    61.20  PRESS =     0.0
+ Etot   =   -116362.8448  EKtot   =      3733.1243  EPtot      =   -120095.9691
+ BOND   =       104.7168  ANGLE   =       282.7659  DIHED      =      1274.7328
+ 1-4 NB =       356.3921  1-4 EEL =      4234.0461  VDWAALS    =     19984.5077
+ EELEC  =   -146354.9433  EHBOND  =         0.0000  RESTRAINT  =        21.8128
+ EAMBER (non-restraint)  =   -120117.7819
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    28000   TIME(PS) =      28.000  TEMP(K) =    62.87  PRESS =     0.0
+ Etot   =   -116173.7991  EKtot   =      3835.0378  EPtot      =   -120008.8369
+ BOND   =       114.5191  ANGLE   =       280.9381  DIHED      =      1268.8627
+ 1-4 NB =       362.4957  1-4 EEL =      4233.6961  VDWAALS    =     19990.1369
+ EELEC  =   -146281.9419  EHBOND  =         0.0000  RESTRAINT  =        22.4562
+ EAMBER (non-restraint)  =   -120031.2932
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    29000   TIME(PS) =      29.000  TEMP(K) =    64.89  PRESS =     0.0
+ Etot   =   -115982.6535  EKtot   =      3958.2041  EPtot      =   -119940.8576
+ BOND   =       112.6060  ANGLE   =       283.6394  DIHED      =      1280.2228
+ 1-4 NB =       356.3214  1-4 EEL =      4230.5392  VDWAALS    =     19813.3859
+ EELEC  =   -146041.5528  EHBOND  =         0.0000  RESTRAINT  =        23.9804
+ EAMBER (non-restraint)  =   -119964.8381
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    30000   TIME(PS) =      30.000  TEMP(K) =    66.56  PRESS =     0.0
+ Etot   =   -115838.1574  EKtot   =      4060.1375  EPtot      =   -119898.2948
+ BOND   =       110.5914  ANGLE   =       279.0733  DIHED      =      1277.8006
+ 1-4 NB =       362.4785  1-4 EEL =      4254.8876  VDWAALS    =     19873.1827
+ EELEC  =   -146079.1202  EHBOND  =         0.0000  RESTRAINT  =        22.8113
+ EAMBER (non-restraint)  =   -119921.1061
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    31000   TIME(PS) =      31.000  TEMP(K) =    68.36  PRESS =     0.0
+ Etot   =   -115614.5348  EKtot   =      4170.2227  EPtot      =   -119784.7575
+ BOND   =       117.3375  ANGLE   =       303.2484  DIHED      =      1273.0047
+ 1-4 NB =       358.1033  1-4 EEL =      4237.0366  VDWAALS    =     19991.3547
+ EELEC  =   -146086.3633  EHBOND  =         0.0000  RESTRAINT  =        21.5206
+ EAMBER (non-restraint)  =   -119806.2781
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    32000   TIME(PS) =      32.000  TEMP(K) =    70.87  PRESS =     0.0
+ Etot   =   -115393.9523  EKtot   =      4323.2881  EPtot      =   -119717.2404
+ BOND   =       118.8731  ANGLE   =       294.0359  DIHED      =      1286.0206
+ 1-4 NB =       356.3585  1-4 EEL =      4254.3912  VDWAALS    =     19993.0725
+ EELEC  =   -146042.4317  EHBOND  =         0.0000  RESTRAINT  =        22.4396
+ EAMBER (non-restraint)  =   -119739.6800
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    33000   TIME(PS) =      33.000  TEMP(K) =    72.91  PRESS =     0.0
+ Etot   =   -115236.0187  EKtot   =      4447.3521  EPtot      =   -119683.3707
+ BOND   =       112.6877  ANGLE   =       293.7410  DIHED      =      1273.8190
+ 1-4 NB =       366.5820  1-4 EEL =      4253.8540  VDWAALS    =     19944.5067
+ EELEC  =   -145952.6676  EHBOND  =         0.0000  RESTRAINT  =        24.1065
+ EAMBER (non-restraint)  =   -119707.4773
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    34000   TIME(PS) =      34.000  TEMP(K) =    74.07  PRESS =     0.0
+ Etot   =   -115051.4146  EKtot   =      4518.3247  EPtot      =   -119569.7394
+ BOND   =       127.8745  ANGLE   =       287.2727  DIHED      =      1281.5322
+ 1-4 NB =       364.7947  1-4 EEL =      4250.0910  VDWAALS    =     19876.2719
+ EELEC  =   -145779.0912  EHBOND  =         0.0000  RESTRAINT  =        21.5149
+ EAMBER (non-restraint)  =   -119591.2543
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    35000   TIME(PS) =      35.000  TEMP(K) =    75.12  PRESS =     0.0
+ Etot   =   -114923.9389  EKtot   =      4582.5874  EPtot      =   -119506.5263
+ BOND   =       113.5051  ANGLE   =       308.2391  DIHED      =      1283.1838
+ 1-4 NB =       360.3095  1-4 EEL =      4248.8094  VDWAALS    =     19876.4340
+ EELEC  =   -145724.2912  EHBOND  =         0.0000  RESTRAINT  =        27.2840
+ EAMBER (non-restraint)  =   -119533.8103
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    36000   TIME(PS) =      36.000  TEMP(K) =    77.90  PRESS =     0.0
+ Etot   =   -114643.9487  EKtot   =      4751.7344  EPtot      =   -119395.6831
+ BOND   =       117.6014  ANGLE   =       311.3992  DIHED      =      1278.1745
+ 1-4 NB =       371.8589  1-4 EEL =      4225.9171  VDWAALS    =     19957.5279
+ EELEC  =   -145682.9631  EHBOND  =         0.0000  RESTRAINT  =        24.8009
+ EAMBER (non-restraint)  =   -119420.4840
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    37000   TIME(PS) =      37.000  TEMP(K) =    80.31  PRESS =     0.0
+ Etot   =   -114368.7867  EKtot   =      4898.6450  EPtot      =   -119267.4318
+ BOND   =       125.4797  ANGLE   =       324.1473  DIHED      =      1292.7644
+ 1-4 NB =       360.0955  1-4 EEL =      4235.3524  VDWAALS    =     19856.0177
+ EELEC  =   -145484.9571  EHBOND  =         0.0000  RESTRAINT  =        23.6684
+ EAMBER (non-restraint)  =   -119291.1001
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    38000   TIME(PS) =      38.000  TEMP(K) =    82.19  PRESS =     0.0
+ Etot   =   -114176.5020  EKtot   =      5013.2964  EPtot      =   -119189.7984
+ BOND   =       122.6585  ANGLE   =       307.1270  DIHED      =      1288.5999
+ 1-4 NB =       365.8571  1-4 EEL =      4245.9957  VDWAALS    =     19805.7343
+ EELEC  =   -145351.8187  EHBOND  =         0.0000  RESTRAINT  =        26.0478
+ EAMBER (non-restraint)  =   -119215.8462
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    39000   TIME(PS) =      39.000  TEMP(K) =    83.97  PRESS =     0.0
+ Etot   =   -114022.3506  EKtot   =      5122.1997  EPtot      =   -119144.5503
+ BOND   =       125.2776  ANGLE   =       328.7741  DIHED      =      1284.4596
+ 1-4 NB =       357.6673  1-4 EEL =      4246.5259  VDWAALS    =     19868.6690
+ EELEC  =   -145381.7105  EHBOND  =         0.0000  RESTRAINT  =        25.7866
+ EAMBER (non-restraint)  =   -119170.3369
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    40000   TIME(PS) =      40.000  TEMP(K) =    85.87  PRESS =     0.0
+ Etot   =   -113810.2143  EKtot   =      5238.2363  EPtot      =   -119048.4507
+ BOND   =       125.1191  ANGLE   =       305.5594  DIHED      =      1288.8828
+ 1-4 NB =       371.9452  1-4 EEL =      4258.8067  VDWAALS    =     19826.5545
+ EELEC  =   -145248.6777  EHBOND  =         0.0000  RESTRAINT  =        23.3594
+ EAMBER (non-restraint)  =   -119071.8100
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    41000   TIME(PS) =      41.000  TEMP(K) =    87.69  PRESS =     0.0
+ Etot   =   -113627.3389  EKtot   =      5349.0356  EPtot      =   -118976.3746
+ BOND   =       128.3313  ANGLE   =       322.7459  DIHED      =      1295.5126
+ 1-4 NB =       360.0734  1-4 EEL =      4244.1435  VDWAALS    =     19663.7054
+ EELEC  =   -145015.7526  EHBOND  =         0.0000  RESTRAINT  =        24.8660
+ EAMBER (non-restraint)  =   -119001.2405
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    42000   TIME(PS) =      42.000  TEMP(K) =    88.98  PRESS =     0.0
+ Etot   =   -113371.3731  EKtot   =      5427.4814  EPtot      =   -118798.8546
+ BOND   =       136.0527  ANGLE   =       333.8615  DIHED      =      1301.3297
+ 1-4 NB =       358.6308  1-4 EEL =      4236.2780  VDWAALS    =     19611.1901
+ EELEC  =   -144806.3362  EHBOND  =         0.0000  RESTRAINT  =        30.1388
+ EAMBER (non-restraint)  =   -118828.9934
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    43000   TIME(PS) =      43.000  TEMP(K) =    90.52  PRESS =     0.0
+ Etot   =   -113208.3947  EKtot   =      5521.9116  EPtot      =   -118730.3063
+ BOND   =       136.8119  ANGLE   =       352.3550  DIHED      =      1293.5440
+ 1-4 NB =       363.1759  1-4 EEL =      4218.6485  VDWAALS    =     19608.0328
+ EELEC  =   -144732.0881  EHBOND  =         0.0000  RESTRAINT  =        29.2137
+ EAMBER (non-restraint)  =   -118759.5200
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    44000   TIME(PS) =      44.000  TEMP(K) =    93.46  PRESS =     0.0
+ Etot   =   -112994.2928  EKtot   =      5701.2808  EPtot      =   -118695.5736
+ BOND   =       131.7157  ANGLE   =       344.8789  DIHED      =      1297.8800
+ 1-4 NB =       360.6569  1-4 EEL =      4239.7708  VDWAALS    =     19568.1919
+ EELEC  =   -144670.0394  EHBOND  =         0.0000  RESTRAINT  =        31.3716
+ EAMBER (non-restraint)  =   -118726.9452
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    45000   TIME(PS) =      45.000  TEMP(K) =    95.64  PRESS =     0.0
+ Etot   =   -112808.6938  EKtot   =      5834.0664  EPtot      =   -118642.7602
+ BOND   =       138.5628  ANGLE   =       340.4072  DIHED      =      1294.4230
+ 1-4 NB =       364.4138  1-4 EEL =      4225.4127  VDWAALS    =     19605.6905
+ EELEC  =   -144640.6854  EHBOND  =         0.0000  RESTRAINT  =        29.0152
+ EAMBER (non-restraint)  =   -118671.7755
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    46000   TIME(PS) =      46.000  TEMP(K) =    97.20  PRESS =     0.0
+ Etot   =   -112601.9448  EKtot   =      5929.4380  EPtot      =   -118531.3828
+ BOND   =       140.2693  ANGLE   =       342.4269  DIHED      =      1290.6603
+ 1-4 NB =       368.9048  1-4 EEL =      4241.6354  VDWAALS    =     19551.8021
+ EELEC  =   -144494.3189  EHBOND  =         0.0000  RESTRAINT  =        27.2373
+ EAMBER (non-restraint)  =   -118558.6201
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    47000   TIME(PS) =      47.000  TEMP(K) =    99.01  PRESS =     0.0
+ Etot   =   -112422.5344  EKtot   =      6039.4619  EPtot      =   -118461.9964
+ BOND   =       144.2563  ANGLE   =       364.5766  DIHED      =      1304.2670
+ 1-4 NB =       356.8809  1-4 EEL =      4219.8689  VDWAALS    =     19593.4993
+ EELEC  =   -144471.3525  EHBOND  =         0.0000  RESTRAINT  =        26.0071
+ EAMBER (non-restraint)  =   -118488.0035
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    48000   TIME(PS) =      48.000  TEMP(K) =   101.29  PRESS =     0.0
+ Etot   =   -112132.1680  EKtot   =      6178.4810  EPtot      =   -118310.6489
+ BOND   =       145.7069  ANGLE   =       353.1856  DIHED      =      1308.0156
+ 1-4 NB =       368.6860  1-4 EEL =      4249.7939  VDWAALS    =     19473.8929
+ EELEC  =   -144242.4344  EHBOND  =         0.0000  RESTRAINT  =        32.5044
+ EAMBER (non-restraint)  =   -118343.1533
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    49000   TIME(PS) =      49.000  TEMP(K) =   103.29  PRESS =     0.0
+ Etot   =   -111906.8735  EKtot   =      6300.6836  EPtot      =   -118207.5571
+ BOND   =       141.6130  ANGLE   =       359.4053  DIHED      =      1298.8371
+ 1-4 NB =       375.5119  1-4 EEL =      4238.9916  VDWAALS    =     19539.8657
+ EELEC  =   -144197.2969  EHBOND  =         0.0000  RESTRAINT  =        35.5151
+ EAMBER (non-restraint)  =   -118243.0722
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    50000   TIME(PS) =      50.000  TEMP(K) =   104.51  PRESS =     0.0
+ Etot   =   -111751.8525  EKtot   =      6375.0889  EPtot      =   -118126.9413
+ BOND   =       141.4408  ANGLE   =       361.2937  DIHED      =      1294.8195
+ 1-4 NB =       372.3362  1-4 EEL =      4254.0628  VDWAALS    =     19505.2467
+ EELEC  =   -144085.8493  EHBOND  =         0.0000  RESTRAINT  =        29.7083
+ EAMBER (non-restraint)  =   -118156.6496
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    51000   TIME(PS) =      51.000  TEMP(K) =   106.02  PRESS =     0.0
+ Etot   =   -111602.9326  EKtot   =      6467.0596  EPtot      =   -118069.9922
+ BOND   =       151.3568  ANGLE   =       351.6934  DIHED      =      1298.1420
+ 1-4 NB =       365.4244  1-4 EEL =      4255.1985  VDWAALS    =     19432.5814
+ EELEC  =   -143953.7912  EHBOND  =         0.0000  RESTRAINT  =        29.4025
+ EAMBER (non-restraint)  =   -118099.3947
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    52000   TIME(PS) =      52.000  TEMP(K) =   109.08  PRESS =     0.0
+ Etot   =   -111366.6462  EKtot   =      6653.7305  EPtot      =   -118020.3766
+ BOND   =       143.6560  ANGLE   =       376.0599  DIHED      =      1289.8411
+ 1-4 NB =       374.4633  1-4 EEL =      4238.8780  VDWAALS    =     19468.0014
+ EELEC  =   -143941.8112  EHBOND  =         0.0000  RESTRAINT  =        30.5348
+ EAMBER (non-restraint)  =   -118050.9115
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    53000   TIME(PS) =      53.000  TEMP(K) =   111.06  PRESS =     0.0
+ Etot   =   -111098.8177  EKtot   =      6774.8604  EPtot      =   -117873.6780
+ BOND   =       151.2320  ANGLE   =       381.6287  DIHED      =      1290.4425
+ 1-4 NB =       374.9636  1-4 EEL =      4252.4689  VDWAALS    =     19406.2562
+ EELEC  =   -143759.3222  EHBOND  =         0.0000  RESTRAINT  =        28.6524
+ EAMBER (non-restraint)  =   -117902.3305
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    54000   TIME(PS) =      54.000  TEMP(K) =   111.83  PRESS =     0.0
+ Etot   =   -110857.9012  EKtot   =      6821.4033  EPtot      =   -117679.3045
+ BOND   =       160.9991  ANGLE   =       374.7873  DIHED      =      1295.3474
+ 1-4 NB =       375.5079  1-4 EEL =      4225.0866  VDWAALS    =     19377.0415
+ EELEC  =   -143518.3425  EHBOND  =         0.0000  RESTRAINT  =        30.2681
+ EAMBER (non-restraint)  =   -117709.5726
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    55000   TIME(PS) =      55.000  TEMP(K) =   115.25  PRESS =     0.0
+ Etot   =   -110686.1712  EKtot   =      7030.0151  EPtot      =   -117716.1863
+ BOND   =       134.7602  ANGLE   =       382.4497  DIHED      =      1297.7111
+ 1-4 NB =       378.8400  1-4 EEL =      4243.9237  VDWAALS    =     19412.9358
+ EELEC  =   -143599.2511  EHBOND  =         0.0000  RESTRAINT  =        32.4443
+ EAMBER (non-restraint)  =   -117748.6306
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    56000   TIME(PS) =      56.000  TEMP(K) =   115.26  PRESS =     0.0
+ Etot   =   -110614.6382  EKtot   =      7030.8306  EPtot      =   -117645.4688
+ BOND   =       155.8179  ANGLE   =       385.8416  DIHED      =      1306.4391
+ 1-4 NB =       367.0115  1-4 EEL =      4222.1642  VDWAALS    =     19510.7332
+ EELEC  =   -143625.0287  EHBOND  =         0.0000  RESTRAINT  =        31.5524
+ EAMBER (non-restraint)  =   -117677.0212
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    57000   TIME(PS) =      57.000  TEMP(K) =   119.32  PRESS =     0.0
+ Etot   =   -110242.8315  EKtot   =      7278.5674  EPtot      =   -117521.3988
+ BOND   =       149.9727  ANGLE   =       391.2462  DIHED      =      1306.0381
+ 1-4 NB =       373.9106  1-4 EEL =      4217.7759  VDWAALS    =     19418.6348
+ EELEC  =   -143409.3476  EHBOND  =         0.0000  RESTRAINT  =        30.3705
+ EAMBER (non-restraint)  =   -117551.7693
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    58000   TIME(PS) =      58.000  TEMP(K) =   120.16  PRESS =     0.0
+ Etot   =   -110088.6375  EKtot   =      7329.4380  EPtot      =   -117418.0755
+ BOND   =       152.2793  ANGLE   =       392.3744  DIHED      =      1311.6000
+ 1-4 NB =       377.5192  1-4 EEL =      4259.7252  VDWAALS    =     19351.4389
+ EELEC  =   -143295.0205  EHBOND  =         0.0000  RESTRAINT  =        32.0080
+ EAMBER (non-restraint)  =   -117450.0834
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    59000   TIME(PS) =      59.000  TEMP(K) =   121.55  PRESS =     0.0
+ Etot   =   -109940.6429  EKtot   =      7414.2876  EPtot      =   -117354.9305
+ BOND   =       162.0507  ANGLE   =       389.6080  DIHED      =      1315.0723
+ 1-4 NB =       369.3512  1-4 EEL =      4245.6256  VDWAALS    =     19219.3035
+ EELEC  =   -143084.5861  EHBOND  =         0.0000  RESTRAINT  =        28.6443
+ EAMBER (non-restraint)  =   -117383.5749
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    60000   TIME(PS) =      60.000  TEMP(K) =   124.01  PRESS =     0.0
+ Etot   =   -109710.5452  EKtot   =      7564.6421  EPtot      =   -117275.1872
+ BOND   =       146.8441  ANGLE   =       378.6874  DIHED      =      1309.3445
+ 1-4 NB =       368.7585  1-4 EEL =      4268.3181  VDWAALS    =     19355.4277
+ EELEC  =   -143138.8807  EHBOND  =         0.0000  RESTRAINT  =        36.3132
+ EAMBER (non-restraint)  =   -117311.5004
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    61000   TIME(PS) =      61.000  TEMP(K) =   125.49  PRESS =     0.0
+ Etot   =   -109478.3485  EKtot   =      7654.8252  EPtot      =   -117133.1737
+ BOND   =       162.9671  ANGLE   =       400.7622  DIHED      =      1312.6331
+ 1-4 NB =       370.5480  1-4 EEL =      4246.6179  VDWAALS    =     19309.4312
+ EELEC  =   -142968.8217  EHBOND  =         0.0000  RESTRAINT  =        32.6885
+ EAMBER (non-restraint)  =   -117165.8622
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    62000   TIME(PS) =      62.000  TEMP(K) =   127.09  PRESS =     0.0
+ Etot   =   -109295.5724  EKtot   =      7752.4209  EPtot      =   -117047.9933
+ BOND   =       159.4371  ANGLE   =       396.3461  DIHED      =      1310.8822
+ 1-4 NB =       381.3066  1-4 EEL =      4281.2128  VDWAALS    =     19086.5480
+ EELEC  =   -142698.6188  EHBOND  =         0.0000  RESTRAINT  =        34.8926
+ EAMBER (non-restraint)  =   -117082.8859
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    63000   TIME(PS) =      63.000  TEMP(K) =   128.50  PRESS =     0.0
+ Etot   =   -109050.9601  EKtot   =      7838.4746  EPtot      =   -116889.4347
+ BOND   =       161.8919  ANGLE   =       408.4142  DIHED      =      1316.3327
+ 1-4 NB =       378.1668  1-4 EEL =      4255.6404  VDWAALS    =     19116.5532
+ EELEC  =   -142555.6710  EHBOND  =         0.0000  RESTRAINT  =        29.2371
+ EAMBER (non-restraint)  =   -116918.6718
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    64000   TIME(PS) =      64.000  TEMP(K) =   131.24  PRESS =     0.0
+ Etot   =   -108800.7040  EKtot   =      8005.3965  EPtot      =   -116806.1005
+ BOND   =       169.7155  ANGLE   =       420.7747  DIHED      =      1300.5468
+ 1-4 NB =       371.2196  1-4 EEL =      4235.0088  VDWAALS    =     19026.5681
+ EELEC  =   -142362.0265  EHBOND  =         0.0000  RESTRAINT  =        32.0926
+ EAMBER (non-restraint)  =   -116838.1930
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    65000   TIME(PS) =      65.000  TEMP(K) =   134.00  PRESS =     0.0
+ Etot   =   -108605.4035  EKtot   =      8173.9478  EPtot      =   -116779.3512
+ BOND   =       152.2959  ANGLE   =       421.4793  DIHED      =      1310.2514
+ 1-4 NB =       370.3366  1-4 EEL =      4234.3669  VDWAALS    =     19045.0186
+ EELEC  =   -142346.5585  EHBOND  =         0.0000  RESTRAINT  =        33.4586
+ EAMBER (non-restraint)  =   -116812.8098
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    66000   TIME(PS) =      66.000  TEMP(K) =   136.58  PRESS =     0.0
+ Etot   =   -108267.2292  EKtot   =      8331.0742  EPtot      =   -116598.3034
+ BOND   =       175.9704  ANGLE   =       421.7397  DIHED      =      1312.8777
+ 1-4 NB =       375.9260  1-4 EEL =      4219.3779  VDWAALS    =     19179.8567
+ EELEC  =   -142310.9547  EHBOND  =         0.0000  RESTRAINT  =        26.9030
+ EAMBER (non-restraint)  =   -116625.2064
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    67000   TIME(PS) =      67.000  TEMP(K) =   137.34  PRESS =     0.0
+ Etot   =   -108081.2890  EKtot   =      8377.6357  EPtot      =   -116458.9247
+ BOND   =       163.2647  ANGLE   =       435.8470  DIHED      =      1321.2414
+ 1-4 NB =       371.7016  1-4 EEL =      4247.1294  VDWAALS    =     19055.9791
+ EELEC  =   -142086.6729  EHBOND  =         0.0000  RESTRAINT  =        32.5849
+ EAMBER (non-restraint)  =   -116491.5096
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    68000   TIME(PS) =      68.000  TEMP(K) =   139.83  PRESS =     0.0
+ Etot   =   -107808.3062  EKtot   =      8529.4531  EPtot      =   -116337.7594
+ BOND   =       169.4175  ANGLE   =       443.2532  DIHED      =      1318.4431
+ 1-4 NB =       362.7114  1-4 EEL =      4236.0376  VDWAALS    =     18913.2062
+ EELEC  =   -141816.8158  EHBOND  =         0.0000  RESTRAINT  =        35.9874
+ EAMBER (non-restraint)  =   -116373.7468
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    69000   TIME(PS) =      69.000  TEMP(K) =   143.96  PRESS =     0.0
+ Etot   =   -107527.3392  EKtot   =      8781.3789  EPtot      =   -116308.7181
+ BOND   =       181.2517  ANGLE   =       413.6082  DIHED      =      1322.5719
+ 1-4 NB =       362.6067  1-4 EEL =      4215.6259  VDWAALS    =     18782.8254
+ EELEC  =   -141618.1221  EHBOND  =         0.0000  RESTRAINT  =        30.9141
+ EAMBER (non-restraint)  =   -116339.6322
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    70000   TIME(PS) =      70.000  TEMP(K) =   143.16  PRESS =     0.0
+ Etot   =   -107379.2061  EKtot   =      8732.5889  EPtot      =   -116111.7950
+ BOND   =       170.4103  ANGLE   =       443.1014  DIHED      =      1318.4338
+ 1-4 NB =       371.1905  1-4 EEL =      4224.0367  VDWAALS    =     18759.0239
+ EELEC  =   -141433.8653  EHBOND  =         0.0000  RESTRAINT  =        35.8737
+ EAMBER (non-restraint)  =   -116147.6687
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    71000   TIME(PS) =      71.000  TEMP(K) =   146.19  PRESS =     0.0
+ Etot   =   -106992.9986  EKtot   =      8917.2646  EPtot      =   -115910.2633
+ BOND   =       186.5744  ANGLE   =       452.0190  DIHED      =      1324.6993
+ 1-4 NB =       370.5570  1-4 EEL =      4244.7927  VDWAALS    =     18905.4996
+ EELEC  =   -141430.3782  EHBOND  =         0.0000  RESTRAINT  =        35.9728
+ EAMBER (non-restraint)  =   -115946.2361
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    72000   TIME(PS) =      72.000  TEMP(K) =   148.95  PRESS =     0.0
+ Etot   =   -106846.6054  EKtot   =      9086.0898  EPtot      =   -115932.6953
+ BOND   =       179.4104  ANGLE   =       464.6417  DIHED      =      1306.9612
+ 1-4 NB =       373.3141  1-4 EEL =      4220.3631  VDWAALS    =     18854.9855
+ EELEC  =   -141361.1703  EHBOND  =         0.0000  RESTRAINT  =        28.7989
+ EAMBER (non-restraint)  =   -115961.4942
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    73000   TIME(PS) =      73.000  TEMP(K) =   148.78  PRESS =     0.0
+ Etot   =   -106703.8308  EKtot   =      9075.4658  EPtot      =   -115779.2966
+ BOND   =       196.5722  ANGLE   =       438.4239  DIHED      =      1321.7956
+ 1-4 NB =       371.0972  1-4 EEL =      4236.9900  VDWAALS    =     18768.6748
+ EELEC  =   -141151.7816  EHBOND  =         0.0000  RESTRAINT  =        38.9313
+ EAMBER (non-restraint)  =   -115818.2279
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    74000   TIME(PS) =      74.000  TEMP(K) =   149.96  PRESS =     0.0
+ Etot   =   -106587.2781  EKtot   =      9147.3545  EPtot      =   -115734.6326
+ BOND   =       186.2693  ANGLE   =       446.2637  DIHED      =      1327.0114
+ 1-4 NB =       378.7224  1-4 EEL =      4233.3621  VDWAALS    =     18806.6446
+ EELEC  =   -141146.3134  EHBOND  =         0.0000  RESTRAINT  =        33.4073
+ EAMBER (non-restraint)  =   -115768.0400
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    75000   TIME(PS) =      75.000  TEMP(K) =   152.87  PRESS =     0.0
+ Etot   =   -106213.4709  EKtot   =      9324.7949  EPtot      =   -115538.2658
+ BOND   =       186.3263  ANGLE   =       451.8312  DIHED      =      1309.9028
+ 1-4 NB =       377.8213  1-4 EEL =      4243.6069  VDWAALS    =     18529.9878
+ EELEC  =   -140678.1618  EHBOND  =         0.0000  RESTRAINT  =        40.4198
+ EAMBER (non-restraint)  =   -115578.6856
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    76000   TIME(PS) =      76.000  TEMP(K) =   154.95  PRESS =     0.0
+ Etot   =   -105946.4634  EKtot   =      9452.0186  EPtot      =   -115398.4819
+ BOND   =       188.6113  ANGLE   =       472.2909  DIHED      =      1311.0459
+ 1-4 NB =       376.2015  1-4 EEL =      4239.1814  VDWAALS    =     18659.9752
+ EELEC  =   -140674.4845  EHBOND  =         0.0000  RESTRAINT  =        28.6961
+ EAMBER (non-restraint)  =   -115427.1781
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    77000   TIME(PS) =      77.000  TEMP(K) =   158.20  PRESS =     0.0
+ Etot   =   -105678.0723  EKtot   =      9650.2988  EPtot      =   -115328.3712
+ BOND   =       183.8805  ANGLE   =       458.2641  DIHED      =      1333.8492
+ 1-4 NB =       370.4964  1-4 EEL =      4245.6384  VDWAALS    =     18590.5697
+ EELEC  =   -140554.3316  EHBOND  =         0.0000  RESTRAINT  =        43.2620
+ EAMBER (non-restraint)  =   -115371.6331
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    78000   TIME(PS) =      78.000  TEMP(K) =   159.54  PRESS =     0.0
+ Etot   =   -105492.3214  EKtot   =      9731.7666  EPtot      =   -115224.0880
+ BOND   =       197.5747  ANGLE   =       486.1674  DIHED      =      1326.7923
+ 1-4 NB =       375.3481  1-4 EEL =      4232.7876  VDWAALS    =     18895.7722
+ EELEC  =   -140778.0571  EHBOND  =         0.0000  RESTRAINT  =        39.5268
+ EAMBER (non-restraint)  =   -115263.6149
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    79000   TIME(PS) =      79.000  TEMP(K) =   160.23  PRESS =     0.0
+ Etot   =   -105302.9896  EKtot   =      9774.2939  EPtot      =   -115077.2835
+ BOND   =       176.6038  ANGLE   =       473.4021  DIHED      =      1314.7663
+ 1-4 NB =       381.3042  1-4 EEL =      4280.9306  VDWAALS    =     18425.2814
+ EELEC  =   -140162.0371  EHBOND  =         0.0000  RESTRAINT  =        32.4652
+ EAMBER (non-restraint)  =   -115109.7487
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    80000   TIME(PS) =      80.000  TEMP(K) =   163.09  PRESS =     0.0
+ Etot   =   -105017.0454  EKtot   =      9948.2539  EPtot      =   -114965.2993
+ BOND   =       195.7154  ANGLE   =       481.1508  DIHED      =      1316.9402
+ 1-4 NB =       383.6982  1-4 EEL =      4206.8990  VDWAALS    =     18421.2956
+ EELEC  =   -140009.3660  EHBOND  =         0.0000  RESTRAINT  =        38.3675
+ EAMBER (non-restraint)  =   -115003.6668
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    81000   TIME(PS) =      81.000  TEMP(K) =   165.51  PRESS =     0.0
+ Etot   =   -104650.5143  EKtot   =     10096.1006  EPtot      =   -114746.6149
+ BOND   =       196.7732  ANGLE   =       486.2506  DIHED      =      1323.9774
+ 1-4 NB =       391.3930  1-4 EEL =      4238.0935  VDWAALS    =     18689.3081
+ EELEC  =   -140108.3770  EHBOND  =         0.0000  RESTRAINT  =        35.9662
+ EAMBER (non-restraint)  =   -114782.5811
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    82000   TIME(PS) =      82.000  TEMP(K) =   166.43  PRESS =     0.0
+ Etot   =   -104527.0980  EKtot   =     10152.2793  EPtot      =   -114679.3773
+ BOND   =       195.8083  ANGLE   =       484.8812  DIHED      =      1333.8806
+ 1-4 NB =       377.0111  1-4 EEL =      4221.3632  VDWAALS    =     18302.9804
+ EELEC  =   -139635.6647  EHBOND  =         0.0000  RESTRAINT  =        40.3626
+ EAMBER (non-restraint)  =   -114719.7399
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    83000   TIME(PS) =      83.000  TEMP(K) =   167.90  PRESS =     0.0
+ Etot   =   -104349.9286  EKtot   =     10241.6670  EPtot      =   -114591.5956
+ BOND   =       213.4224  ANGLE   =       475.8333  DIHED      =      1325.2073
+ 1-4 NB =       373.9136  1-4 EEL =      4241.6189  VDWAALS    =     18195.1657
+ EELEC  =   -139448.6498  EHBOND  =         0.0000  RESTRAINT  =        31.8929
+ EAMBER (non-restraint)  =   -114623.4886
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    84000   TIME(PS) =      84.000  TEMP(K) =   169.63  PRESS =     0.0
+ Etot   =   -104068.6449  EKtot   =     10347.4385  EPtot      =   -114416.0834
+ BOND   =       182.8326  ANGLE   =       487.1482  DIHED      =      1317.0038
+ 1-4 NB =       381.3883  1-4 EEL =      4234.4590  VDWAALS    =     18379.8317
+ EELEC  =   -139434.5001  EHBOND  =         0.0000  RESTRAINT  =        35.7530
+ EAMBER (non-restraint)  =   -114451.8364
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    85000   TIME(PS) =      85.000  TEMP(K) =   170.75  PRESS =     0.0
+ Etot   =   -103776.0386  EKtot   =     10415.9697  EPtot      =   -114192.0083
+ BOND   =       182.2975  ANGLE   =       489.5458  DIHED      =      1331.2534
+ 1-4 NB =       380.0471  1-4 EEL =      4235.8330  VDWAALS    =     18342.4103
+ EELEC  =   -139190.1303  EHBOND  =         0.0000  RESTRAINT  =        36.7349
+ EAMBER (non-restraint)  =   -114228.7432
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    86000   TIME(PS) =      86.000  TEMP(K) =   175.08  PRESS =     0.0
+ Etot   =   -103530.3510  EKtot   =     10679.9639  EPtot      =   -114210.3149
+ BOND   =       200.7422  ANGLE   =       513.8028  DIHED      =      1335.0110
+ 1-4 NB =       371.5366  1-4 EEL =      4238.4264  VDWAALS    =     18284.5781
+ EELEC  =   -139195.8269  EHBOND  =         0.0000  RESTRAINT  =        41.4149
+ EAMBER (non-restraint)  =   -114251.7298
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    87000   TIME(PS) =      87.000  TEMP(K) =   174.94  PRESS =     0.0
+ Etot   =   -103296.5442  EKtot   =     10671.3711  EPtot      =   -113967.9153
+ BOND   =       220.1209  ANGLE   =       508.8352  DIHED      =      1336.3233
+ 1-4 NB =       375.9452  1-4 EEL =      4219.4189  VDWAALS    =     18239.4295
+ EELEC  =   -138902.2381  EHBOND  =         0.0000  RESTRAINT  =        34.2498
+ EAMBER (non-restraint)  =   -114002.1651
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    88000   TIME(PS) =      88.000  TEMP(K) =   177.84  PRESS =     0.0
+ Etot   =   -103106.8179  EKtot   =     10848.2832  EPtot      =   -113955.1011
+ BOND   =       204.8863  ANGLE   =       511.3279  DIHED      =      1345.2546
+ 1-4 NB =       384.6041  1-4 EEL =      4231.7205  VDWAALS    =     18357.7894
+ EELEC  =   -139033.4151  EHBOND  =         0.0000  RESTRAINT  =        42.7311
+ EAMBER (non-restraint)  =   -113997.8322
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    89000   TIME(PS) =      89.000  TEMP(K) =   180.85  PRESS =     0.0
+ Etot   =   -102543.6773  EKtot   =     11031.6172  EPtot      =   -113575.2945
+ BOND   =       206.8163  ANGLE   =       508.0333  DIHED      =      1350.0790
+ 1-4 NB =       378.8446  1-4 EEL =      4218.0923  VDWAALS    =     18147.4915
+ EELEC  =   -138422.5244  EHBOND  =         0.0000  RESTRAINT  =        37.8728
+ EAMBER (non-restraint)  =   -113613.1673
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    90000   TIME(PS) =      90.000  TEMP(K) =   182.74  PRESS =     0.0
+ Etot   =   -102348.8012  EKtot   =     11147.1562  EPtot      =   -113495.9575
+ BOND   =       230.1288  ANGLE   =       519.2174  DIHED      =      1333.3559
+ 1-4 NB =       373.5135  1-4 EEL =      4194.5665  VDWAALS    =     18253.5855
+ EELEC  =   -138438.2572  EHBOND  =         0.0000  RESTRAINT  =        37.9322
+ EAMBER (non-restraint)  =   -113533.8897
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    91000   TIME(PS) =      91.000  TEMP(K) =   183.63  PRESS =     0.0
+ Etot   =   -102087.4090  EKtot   =     11201.4902  EPtot      =   -113288.8993
+ BOND   =       200.4302  ANGLE   =       530.6040  DIHED      =      1343.0251
+ 1-4 NB =       380.3751  1-4 EEL =      4232.3657  VDWAALS    =     17923.6004
+ EELEC  =   -137936.5252  EHBOND  =         0.0000  RESTRAINT  =        37.2254
+ EAMBER (non-restraint)  =   -113326.1247
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    92000   TIME(PS) =      92.000  TEMP(K) =   186.85  PRESS =     0.0
+ Etot   =   -101975.3428  EKtot   =     11397.9609  EPtot      =   -113373.3037
+ BOND   =       213.1548  ANGLE   =       525.4895  DIHED      =      1328.8841
+ 1-4 NB =       386.6445  1-4 EEL =      4213.3527  VDWAALS    =     17789.6535
+ EELEC  =   -137869.6586  EHBOND  =         0.0000  RESTRAINT  =        39.1756
+ EAMBER (non-restraint)  =   -113412.4794
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    93000   TIME(PS) =      93.000  TEMP(K) =   187.03  PRESS =     0.0
+ Etot   =   -101680.0947  EKtot   =     11408.6250  EPtot      =   -113088.7197
+ BOND   =       222.8278  ANGLE   =       535.4230  DIHED      =      1356.4279
+ 1-4 NB =       373.4120  1-4 EEL =      4204.1466  VDWAALS    =     17570.1658
+ EELEC  =   -137392.8745  EHBOND  =         0.0000  RESTRAINT  =        41.7518
+ EAMBER (non-restraint)  =   -113130.4715
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    94000   TIME(PS) =      94.000  TEMP(K) =   187.45  PRESS =     0.0
+ Etot   =   -101448.6561  EKtot   =     11434.1475  EPtot      =   -112882.8035
+ BOND   =       223.1372  ANGLE   =       533.9897  DIHED      =      1349.2573
+ 1-4 NB =       375.8826  1-4 EEL =      4226.1046  VDWAALS    =     17779.2869
+ EELEC  =   -137407.2865  EHBOND  =         0.0000  RESTRAINT  =        36.8247
+ EAMBER (non-restraint)  =   -112919.6282
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    95000   TIME(PS) =      95.000  TEMP(K) =   191.18  PRESS =     0.0
+ Etot   =   -101125.0800  EKtot   =     11662.2510  EPtot      =   -112787.3310
+ BOND   =       235.6466  ANGLE   =       539.1405  DIHED      =      1347.2990
+ 1-4 NB =       367.7465  1-4 EEL =      4216.4849  VDWAALS    =     17609.7733
+ EELEC  =   -137148.8806  EHBOND  =         0.0000  RESTRAINT  =        45.4588
+ EAMBER (non-restraint)  =   -112832.7897
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    96000   TIME(PS) =      96.000  TEMP(K) =   195.30  PRESS =     0.0
+ Etot   =   -100722.0270  EKtot   =     11913.1016  EPtot      =   -112635.1286
+ BOND   =       215.3861  ANGLE   =       554.3786  DIHED      =      1324.8047
+ 1-4 NB =       374.3669  1-4 EEL =      4224.4776  VDWAALS    =     17581.4176
+ EELEC  =   -136947.3156  EHBOND  =         0.0000  RESTRAINT  =        37.3556
+ EAMBER (non-restraint)  =   -112672.4842
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    97000   TIME(PS) =      97.000  TEMP(K) =   195.86  PRESS =     0.0
+ Etot   =   -100379.3262  EKtot   =     11947.6143  EPtot      =   -112326.9405
+ BOND   =       218.5954  ANGLE   =       563.9630  DIHED      =      1339.6021
+ 1-4 NB =       386.1864  1-4 EEL =      4215.3892  VDWAALS    =     17384.8913
+ EELEC  =   -136475.8717  EHBOND  =         0.0000  RESTRAINT  =        40.3039
+ EAMBER (non-restraint)  =   -112367.2443
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    98000   TIME(PS) =      98.000  TEMP(K) =   197.37  PRESS =     0.0
+ Etot   =   -100051.3218  EKtot   =     12039.3311  EPtot      =   -112090.6528
+ BOND   =       216.0533  ANGLE   =       560.3103  DIHED      =      1354.1050
+ 1-4 NB =       374.4001  1-4 EEL =      4206.0844  VDWAALS    =     17071.8902
+ EELEC  =   -135919.0212  EHBOND  =         0.0000  RESTRAINT  =        45.5250
+ EAMBER (non-restraint)  =   -112136.1778
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =    99000   TIME(PS) =      99.000  TEMP(K) =   198.54  PRESS =     0.0
+ Etot   =    -99963.8579  EKtot   =     12110.9424  EPtot      =   -112074.8003
+ BOND   =       231.1190  ANGLE   =       563.5189  DIHED      =      1355.3995
+ 1-4 NB =       375.0148  1-4 EEL =      4222.7376  VDWAALS    =     17466.0759
+ EELEC  =   -136331.9500  EHBOND  =         0.0000  RESTRAINT  =        43.2840
+ EAMBER (non-restraint)  =   -112118.0843
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   100000   TIME(PS) =     100.000  TEMP(K) =   200.15  PRESS =     0.0
+ Etot   =    -99551.1654  EKtot   =     12209.2041  EPtot      =   -111760.3695
+ BOND   =       252.7177  ANGLE   =       586.7506  DIHED      =      1355.4298
+ 1-4 NB =       373.2830  1-4 EEL =      4235.4053  VDWAALS    =     17332.4381
+ EELEC  =   -135931.3280  EHBOND  =         0.0000  RESTRAINT  =        34.9340
+ EAMBER (non-restraint)  =   -111795.3035
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   101000   TIME(PS) =     101.000  TEMP(K) =   202.07  PRESS =     0.0
+ Etot   =    -99380.5431  EKtot   =     12326.1885  EPtot      =   -111706.7315
+ BOND   =       222.5959  ANGLE   =       571.6378  DIHED      =      1348.4851
+ 1-4 NB =       375.1525  1-4 EEL =      4209.1111  VDWAALS    =     17250.7199
+ EELEC  =   -135727.2770  EHBOND  =         0.0000  RESTRAINT  =        42.8431
+ EAMBER (non-restraint)  =   -111749.5746
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   102000   TIME(PS) =     102.000  TEMP(K) =   203.66  PRESS =     0.0
+ Etot   =    -98988.0019  EKtot   =     12423.3037  EPtot      =   -111411.3056
+ BOND   =       220.6279  ANGLE   =       601.4080  DIHED      =      1342.3427
+ 1-4 NB =       381.5815  1-4 EEL =      4209.8000  VDWAALS    =     17203.2190
+ EELEC  =   -135412.0740  EHBOND  =         0.0000  RESTRAINT  =        41.7893
+ EAMBER (non-restraint)  =   -111453.0950
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   103000   TIME(PS) =     103.000  TEMP(K) =   204.71  PRESS =     0.0
+ Etot   =    -98646.2412  EKtot   =     12487.4541  EPtot      =   -111133.6953
+ BOND   =       230.1174  ANGLE   =       600.5731  DIHED      =      1354.0073
+ 1-4 NB =       377.8823  1-4 EEL =      4219.8465  VDWAALS    =     16893.0132
+ EELEC  =   -134856.1660  EHBOND  =         0.0000  RESTRAINT  =        47.0309
+ EAMBER (non-restraint)  =   -111180.7262
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   104000   TIME(PS) =     104.000  TEMP(K) =   207.74  PRESS =     0.0
+ Etot   =    -98429.0950  EKtot   =     12672.3008  EPtot      =   -111101.3958
+ BOND   =       238.1246  ANGLE   =       567.5152  DIHED      =      1336.8772
+ 1-4 NB =       386.4137  1-4 EEL =      4252.9271  VDWAALS    =     16921.3802
+ EELEC  =   -134850.8935  EHBOND  =         0.0000  RESTRAINT  =        46.2597
+ EAMBER (non-restraint)  =   -111147.6555
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   105000   TIME(PS) =     105.000  TEMP(K) =   209.41  PRESS =     0.0
+ Etot   =    -97977.5740  EKtot   =     12774.1689  EPtot      =   -110751.7430
+ BOND   =       237.0938  ANGLE   =       568.7176  DIHED      =      1354.4953
+ 1-4 NB =       386.3183  1-4 EEL =      4228.3072  VDWAALS    =     16672.7365
+ EELEC  =   -134250.1163  EHBOND  =         0.0000  RESTRAINT  =        50.7047
+ EAMBER (non-restraint)  =   -110802.4476
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   106000   TIME(PS) =     106.000  TEMP(K) =   213.62  PRESS =     0.0
+ Etot   =    -97627.1785  EKtot   =     13030.7168  EPtot      =   -110657.8953
+ BOND   =       230.5480  ANGLE   =       601.9671  DIHED      =      1359.3765
+ 1-4 NB =       385.8636  1-4 EEL =      4226.3613  VDWAALS    =     16817.5941
+ EELEC  =   -134322.4835  EHBOND  =         0.0000  RESTRAINT  =        42.8776
+ EAMBER (non-restraint)  =   -110700.7729
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   107000   TIME(PS) =     107.000  TEMP(K) =   213.98  PRESS =     0.0
+ Etot   =    -97327.2038  EKtot   =     13052.9883  EPtot      =   -110380.1921
+ BOND   =       228.3596  ANGLE   =       587.1658  DIHED      =      1361.6011
+ 1-4 NB =       383.2151  1-4 EEL =      4234.4418  VDWAALS    =     16537.6061
+ EELEC  =   -133752.4080  EHBOND  =         0.0000  RESTRAINT  =        39.8266
+ EAMBER (non-restraint)  =   -110420.0186
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   108000   TIME(PS) =     108.000  TEMP(K) =   214.98  PRESS =     0.0
+ Etot   =    -96948.6055  EKtot   =     13113.8535  EPtot      =   -110062.4590
+ BOND   =       231.8103  ANGLE   =       592.9570  DIHED      =      1350.3886
+ 1-4 NB =       387.7345  1-4 EEL =      4237.1181  VDWAALS    =     16484.5584
+ EELEC  =   -133391.7489  EHBOND  =         0.0000  RESTRAINT  =        44.7231
+ EAMBER (non-restraint)  =   -110107.1821
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   109000   TIME(PS) =     109.000  TEMP(K) =   217.25  PRESS =     0.0
+ Etot   =    -96420.3487  EKtot   =     13252.4521  EPtot      =   -109672.8008
+ BOND   =       247.8367  ANGLE   =       623.1681  DIHED      =      1353.2595
+ 1-4 NB =       387.6917  1-4 EEL =      4227.7023  VDWAALS    =     16384.0171
+ EELEC  =   -132933.0870  EHBOND  =         0.0000  RESTRAINT  =        36.6109
+ EAMBER (non-restraint)  =   -109709.4117
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   110000   TIME(PS) =     110.000  TEMP(K) =   218.62  PRESS =     0.0
+ Etot   =    -95823.3336  EKtot   =     13336.0400  EPtot      =   -109159.3736
+ BOND   =       258.3517  ANGLE   =       587.4904  DIHED      =      1354.2644
+ 1-4 NB =       384.9412  1-4 EEL =      4245.2663  VDWAALS    =     16010.3784
+ EELEC  =   -132048.2152  EHBOND  =         0.0000  RESTRAINT  =        48.1493
+ EAMBER (non-restraint)  =   -109207.5229
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   111000   TIME(PS) =     111.000  TEMP(K) =   221.70  PRESS =     0.0
+ Etot   =    -95467.0591  EKtot   =     13523.6338  EPtot      =   -108990.6929
+ BOND   =       230.9386  ANGLE   =       620.1015  DIHED      =      1362.4190
+ 1-4 NB =       390.3534  1-4 EEL =      4231.8844  VDWAALS    =     15829.0111
+ EELEC  =   -131695.5277  EHBOND  =         0.0000  RESTRAINT  =        40.1268
+ EAMBER (non-restraint)  =   -109030.8197
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   112000   TIME(PS) =     112.000  TEMP(K) =   224.32  PRESS =     0.0
+ Etot   =    -95055.6759  EKtot   =     13683.7363  EPtot      =   -108739.4122
+ BOND   =       255.6252  ANGLE   =       613.5250  DIHED      =      1351.1828
+ 1-4 NB =       391.3456  1-4 EEL =      4264.5072  VDWAALS    =     16024.8939
+ EELEC  =   -131687.4324  EHBOND  =         0.0000  RESTRAINT  =        46.9404
+ EAMBER (non-restraint)  =   -108786.3527
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   113000   TIME(PS) =     113.000  TEMP(K) =   226.85  PRESS =     0.0
+ Etot   =    -94646.9994  EKtot   =     13837.8691  EPtot      =   -108484.8685
+ BOND   =       231.6307  ANGLE   =       604.0225  DIHED      =      1352.8369
+ 1-4 NB =       391.8999  1-4 EEL =      4231.9323  VDWAALS    =     15669.5514
+ EELEC  =   -131011.2118  EHBOND  =         0.0000  RESTRAINT  =        44.4696
+ EAMBER (non-restraint)  =   -108529.3381
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   114000   TIME(PS) =     114.000  TEMP(K) =   227.35  PRESS =     0.0
+ Etot   =    -94271.8503  EKtot   =     13868.4307  EPtot      =   -108140.2809
+ BOND   =       255.3486  ANGLE   =       612.0533  DIHED      =      1355.2156
+ 1-4 NB =       387.1993  1-4 EEL =      4221.8359  VDWAALS    =     15603.5880
+ EELEC  =   -130620.1797  EHBOND  =         0.0000  RESTRAINT  =        44.6581
+ EAMBER (non-restraint)  =   -108184.9390
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   115000   TIME(PS) =     115.000  TEMP(K) =   229.25  PRESS =     0.0
+ Etot   =    -93845.8482  EKtot   =     13983.9629  EPtot      =   -107829.8111
+ BOND   =       299.1338  ANGLE   =       615.0782  DIHED      =      1348.6976
+ 1-4 NB =       379.6087  1-4 EEL =      4208.3878  VDWAALS    =     15738.4567
+ EELEC  =   -130464.3122  EHBOND  =         0.0000  RESTRAINT  =        45.1381
+ EAMBER (non-restraint)  =   -107874.9493
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   116000   TIME(PS) =     116.000  TEMP(K) =   229.86  PRESS =     0.0
+ Etot   =    -93605.7330  EKtot   =     14021.7168  EPtot      =   -107627.4498
+ BOND   =       254.1845  ANGLE   =       641.7883  DIHED      =      1367.2814
+ 1-4 NB =       386.1336  1-4 EEL =      4212.4680  VDWAALS    =     15623.6345
+ EELEC  =   -130166.0492  EHBOND  =         0.0000  RESTRAINT  =        53.1091
+ EAMBER (non-restraint)  =   -107680.5588
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   117000   TIME(PS) =     117.000  TEMP(K) =   233.10  PRESS =     0.0
+ Etot   =    -93175.9121  EKtot   =     14218.8779  EPtot      =   -107394.7901
+ BOND   =       271.8590  ANGLE   =       617.5699  DIHED      =      1360.5660
+ 1-4 NB =       389.3809  1-4 EEL =      4225.6105  VDWAALS    =     15456.6109
+ EELEC  =   -129769.7656  EHBOND  =         0.0000  RESTRAINT  =        53.3785
+ EAMBER (non-restraint)  =   -107448.1686
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   118000   TIME(PS) =     118.000  TEMP(K) =   235.13  PRESS =     0.0
+ Etot   =    -92737.8718  EKtot   =     14342.8877  EPtot      =   -107080.7595
+ BOND   =       236.8626  ANGLE   =       630.3887  DIHED      =      1380.8787
+ 1-4 NB =       403.4570  1-4 EEL =      4263.0163  VDWAALS    =     15352.9447
+ EELEC  =   -129397.2869  EHBOND  =         0.0000  RESTRAINT  =        48.9794
+ EAMBER (non-restraint)  =   -107129.7389
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   119000   TIME(PS) =     119.000  TEMP(K) =   237.19  PRESS =     0.0
+ Etot   =    -92291.6431  EKtot   =     14468.4229  EPtot      =   -106760.0659
+ BOND   =       259.0874  ANGLE   =       637.6793  DIHED      =      1366.1107
+ 1-4 NB =       382.6916  1-4 EEL =      4210.6723  VDWAALS    =     15348.4673
+ EELEC  =   -129011.8607  EHBOND  =         0.0000  RESTRAINT  =        47.0862
+ EAMBER (non-restraint)  =   -106807.1522
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   120000   TIME(PS) =     120.000  TEMP(K) =   241.06  PRESS =     0.0
+ Etot   =    -91896.9077  EKtot   =     14704.5928  EPtot      =   -106601.5004
+ BOND   =       249.3071  ANGLE   =       632.5085  DIHED      =      1351.1784
+ 1-4 NB =       402.8792  1-4 EEL =      4227.0576  VDWAALS    =     15147.8921
+ EELEC  =   -128663.5909  EHBOND  =         0.0000  RESTRAINT  =        51.2677
+ EAMBER (non-restraint)  =   -106652.7681
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   121000   TIME(PS) =     121.000  TEMP(K) =   240.62  PRESS =     0.0
+ Etot   =    -91518.6300  EKtot   =     14677.5742  EPtot      =   -106196.2042
+ BOND   =       266.1723  ANGLE   =       683.0497  DIHED      =      1361.5978
+ 1-4 NB =       387.3499  1-4 EEL =      4195.2133  VDWAALS    =     15152.4818
+ EELEC  =   -128289.0101  EHBOND  =         0.0000  RESTRAINT  =        46.9411
+ EAMBER (non-restraint)  =   -106243.1453
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   122000   TIME(PS) =     122.000  TEMP(K) =   242.57  PRESS =     0.0
+ Etot   =    -91160.5263  EKtot   =     14796.8047  EPtot      =   -105957.3310
+ BOND   =       275.4537  ANGLE   =       629.5920  DIHED      =      1371.9505
+ 1-4 NB =       400.1263  1-4 EEL =      4209.3503  VDWAALS    =     14879.1081
+ EELEC  =   -127768.0784  EHBOND  =         0.0000  RESTRAINT  =        45.1666
+ EAMBER (non-restraint)  =   -106002.4975
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   123000   TIME(PS) =     123.000  TEMP(K) =   242.78  PRESS =     0.0
+ Etot   =    -90783.8461  EKtot   =     14809.6035  EPtot      =   -105593.4496
+ BOND   =       271.5286  ANGLE   =       644.5688  DIHED      =      1348.7615
+ 1-4 NB =       387.9192  1-4 EEL =      4212.7925  VDWAALS    =     14971.4569
+ EELEC  =   -127475.6258  EHBOND  =         0.0000  RESTRAINT  =        45.1486
+ EAMBER (non-restraint)  =   -105638.5982
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   124000   TIME(PS) =     124.000  TEMP(K) =   248.59  PRESS =     0.0
+ Etot   =    -90329.9567  EKtot   =     15163.7881  EPtot      =   -105493.7448
+ BOND   =       279.9460  ANGLE   =       662.3869  DIHED      =      1369.7547
+ 1-4 NB =       386.5593  1-4 EEL =      4169.0114  VDWAALS    =     14457.5482
+ EELEC  =   -126867.2341  EHBOND  =         0.0000  RESTRAINT  =        48.2828
+ EAMBER (non-restraint)  =   -105542.0275
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   125000   TIME(PS) =     125.000  TEMP(K) =   247.33  PRESS =     0.0
+ Etot   =    -89935.5497  EKtot   =     15087.3252  EPtot      =   -105022.8749
+ BOND   =       243.2957  ANGLE   =       649.4652  DIHED      =      1380.9167
+ 1-4 NB =       395.5951  1-4 EEL =      4224.6620  VDWAALS    =     14540.5469
+ EELEC  =   -126514.6135  EHBOND  =         0.0000  RESTRAINT  =        57.2569
+ EAMBER (non-restraint)  =   -105080.1318
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   126000   TIME(PS) =     126.000  TEMP(K) =   250.19  PRESS =     0.0
+ Etot   =    -89468.9616  EKtot   =     15261.6123  EPtot      =   -104730.5739
+ BOND   =       244.7749  ANGLE   =       641.8158  DIHED      =      1370.0676
+ 1-4 NB =       396.6748  1-4 EEL =      4249.5000  VDWAALS    =     14563.9766
+ EELEC  =   -126247.6068  EHBOND  =         0.0000  RESTRAINT  =        50.2232
+ EAMBER (non-restraint)  =   -104780.7970
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   127000   TIME(PS) =     127.000  TEMP(K) =   249.71  PRESS =     0.0
+ Etot   =    -89227.3596  EKtot   =     15232.0117  EPtot      =   -104459.3713
+ BOND   =       257.2664  ANGLE   =       642.5309  DIHED      =      1360.5679
+ 1-4 NB =       386.6759  1-4 EEL =      4247.4155  VDWAALS    =     14509.6173
+ EELEC  =   -125907.3918  EHBOND  =         0.0000  RESTRAINT  =        43.9466
+ EAMBER (non-restraint)  =   -104503.3179
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   128000   TIME(PS) =     128.000  TEMP(K) =   255.77  PRESS =     0.0
+ Etot   =    -88612.6380  EKtot   =     15602.2129  EPtot      =   -104214.8509
+ BOND   =       292.0610  ANGLE   =       654.0105  DIHED      =      1362.2207
+ 1-4 NB =       395.8248  1-4 EEL =      4246.4914  VDWAALS    =     13878.3343
+ EELEC  =   -125092.4868  EHBOND  =         0.0000  RESTRAINT  =        48.6931
+ EAMBER (non-restraint)  =   -104263.5439
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   129000   TIME(PS) =     129.000  TEMP(K) =   255.06  PRESS =     0.0
+ Etot   =    -88445.1531  EKtot   =     15558.3643  EPtot      =   -104003.5174
+ BOND   =       296.2909  ANGLE   =       649.1748  DIHED      =      1369.8832
+ 1-4 NB =       393.2652  1-4 EEL =      4250.8671  VDWAALS    =     14071.7315
+ EELEC  =   -125087.4647  EHBOND  =         0.0000  RESTRAINT  =        52.7345
+ EAMBER (non-restraint)  =   -104056.2519
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   130000   TIME(PS) =     130.000  TEMP(K) =   256.52  PRESS =     0.0
+ Etot   =    -88085.8259  EKtot   =     15647.9639  EPtot      =   -103733.7898
+ BOND   =       266.7973  ANGLE   =       678.6564  DIHED      =      1372.5482
+ 1-4 NB =       395.2350  1-4 EEL =      4234.6227  VDWAALS    =     13956.1210
+ EELEC  =   -124684.8325  EHBOND  =         0.0000  RESTRAINT  =        47.0622
+ EAMBER (non-restraint)  =   -103780.8519
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   131000   TIME(PS) =     131.000  TEMP(K) =   257.91  PRESS =     0.0
+ Etot   =    -87670.7094  EKtot   =     15732.3867  EPtot      =   -103403.0961
+ BOND   =       283.4572  ANGLE   =       689.6078  DIHED      =      1366.9980
+ 1-4 NB =       400.1694  1-4 EEL =      4217.0708  VDWAALS    =     13726.1795
+ EELEC  =   -124136.0237  EHBOND  =         0.0000  RESTRAINT  =        49.4450
+ EAMBER (non-restraint)  =   -103452.5411
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   132000   TIME(PS) =     132.000  TEMP(K) =   262.12  PRESS =     0.0
+ Etot   =    -87184.7921  EKtot   =     15989.3984  EPtot      =   -103174.1906
+ BOND   =       276.3167  ANGLE   =       678.8881  DIHED      =      1372.5892
+ 1-4 NB =       401.6136  1-4 EEL =      4228.4537  VDWAALS    =     14007.5449
+ EELEC  =   -124188.5771  EHBOND  =         0.0000  RESTRAINT  =        48.9803
+ EAMBER (non-restraint)  =   -103223.1709
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   133000   TIME(PS) =     133.000  TEMP(K) =   262.08  PRESS =     0.0
+ Etot   =    -86789.5582  EKtot   =     15986.8721  EPtot      =   -102776.4302
+ BOND   =       266.3176  ANGLE   =       681.9446  DIHED      =      1377.9085
+ 1-4 NB =       391.3234  1-4 EEL =      4234.4559  VDWAALS    =     13822.9832
+ EELEC  =   -123604.0614  EHBOND  =         0.0000  RESTRAINT  =        52.6981
+ EAMBER (non-restraint)  =   -102829.1283
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   134000   TIME(PS) =     134.000  TEMP(K) =   265.70  PRESS =     0.0
+ Etot   =    -86376.7528  EKtot   =     16207.7041  EPtot      =   -102584.4569
+ BOND   =       255.4032  ANGLE   =       719.0983  DIHED      =      1408.2397
+ 1-4 NB =       406.3067  1-4 EEL =      4265.8251  VDWAALS    =     13692.8415
+ EELEC  =   -123384.2939  EHBOND  =         0.0000  RESTRAINT  =        52.1224
+ EAMBER (non-restraint)  =   -102636.5794
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   135000   TIME(PS) =     135.000  TEMP(K) =   268.44  PRESS =     0.0
+ Etot   =    -86015.8253  EKtot   =     16374.6943  EPtot      =   -102390.5196
+ BOND   =       293.7239  ANGLE   =       717.5973  DIHED      =      1398.8863
+ 1-4 NB =       405.7409  1-4 EEL =      4206.8320  VDWAALS    =     13636.0740
+ EELEC  =   -123101.9510  EHBOND  =         0.0000  RESTRAINT  =        52.5769
+ EAMBER (non-restraint)  =   -102443.0965
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   136000   TIME(PS) =     136.000  TEMP(K) =   268.85  PRESS =     0.0
+ Etot   =    -85645.3768  EKtot   =     16400.0273  EPtot      =   -102045.4041
+ BOND   =       300.0417  ANGLE   =       673.5663  DIHED      =      1383.1567
+ 1-4 NB =       393.0417  1-4 EEL =      4247.9331  VDWAALS    =     13349.1614
+ EELEC  =   -122451.5725  EHBOND  =         0.0000  RESTRAINT  =        59.2675
+ EAMBER (non-restraint)  =   -102104.6716
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   137000   TIME(PS) =     137.000  TEMP(K) =   272.83  PRESS =     0.0
+ Etot   =    -84925.0844  EKtot   =     16642.4512  EPtot      =   -101567.5356
+ BOND   =       298.0384  ANGLE   =       701.7054  DIHED      =      1385.4763
+ 1-4 NB =       401.9327  1-4 EEL =      4225.1119  VDWAALS    =     13366.7384
+ EELEC  =   -122002.0900  EHBOND  =         0.0000  RESTRAINT  =        55.5513
+ EAMBER (non-restraint)  =   -101623.0869
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   138000   TIME(PS) =     138.000  TEMP(K) =   278.30  PRESS =     0.0
+ Etot   =    -84689.4233  EKtot   =     16976.0898  EPtot      =   -101665.5132
+ BOND   =       269.2320  ANGLE   =       716.4517  DIHED      =      1376.3753
+ 1-4 NB =       392.4339  1-4 EEL =      4212.9078  VDWAALS    =     13680.7319
+ EELEC  =   -122364.3552  EHBOND  =         0.0000  RESTRAINT  =        50.7094
+ EAMBER (non-restraint)  =   -101716.2226
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   139000   TIME(PS) =     139.000  TEMP(K) =   277.45  PRESS =     0.0
+ Etot   =    -84513.7259  EKtot   =     16924.4570  EPtot      =   -101438.1829
+ BOND   =       297.9805  ANGLE   =       697.6673  DIHED      =      1388.6822
+ 1-4 NB =       405.7598  1-4 EEL =      4223.1969  VDWAALS    =     13494.3778
+ EELEC  =   -121996.6983  EHBOND  =         0.0000  RESTRAINT  =        50.8510
+ EAMBER (non-restraint)  =   -101489.0339
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   140000   TIME(PS) =     140.000  TEMP(K) =   278.18  PRESS =     0.0
+ Etot   =    -84138.9100  EKtot   =     16968.8770  EPtot      =   -101107.7870
+ BOND   =       308.2830  ANGLE   =       734.7268  DIHED      =      1368.5531
+ 1-4 NB =       384.2455  1-4 EEL =      4233.5896  VDWAALS    =     13379.3527
+ EELEC  =   -121563.3869  EHBOND  =         0.0000  RESTRAINT  =        46.8493
+ EAMBER (non-restraint)  =   -101154.6363
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   141000   TIME(PS) =     141.000  TEMP(K) =   279.41  PRESS =     0.0
+ Etot   =    -83793.0055  EKtot   =     17044.1641  EPtot      =   -100837.1695
+ BOND   =       278.7586  ANGLE   =       724.1833  DIHED      =      1388.9217
+ 1-4 NB =       398.9246  1-4 EEL =      4257.3589  VDWAALS    =     13202.7930
+ EELEC  =   -121132.8067  EHBOND  =         0.0000  RESTRAINT  =        44.6970
+ EAMBER (non-restraint)  =   -100881.8666
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   142000   TIME(PS) =     142.000  TEMP(K) =   278.89  PRESS =     0.0
+ Etot   =    -83607.9816  EKtot   =     17012.3828  EPtot      =   -100620.3644
+ BOND   =       291.1285  ANGLE   =       725.3795  DIHED      =      1395.9401
+ 1-4 NB =       391.1171  1-4 EEL =      4261.8237  VDWAALS    =     13076.9085
+ EELEC  =   -120810.5771  EHBOND  =         0.0000  RESTRAINT  =        47.9152
+ EAMBER (non-restraint)  =   -100668.2796
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   143000   TIME(PS) =     143.000  TEMP(K) =   280.66  PRESS =     0.0
+ Etot   =    -83326.5425  EKtot   =     17119.9238  EPtot      =   -100446.4663
+ BOND   =       302.6523  ANGLE   =       715.1203  DIHED      =      1395.9718
+ 1-4 NB =       394.2994  1-4 EEL =      4264.5544  VDWAALS    =     13161.5686
+ EELEC  =   -120727.0484  EHBOND  =         0.0000  RESTRAINT  =        46.4153
+ EAMBER (non-restraint)  =   -100492.8816
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   144000   TIME(PS) =     144.000  TEMP(K) =   286.21  PRESS =     0.0
+ Etot   =    -82830.2872  EKtot   =     17458.9492  EPtot      =   -100289.2364
+ BOND   =       299.4114  ANGLE   =       699.5885  DIHED      =      1365.9260
+ 1-4 NB =       397.4730  1-4 EEL =      4256.7408  VDWAALS    =     13194.2227
+ EELEC  =   -120550.4283  EHBOND  =         0.0000  RESTRAINT  =        47.8296
+ EAMBER (non-restraint)  =   -100337.0660
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   145000   TIME(PS) =     145.000  TEMP(K) =   288.43  PRESS =     0.0
+ Etot   =    -82673.8351  EKtot   =     17593.9023  EPtot      =   -100267.7374
+ BOND   =       302.8832  ANGLE   =       739.2317  DIHED      =      1372.4180
+ 1-4 NB =       396.3384  1-4 EEL =      4225.7700  VDWAALS    =     13326.0179
+ EELEC  =   -120680.8200  EHBOND  =         0.0000  RESTRAINT  =        50.4234
+ EAMBER (non-restraint)  =   -100318.1608
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   146000   TIME(PS) =     146.000  TEMP(K) =   287.15  PRESS =     0.0
+ Etot   =    -82119.8485  EKtot   =     17516.1211  EPtot      =    -99635.9696
+ BOND   =       310.5756  ANGLE   =       754.0188  DIHED      =      1372.2259
+ 1-4 NB =       413.4855  1-4 EEL =      4232.5418  VDWAALS    =     12846.6299
+ EELEC  =   -119615.7717  EHBOND  =         0.0000  RESTRAINT  =        50.3247
+ EAMBER (non-restraint)  =    -99686.2943
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   147000   TIME(PS) =     147.000  TEMP(K) =   293.22  PRESS =     0.0
+ Etot   =    -81454.4098  EKtot   =     17886.5312  EPtot      =    -99340.9410
+ BOND   =       301.7491  ANGLE   =       730.3563  DIHED      =      1379.6175
+ 1-4 NB =       384.9795  1-4 EEL =      4228.7346  VDWAALS    =     12768.0632
+ EELEC  =   -119196.7386  EHBOND  =         0.0000  RESTRAINT  =        62.2974
+ EAMBER (non-restraint)  =    -99403.2385
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   148000   TIME(PS) =     148.000  TEMP(K) =   292.86  PRESS =     0.0
+ Etot   =    -81134.2133  EKtot   =     17864.3008  EPtot      =    -98998.5141
+ BOND   =       322.8831  ANGLE   =       738.8336  DIHED      =      1375.1355
+ 1-4 NB =       411.3151  1-4 EEL =      4212.5258  VDWAALS    =     12923.2579
+ EELEC  =   -119036.7579  EHBOND  =         0.0000  RESTRAINT  =        54.2929
+ EAMBER (non-restraint)  =    -99052.8069
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   149000   TIME(PS) =     149.000  TEMP(K) =   293.51  PRESS =     0.0
+ Etot   =    -80908.6639  EKtot   =     17904.2500  EPtot      =    -98812.9139
+ BOND   =       296.0550  ANGLE   =       763.0035  DIHED      =      1390.7324
+ 1-4 NB =       394.0834  1-4 EEL =      4242.6227  VDWAALS    =     12897.3396
+ EELEC  =   -118849.0751  EHBOND  =         0.0000  RESTRAINT  =        52.3245
+ EAMBER (non-restraint)  =    -98865.2384
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   150000   TIME(PS) =     150.000  TEMP(K) =   298.07  PRESS =     0.0
+ Etot   =    -80431.8940  EKtot   =     18182.5020  EPtot      =    -98614.3959
+ BOND   =       310.2354  ANGLE   =       778.8444  DIHED      =      1421.8017
+ 1-4 NB =       405.5731  1-4 EEL =      4253.9647  VDWAALS    =     12714.8513
+ EELEC  =   -118556.9394  EHBOND  =         0.0000  RESTRAINT  =        57.2730
+ EAMBER (non-restraint)  =    -98671.6689
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   151000   TIME(PS) =     151.000  TEMP(K) =   296.59  PRESS =     0.0
+ Etot   =    -80416.7919  EKtot   =     18091.9258  EPtot      =    -98508.7177
+ BOND   =       312.6469  ANGLE   =       782.0954  DIHED      =      1396.8781
+ 1-4 NB =       398.5088  1-4 EEL =      4251.9355  VDWAALS    =     12616.2986
+ EELEC  =   -118326.4487  EHBOND  =         0.0000  RESTRAINT  =        59.3677
+ EAMBER (non-restraint)  =    -98568.0853
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   152000   TIME(PS) =     152.000  TEMP(K) =   297.18  PRESS =     0.0
+ Etot   =    -80155.0856  EKtot   =     18127.8906  EPtot      =    -98282.9762
+ BOND   =       305.7235  ANGLE   =       759.4439  DIHED      =      1404.6967
+ 1-4 NB =       398.6483  1-4 EEL =      4242.3657  VDWAALS    =     12612.4991
+ EELEC  =   -118064.0777  EHBOND  =         0.0000  RESTRAINT  =        57.7244
+ EAMBER (non-restraint)  =    -98340.7006
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   153000   TIME(PS) =     153.000  TEMP(K) =   299.74  PRESS =     0.0
+ Etot   =    -79878.9793  EKtot   =     18284.3691  EPtot      =    -98163.3485
+ BOND   =       316.8113  ANGLE   =       760.5579  DIHED      =      1409.3203
+ 1-4 NB =       396.1048  1-4 EEL =      4236.2655  VDWAALS    =     12192.7820
+ EELEC  =   -117537.7402  EHBOND  =         0.0000  RESTRAINT  =        62.5499
+ EAMBER (non-restraint)  =    -98225.8984
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   154000   TIME(PS) =     154.000  TEMP(K) =   300.88  PRESS =     0.0
+ Etot   =    -79412.2257  EKtot   =     18353.8672  EPtot      =    -97766.0928
+ BOND   =       304.3563  ANGLE   =       786.7275  DIHED      =      1398.0969
+ 1-4 NB =       394.1447  1-4 EEL =      4194.5893  VDWAALS    =     12321.3557
+ EELEC  =   -117215.7614  EHBOND  =         0.0000  RESTRAINT  =        50.3981
+ EAMBER (non-restraint)  =    -97816.4909
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   155000   TIME(PS) =     155.000  TEMP(K) =   299.27  PRESS =     0.0
+ Etot   =    -79941.6625  EKtot   =     18255.1504  EPtot      =    -98196.8129
+ BOND   =       307.7111  ANGLE   =       768.7189  DIHED      =      1389.8337
+ 1-4 NB =       401.8372  1-4 EEL =      4235.1243  VDWAALS    =     12547.1083
+ EELEC  =   -117901.1442  EHBOND  =         0.0000  RESTRAINT  =        53.9979
+ EAMBER (non-restraint)  =    -98250.8107
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   156000   TIME(PS) =     156.000  TEMP(K) =   298.69  PRESS =     0.0
+ Etot   =    -80046.6918  EKtot   =     18219.9297  EPtot      =    -98266.6215
+ BOND   =       318.3161  ANGLE   =       760.7800  DIHED      =      1388.8862
+ 1-4 NB =       408.7677  1-4 EEL =      4216.1075  VDWAALS    =     12494.3036
+ EELEC  =   -117904.0697  EHBOND  =         0.0000  RESTRAINT  =        50.2871
+ EAMBER (non-restraint)  =    -98316.9086
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   157000   TIME(PS) =     157.000  TEMP(K) =   298.98  PRESS =     0.0
+ Etot   =    -80007.0180  EKtot   =     18237.9688  EPtot      =    -98244.9867
+ BOND   =       330.2714  ANGLE   =       790.4639  DIHED      =      1386.4164
+ 1-4 NB =       398.9176  1-4 EEL =      4220.7358  VDWAALS    =     12354.7291
+ EELEC  =   -117787.0791  EHBOND  =         0.0000  RESTRAINT  =        60.5582
+ EAMBER (non-restraint)  =    -98305.5449
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   158000   TIME(PS) =     158.000  TEMP(K) =   300.88  PRESS =     0.0
+ Etot   =    -79725.3565  EKtot   =     18353.4102  EPtot      =    -98078.7667
+ BOND   =       330.0234  ANGLE   =       800.4383  DIHED      =      1379.3508
+ 1-4 NB =       390.2149  1-4 EEL =      4219.3908  VDWAALS    =     12097.9262
+ EELEC  =   -117355.6459  EHBOND  =         0.0000  RESTRAINT  =        59.5348
+ EAMBER (non-restraint)  =    -98138.3015
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   159000   TIME(PS) =     159.000  TEMP(K) =   298.73  PRESS =     0.0
+ Etot   =    -79919.2249  EKtot   =     18222.4141  EPtot      =    -98141.6390
+ BOND   =       321.4359  ANGLE   =       773.4331  DIHED      =      1385.6282
+ 1-4 NB =       394.5411  1-4 EEL =      4220.4415  VDWAALS    =     12208.5754
+ EELEC  =   -117509.2491  EHBOND  =         0.0000  RESTRAINT  =        63.5549
+ EAMBER (non-restraint)  =    -98205.1939
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   160000   TIME(PS) =     160.000  TEMP(K) =   298.58  PRESS =     0.0
+ Etot   =    -80120.6633  EKtot   =     18213.1660  EPtot      =    -98333.8293
+ BOND   =       314.7338  ANGLE   =       767.6897  DIHED      =      1391.4061
+ 1-4 NB =       401.4591  1-4 EEL =      4269.2710  VDWAALS    =     12351.7644
+ EELEC  =   -117883.2440  EHBOND  =         0.0000  RESTRAINT  =        53.0906
+ EAMBER (non-restraint)  =    -98386.9199
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   161000   TIME(PS) =     161.000  TEMP(K) =   300.71  PRESS =     0.0
+ Etot   =    -79754.7043  EKtot   =     18343.0801  EPtot      =    -98097.7843
+ BOND   =       308.8775  ANGLE   =       751.6440  DIHED      =      1398.4093
+ 1-4 NB =       402.4607  1-4 EEL =      4237.8770  VDWAALS    =     12530.2218
+ EELEC  =   -117782.9161  EHBOND  =         0.0000  RESTRAINT  =        55.6415
+ EAMBER (non-restraint)  =    -98153.4258
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   162000   TIME(PS) =     162.000  TEMP(K) =   301.04  PRESS =     0.0
+ Etot   =    -79605.1356  EKtot   =     18363.2051  EPtot      =    -97968.3407
+ BOND   =       331.2205  ANGLE   =       803.3558  DIHED      =      1387.9424
+ 1-4 NB =       400.6871  1-4 EEL =      4176.1114  VDWAALS    =     12207.2289
+ EELEC  =   -117329.4315  EHBOND  =         0.0000  RESTRAINT  =        54.5448
+ EAMBER (non-restraint)  =    -98022.8854
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   163000   TIME(PS) =     163.000  TEMP(K) =   299.32  PRESS =     0.0
+ Etot   =    -79857.8648  EKtot   =     18258.6016  EPtot      =    -98116.4664
+ BOND   =       286.4037  ANGLE   =       805.6643  DIHED      =      1383.8655
+ 1-4 NB =       396.1634  1-4 EEL =      4218.0679  VDWAALS    =     12546.6808
+ EELEC  =   -117804.3479  EHBOND  =         0.0000  RESTRAINT  =        51.0360
+ EAMBER (non-restraint)  =    -98167.5024
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   164000   TIME(PS) =     164.000  TEMP(K) =   300.24  PRESS =     0.0
+ Etot   =    -79671.1008  EKtot   =     18314.5430  EPtot      =    -97985.6438
+ BOND   =       343.5597  ANGLE   =       793.8168  DIHED      =      1394.1678
+ 1-4 NB =       396.4710  1-4 EEL =      4202.0183  VDWAALS    =     12233.4868
+ EELEC  =   -117403.5617  EHBOND  =         0.0000  RESTRAINT  =        54.3976
+ EAMBER (non-restraint)  =    -98040.0414
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   165000   TIME(PS) =     165.000  TEMP(K) =   299.50  PRESS =     0.0
+ Etot   =    -79821.5399  EKtot   =     18269.5371  EPtot      =    -98091.0770
+ BOND   =       315.1690  ANGLE   =       804.6265  DIHED      =      1390.5910
+ 1-4 NB =       396.0538  1-4 EEL =      4231.3052  VDWAALS    =     12044.7254
+ EELEC  =   -117327.8296  EHBOND  =         0.0000  RESTRAINT  =        54.2816
+ EAMBER (non-restraint)  =    -98145.3586
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   166000   TIME(PS) =     166.000  TEMP(K) =   297.93  PRESS =     0.0
+ Etot   =    -79713.2806  EKtot   =     18173.5020  EPtot      =    -97886.7825
+ BOND   =       310.8433  ANGLE   =       772.8514  DIHED      =      1385.7191
+ 1-4 NB =       394.2204  1-4 EEL =      4212.5972  VDWAALS    =     12000.2443
+ EELEC  =   -117022.6524  EHBOND  =         0.0000  RESTRAINT  =        59.3940
+ EAMBER (non-restraint)  =    -97946.1765
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   167000   TIME(PS) =     167.000  TEMP(K) =   300.41  PRESS =     0.0
+ Etot   =    -79638.0797  EKtot   =     18324.7598  EPtot      =    -97962.8395
+ BOND   =       316.8221  ANGLE   =       766.6900  DIHED      =      1405.4215
+ 1-4 NB =       399.7426  1-4 EEL =      4190.8198  VDWAALS    =     12231.5405
+ EELEC  =   -117322.5730  EHBOND  =         0.0000  RESTRAINT  =        48.6968
+ EAMBER (non-restraint)  =    -98011.5363
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   168000   TIME(PS) =     168.000  TEMP(K) =   303.07  PRESS =     0.0
+ Etot   =    -79445.7255  EKtot   =     18487.3457  EPtot      =    -97933.0712
+ BOND   =       296.6442  ANGLE   =       766.7939  DIHED      =      1377.1628
+ 1-4 NB =       395.4334  1-4 EEL =      4237.3167  VDWAALS    =     12079.1993
+ EELEC  =   -117139.9445  EHBOND  =         0.0000  RESTRAINT  =        54.3230
+ EAMBER (non-restraint)  =    -97987.3942
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   169000   TIME(PS) =     169.000  TEMP(K) =   302.96  PRESS =     0.0
+ Etot   =    -79635.5317  EKtot   =     18480.6836  EPtot      =    -98116.2153
+ BOND   =       304.5972  ANGLE   =       810.7071  DIHED      =      1410.4470
+ 1-4 NB =       398.5924  1-4 EEL =      4235.3626  VDWAALS    =     12215.2936
+ EELEC  =   -117554.5211  EHBOND  =         0.0000  RESTRAINT  =        63.3060
+ EAMBER (non-restraint)  =    -98179.5213
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   170000   TIME(PS) =     170.000  TEMP(K) =   302.04  PRESS =     0.0
+ Etot   =    -79708.0540  EKtot   =     18424.4883  EPtot      =    -98132.5423
+ BOND   =       324.4352  ANGLE   =       768.1616  DIHED      =      1403.4314
+ 1-4 NB =       404.6889  1-4 EEL =      4216.8155  VDWAALS    =     12683.0629
+ EELEC  =   -117979.3689  EHBOND  =         0.0000  RESTRAINT  =        46.2311
+ EAMBER (non-restraint)  =    -98178.7734
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   171000   TIME(PS) =     171.000  TEMP(K) =   298.95  PRESS =     0.0
+ Etot   =    -79735.2878  EKtot   =     18236.1465  EPtot      =    -97971.4343
+ BOND   =       306.5845  ANGLE   =       748.1556  DIHED      =      1397.2772
+ 1-4 NB =       407.7714  1-4 EEL =      4256.6559  VDWAALS    =     12323.8310
+ EELEC  =   -117467.8808  EHBOND  =         0.0000  RESTRAINT  =        56.1708
+ EAMBER (non-restraint)  =    -98027.6051
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   172000   TIME(PS) =     172.000  TEMP(K) =   302.49  PRESS =     0.0
+ Etot   =    -79644.7513  EKtot   =     18451.5918  EPtot      =    -98096.3431
+ BOND   =       331.9800  ANGLE   =       742.2058  DIHED      =      1395.4307
+ 1-4 NB =       387.4818  1-4 EEL =      4222.2906  VDWAALS    =     12185.5628
+ EELEC  =   -117418.6629  EHBOND  =         0.0000  RESTRAINT  =        57.3681
+ EAMBER (non-restraint)  =    -98153.7112
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   173000   TIME(PS) =     173.000  TEMP(K) =   299.32  PRESS =     0.0
+ Etot   =    -79826.6087  EKtot   =     18258.3711  EPtot      =    -98084.9798
+ BOND   =       328.5195  ANGLE   =       771.8227  DIHED      =      1406.1605
+ 1-4 NB =       397.7353  1-4 EEL =      4249.1845  VDWAALS    =     12381.2944
+ EELEC  =   -117681.1830  EHBOND  =         0.0000  RESTRAINT  =        61.4864
+ EAMBER (non-restraint)  =    -98146.4662
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   174000   TIME(PS) =     174.000  TEMP(K) =   300.86  PRESS =     0.0
+ Etot   =    -79535.2630  EKtot   =     18352.6699  EPtot      =    -97887.9330
+ BOND   =       321.9074  ANGLE   =       769.6644  DIHED      =      1412.7441
+ 1-4 NB =       406.6091  1-4 EEL =      4247.1766  VDWAALS    =     12047.8285
+ EELEC  =   -117139.8687  EHBOND  =         0.0000  RESTRAINT  =        46.0056
+ EAMBER (non-restraint)  =    -97933.9385
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   175000   TIME(PS) =     175.000  TEMP(K) =   300.49  PRESS =     0.0
+ Etot   =    -79971.7243  EKtot   =     18329.6777  EPtot      =    -98301.4021
+ BOND   =       317.9736  ANGLE   =       753.8931  DIHED      =      1409.0120
+ 1-4 NB =       398.9494  1-4 EEL =      4273.2469  VDWAALS    =     12654.3578
+ EELEC  =   -118160.4643  EHBOND  =         0.0000  RESTRAINT  =        51.6295
+ EAMBER (non-restraint)  =    -98353.0316
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   176000   TIME(PS) =     176.000  TEMP(K) =   296.65  PRESS =     0.0
+ Etot   =    -80049.2342  EKtot   =     18095.7227  EPtot      =    -98144.9569
+ BOND   =       332.8291  ANGLE   =       757.5126  DIHED      =      1398.2910
+ 1-4 NB =       390.9170  1-4 EEL =      4244.7871  VDWAALS    =     11831.1412
+ EELEC  =   -117152.1354  EHBOND  =         0.0000  RESTRAINT  =        51.7005
+ EAMBER (non-restraint)  =    -98196.6574
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   177000   TIME(PS) =     177.000  TEMP(K) =   296.38  PRESS =     0.0
+ Etot   =    -80250.6957  EKtot   =     18078.8320  EPtot      =    -98329.5277
+ BOND   =       302.0513  ANGLE   =       742.3498  DIHED      =      1412.8088
+ 1-4 NB =       387.9746  1-4 EEL =      4229.5344  VDWAALS    =     12223.9763
+ EELEC  =   -117677.8513  EHBOND  =         0.0000  RESTRAINT  =        49.6283
+ EAMBER (non-restraint)  =    -98379.1560
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   178000   TIME(PS) =     178.000  TEMP(K) =   299.73  PRESS =     0.0
+ Etot   =    -80119.4655  EKtot   =     18283.1953  EPtot      =    -98402.6608
+ BOND   =       307.1503  ANGLE   =       803.6290  DIHED      =      1395.3235
+ 1-4 NB =       397.9488  1-4 EEL =      4179.4419  VDWAALS    =     12356.9379
+ EELEC  =   -117897.2122  EHBOND  =         0.0000  RESTRAINT  =        54.1199
+ EAMBER (non-restraint)  =    -98456.7807
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   179000   TIME(PS) =     179.000  TEMP(K) =   297.74  PRESS =     0.0
+ Etot   =    -80042.3418  EKtot   =     18162.1426  EPtot      =    -98204.4844
+ BOND   =       328.0338  ANGLE   =       762.9715  DIHED      =      1393.5493
+ 1-4 NB =       390.3908  1-4 EEL =      4214.9343  VDWAALS    =     12556.0099
+ EELEC  =   -117909.4405  EHBOND  =         0.0000  RESTRAINT  =        59.0663
+ EAMBER (non-restraint)  =    -98263.5507
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   180000   TIME(PS) =     180.000  TEMP(K) =   299.63  PRESS =     0.0
+ Etot   =    -79866.0769  EKtot   =     18277.5117  EPtot      =    -98143.5886
+ BOND   =       321.4447  ANGLE   =       767.1100  DIHED      =      1397.1898
+ 1-4 NB =       400.3212  1-4 EEL =      4226.4001  VDWAALS    =     12310.1076
+ EELEC  =   -117619.1943  EHBOND  =         0.0000  RESTRAINT  =        53.0324
+ EAMBER (non-restraint)  =    -98196.6210
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   181000   TIME(PS) =     181.000  TEMP(K) =   300.09  PRESS =     0.0
+ Etot   =    -79793.8020  EKtot   =     18305.6934  EPtot      =    -98099.4954
+ BOND   =       341.8571  ANGLE   =       742.2049  DIHED      =      1383.4790
+ 1-4 NB =       387.7534  1-4 EEL =      4198.4709  VDWAALS    =     12451.5512
+ EELEC  =   -117659.2064  EHBOND  =         0.0000  RESTRAINT  =        54.3944
+ EAMBER (non-restraint)  =    -98153.8898
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   182000   TIME(PS) =     182.000  TEMP(K) =   299.83  PRESS =     0.0
+ Etot   =    -79693.7594  EKtot   =     18289.6387  EPtot      =    -97983.3981
+ BOND   =       319.7637  ANGLE   =       767.5622  DIHED      =      1408.7448
+ 1-4 NB =       386.8824  1-4 EEL =      4183.7857  VDWAALS    =     12445.1172
+ EELEC  =   -117551.5014  EHBOND  =         0.0000  RESTRAINT  =        56.2473
+ EAMBER (non-restraint)  =    -98039.6454
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   183000   TIME(PS) =     183.000  TEMP(K) =   304.82  PRESS =     0.0
+ Etot   =    -79653.5184  EKtot   =     18593.9492  EPtot      =    -98247.4676
+ BOND   =       311.4090  ANGLE   =       777.9961  DIHED      =      1400.3185
+ 1-4 NB =       399.5112  1-4 EEL =      4202.8821  VDWAALS    =     12503.2483
+ EELEC  =   -117895.9381  EHBOND  =         0.0000  RESTRAINT  =        53.1051
+ EAMBER (non-restraint)  =    -98300.5728
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   184000   TIME(PS) =     184.000  TEMP(K) =   301.94  PRESS =     0.0
+ Etot   =    -79725.3902  EKtot   =     18418.0273  EPtot      =    -98143.4176
+ BOND   =       309.6449  ANGLE   =       786.8395  DIHED      =      1392.1383
+ 1-4 NB =       394.9284  1-4 EEL =      4220.9924  VDWAALS    =     12208.7486
+ EELEC  =   -117508.3728  EHBOND  =         0.0000  RESTRAINT  =        51.6630
+ EAMBER (non-restraint)  =    -98195.0806
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   185000   TIME(PS) =     185.000  TEMP(K) =   301.67  PRESS =     0.0
+ Etot   =    -79842.9717  EKtot   =     18401.5469  EPtot      =    -98244.5186
+ BOND   =       328.9718  ANGLE   =       773.0119  DIHED      =      1409.2656
+ 1-4 NB =       396.7825  1-4 EEL =      4239.9988  VDWAALS    =     12270.0469
+ EELEC  =   -117725.3865  EHBOND  =         0.0000  RESTRAINT  =        62.7905
+ EAMBER (non-restraint)  =    -98307.3090
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   186000   TIME(PS) =     186.000  TEMP(K) =   304.57  PRESS =     0.0
+ Etot   =    -79725.9259  EKtot   =     18578.7266  EPtot      =    -98304.6525
+ BOND   =       318.0602  ANGLE   =       749.4593  DIHED      =      1404.6579
+ 1-4 NB =       393.4974  1-4 EEL =      4198.6852  VDWAALS    =     12421.1596
+ EELEC  =   -117847.9568  EHBOND  =         0.0000  RESTRAINT  =        57.7848
+ EAMBER (non-restraint)  =    -98362.4373
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   187000   TIME(PS) =     187.000  TEMP(K) =   301.05  PRESS =     0.0
+ Etot   =    -80167.9203  EKtot   =     18364.0098  EPtot      =    -98531.9301
+ BOND   =       322.0132  ANGLE   =       725.2935  DIHED      =      1410.8297
+ 1-4 NB =       391.9368  1-4 EEL =      4192.5966  VDWAALS    =     12430.1126
+ EELEC  =   -118067.6205  EHBOND  =         0.0000  RESTRAINT  =        62.9080
+ EAMBER (non-restraint)  =    -98594.8381
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   188000   TIME(PS) =     188.000  TEMP(K) =   299.49  PRESS =     0.0
+ Etot   =    -80354.8521  EKtot   =     18268.7246  EPtot      =    -98623.5767
+ BOND   =       324.3254  ANGLE   =       788.1910  DIHED      =      1404.3354
+ 1-4 NB =       393.5506  1-4 EEL =      4241.6018  VDWAALS    =     12531.0953
+ EELEC  =   -118365.7794  EHBOND  =         0.0000  RESTRAINT  =        59.1032
+ EAMBER (non-restraint)  =    -98682.6799
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   189000   TIME(PS) =     189.000  TEMP(K) =   298.46  PRESS =     0.0
+ Etot   =    -80163.8389  EKtot   =     18205.9297  EPtot      =    -98369.7686
+ BOND   =       306.2297  ANGLE   =       817.0316  DIHED      =      1395.7243
+ 1-4 NB =       400.9460  1-4 EEL =      4240.1399  VDWAALS    =     12128.1933
+ EELEC  =   -117716.1142  EHBOND  =         0.0000  RESTRAINT  =        58.0808
+ EAMBER (non-restraint)  =    -98427.8494
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   190000   TIME(PS) =     190.000  TEMP(K) =   300.40  PRESS =     0.0
+ Etot   =    -80105.8697  EKtot   =     18324.3125  EPtot      =    -98430.1822
+ BOND   =       339.1466  ANGLE   =       783.2336  DIHED      =      1404.2604
+ 1-4 NB =       400.8484  1-4 EEL =      4204.3239  VDWAALS    =     12491.0572
+ EELEC  =   -118104.5250  EHBOND  =         0.0000  RESTRAINT  =        51.4726
+ EAMBER (non-restraint)  =    -98481.6549
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   191000   TIME(PS) =     191.000  TEMP(K) =   297.11  PRESS =     0.0
+ Etot   =    -80107.9697  EKtot   =     18123.5625  EPtot      =    -98231.5322
+ BOND   =       312.3413  ANGLE   =       778.5556  DIHED      =      1386.8150
+ 1-4 NB =       395.3761  1-4 EEL =      4229.8671  VDWAALS    =     12561.6784
+ EELEC  =   -117951.1851  EHBOND  =         0.0000  RESTRAINT  =        55.0194
+ EAMBER (non-restraint)  =    -98286.5516
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   192000   TIME(PS) =     192.000  TEMP(K) =   300.03  PRESS =     0.0
+ Etot   =    -80049.5225  EKtot   =     18301.5508  EPtot      =    -98351.0733
+ BOND   =       338.4506  ANGLE   =       806.3782  DIHED      =      1391.8024
+ 1-4 NB =       385.1389  1-4 EEL =      4203.1416  VDWAALS    =     12522.9004
+ EELEC  =   -118049.8702  EHBOND  =         0.0000  RESTRAINT  =        50.9848
+ EAMBER (non-restraint)  =    -98402.0582
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   193000   TIME(PS) =     193.000  TEMP(K) =   299.55  PRESS =     0.0
+ Etot   =    -80387.7783  EKtot   =     18272.4746  EPtot      =    -98660.2529
+ BOND   =       318.9994  ANGLE   =       760.7089  DIHED      =      1403.8987
+ 1-4 NB =       393.2276  1-4 EEL =      4214.6540  VDWAALS    =     12604.2800
+ EELEC  =   -118415.9985  EHBOND  =         0.0000  RESTRAINT  =        59.9770
+ EAMBER (non-restraint)  =    -98720.2299
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   194000   TIME(PS) =     194.000  TEMP(K) =   296.79  PRESS =     0.0
+ Etot   =    -80200.3258  EKtot   =     18104.2480  EPtot      =    -98304.5739
+ BOND   =       339.4576  ANGLE   =       803.6653  DIHED      =      1381.8090
+ 1-4 NB =       387.4498  1-4 EEL =      4161.7743  VDWAALS    =     12617.2682
+ EELEC  =   -118051.1641  EHBOND  =         0.0000  RESTRAINT  =        55.1661
+ EAMBER (non-restraint)  =    -98359.7400
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   195000   TIME(PS) =     195.000  TEMP(K) =   297.69  PRESS =     0.0
+ Etot   =    -80109.5862  EKtot   =     18159.2305  EPtot      =    -98268.8166
+ BOND   =       314.5682  ANGLE   =       725.3432  DIHED      =      1389.8434
+ 1-4 NB =       406.4796  1-4 EEL =      4252.9733  VDWAALS    =     12164.4063
+ EELEC  =   -117574.8564  EHBOND  =         0.0000  RESTRAINT  =        52.4259
+ EAMBER (non-restraint)  =    -98321.2425
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   196000   TIME(PS) =     196.000  TEMP(K) =   299.32  PRESS =     0.0
+ Etot   =    -80276.3403  EKtot   =     18258.5977  EPtot      =    -98534.9379
+ BOND   =       318.3332  ANGLE   =       781.7377  DIHED      =      1398.5084
+ 1-4 NB =       394.7346  1-4 EEL =      4178.2982  VDWAALS    =     12467.0344
+ EELEC  =   -118125.9163  EHBOND  =         0.0000  RESTRAINT  =        52.3318
+ EAMBER (non-restraint)  =    -98587.2697
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   197000   TIME(PS) =     197.000  TEMP(K) =   299.66  PRESS =     0.0
+ Etot   =    -80247.6270  EKtot   =     18278.9590  EPtot      =    -98526.5860
+ BOND   =       330.9452  ANGLE   =       769.6457  DIHED      =      1402.2683
+ 1-4 NB =       394.0561  1-4 EEL =      4201.0219  VDWAALS    =     12605.3761
+ EELEC  =   -118286.6294  EHBOND  =         0.0000  RESTRAINT  =        56.7302
+ EAMBER (non-restraint)  =    -98583.3162
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   198000   TIME(PS) =     198.000  TEMP(K) =   300.91  PRESS =     0.0
+ Etot   =    -79976.4516  EKtot   =     18355.3848  EPtot      =    -98331.8364
+ BOND   =       336.9943  ANGLE   =       769.2390  DIHED      =      1391.6538
+ 1-4 NB =       389.4012  1-4 EEL =      4203.4384  VDWAALS    =     12442.2415
+ EELEC  =   -117924.7728  EHBOND  =         0.0000  RESTRAINT  =        59.9683
+ EAMBER (non-restraint)  =    -98391.8047
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   199000   TIME(PS) =     199.000  TEMP(K) =   299.26  PRESS =     0.0
+ Etot   =    -79946.7920  EKtot   =     18255.1016  EPtot      =    -98201.8936
+ BOND   =       314.5791  ANGLE   =       799.3292  DIHED      =      1428.1698
+ 1-4 NB =       399.6435  1-4 EEL =      4219.7766  VDWAALS    =     12170.7103
+ EELEC  =   -117587.2737  EHBOND  =         0.0000  RESTRAINT  =        53.1717
+ EAMBER (non-restraint)  =    -98255.0653
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+ NSTEP =   200000   TIME(PS) =     200.000  TEMP(K) =   299.83  PRESS =     0.0
+ Etot   =    -79967.4345  EKtot   =     18289.6504  EPtot      =    -98257.0849
+ BOND   =       289.9502  ANGLE   =       786.4803  DIHED      =      1408.1833
+ 1-4 NB =       400.6838  1-4 EEL =      4235.2198  VDWAALS    =     12463.1063
+ EELEC  =   -117896.3697  EHBOND  =         0.0000  RESTRAINT  =        55.6610
+ EAMBER (non-restraint)  =    -98312.7459
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+      A V E R A G E S   O V E R     200 S T E P S
+
+
+ NSTEP =   200000   TIME(PS) =     200.000  TEMP(K) =   190.28  PRESS =     0.0
+ Etot   =    -98059.4677  EKtot   =     11607.3338  EPtot      =   -109666.8015
+ BOND   =       219.3251  ANGLE   =       541.3644  DIHED      =      1340.4124
+ 1-4 NB =       380.9995  1-4 EEL =      4232.3463  VDWAALS    =     16389.9871
+ EELEC  =   -132811.3450  EHBOND  =         0.0000  RESTRAINT  =        40.1087
+ EAMBER (non-restraint)  =   -109706.9102
+ ------------------------------------------------------------------------------
+
+ NMR restraints: Bond =    0.000   Angle =     0.000   Torsion =     0.000
+===============================================================================
+
+      R M S  F L U C T U A T I O N S
+
+
+ NSTEP =   200000   TIME(PS) =     200.000  TEMP(K) =    95.73  PRESS =     0.0
+ Etot   =     14588.3385  EKtot   =      5839.5613  EPtot      =      8839.1338
+ BOND   =        85.5177  ANGLE   =       199.9084  DIHED      =        50.4554
+ 1-4 NB =        16.1521  1-4 EEL =        20.5319  VDWAALS    =      3117.3876
+ EELEC  =     11606.3204  EHBOND  =         0.0000  RESTRAINT  =        14.1653
+ EAMBER (non-restraint)  =      8824.9685
+ ------------------------------------------------------------------------------
+
+
+ NMR restraints on final step:
+
+--------------------------------------------------------------------------------
+   5.  TIMINGS
+--------------------------------------------------------------------------------
+
+|  NonSetup CPU Time in Major Routines:
+|
+|     Routine           Sec        %
+|     ------------------------------
+|     Nonbond           6.34   15.41
+|     Bond              0.00    0.00
+|     Angle             0.00    0.00
+|     Dihedral          0.00    0.00
+|     Shake             0.77    1.88
+|     RunMD            33.84   82.27
+|     Other             0.18    0.45
+|     ------------------------------
+|     Total            41.13
+
+|  PME Nonbond Pairlist CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     Set Up Cit           0.00    0.00
+|     Build List           0.00    0.00
+|     ---------------------------------
+|     Total                0.00    0.00
+
+|  PME Direct Force CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     NonBonded Calc       0.00    0.00
+|     Exclude Masked       0.00    0.00
+|     Other                0.12    0.29
+|     ---------------------------------
+|     Total                0.12    0.29
+
+|  PME Reciprocal Force CPU Time:
+|
+|     Routine              Sec        %
+|     ---------------------------------
+|     1D bspline           0.00    0.00
+|     Grid Charges         0.00    0.00
+|     Scalar Sum           0.00    0.00
+|     Gradient Sum         0.00    0.00
+|     FFT                  0.00    0.00
+|     ---------------------------------
+|     Total                0.00    0.00
+
+|  Final Performance Info:
+|     -----------------------------------------------------
+|     Average timings for last  200000 steps:
+|     Elapsed(s) =      41.09 Per Step(ms) =       0.21
+|         ns/day =     420.59   seconds/ns =     205.43
+|
+|     Average timings for all steps:
+|     Elapsed(s) =      41.09 Per Step(ms) =       0.21
+|         ns/day =     420.59   seconds/ns =     205.43
+|     -----------------------------------------------------
+
+|  Setup CPU time:            1.82 seconds
+|  NonSetup CPU time:        41.13 seconds
+|  Total CPU time:           42.95 seconds     0.01 hours
+
+|  Setup wall time:           2    seconds
+|  NonSetup wall time:       42    seconds
+|  Total wall time:          44    seconds     0.01 hours
